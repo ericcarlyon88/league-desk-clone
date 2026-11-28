@@ -22,7 +22,7 @@ export async function readBackup(file: string): Promise<Blob> {
 
 const TABLES = [
   "owners", "clubs", "seasons", "divisions", "season_teams", "matchups", "players", "lineup_entries", "draft_picks",
-  "transactions", "raw_imports", "articles", "article_schedules", "jobs", "awards", "award_grants", "admin_users", "audit_log",
+  "transactions", "raw_imports", "articles", "article_schedules", "jobs", "awards", "award_grants", "admin_users", "audit_log", "manual_lineup_fills",
 ];
 
 async function rowCounts(open: OpenDb): Promise<Record<string, number>> {

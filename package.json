@@ -17,7 +17,8 @@
     "gaps": "tsx scripts/lineup-gaps.ts",
     "backup": "tsx scripts/backup.ts",
     "restore": "tsx scripts/restore.ts",
-    "check:replay": "tsx scripts/check-replay.ts"
+    "check:replay": "tsx scripts/check-replay.ts",
+    "lineups:load": "tsx scripts/load-lineups.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.14",

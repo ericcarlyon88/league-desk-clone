@@ -5,6 +5,7 @@
  */
 import { existsSync } from "node:fs";
 import { openDb } from "../src/db/client";
+import { manualLineupFills, players } from "../src/db/schema";
 import { loadRaw, rawPath } from "../src/lib/espn/raw-store";
 import { allFingerprints } from "../src/lib/integrity/fingerprint";
 import { importSeason, type SeasonSource } from "../src/lib/import/season";
@@ -16,6 +17,9 @@ try {
 }
 const main = await openDb();
 const mine = await allFingerprints(main.db);
+// Kept outside the ESPN files: names looked up later and hand-filled lineups. The scratch copy starts with them.
+const knownPlayers = await main.db.select().from(players);
+const fills = await main.db.select().from(manualLineupFills);
 await main.close();
 const years = [...mine.keys()].filter((y) => existsSync(rawPath(y, "season")));
 
@@ -24,6 +28,8 @@ const offline: SeasonSource = {
   period: async (y, p) => ({ json: await loadRaw(y, `period-${String(p).padStart(2, "0")}`) }),
 };
 const scratch = await openDb({ url: "", dir: "" });
+for (let i = 0; i < knownPlayers.length; i += 500) await scratch.db.insert(players).values(knownPlayers.slice(i, i + 500));
+for (let i = 0; i < fills.length; i += 500) await scratch.db.insert(manualLineupFills).values(fills.slice(i, i + 500));
 for (const y of years) await importSeason(scratch.db, offline, y);
 const first = await allFingerprints(scratch.db);
 for (const y of years) await importSeason(scratch.db, offline, y);

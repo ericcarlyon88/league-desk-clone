@@ -9,6 +9,7 @@ import {
   divisions,
   draftPicks,
   lineupEntries,
+  manualLineupFills,
   matchups,
   owners,
   players,
@@ -17,6 +18,7 @@ import {
   seasonTeams,
 } from "@/db/schema";
 import { parseLineups, parseSeason, type LineupRow, type PlayerRow, type RosterSeen } from "@/lib/espn/normalize";
+import { checkSide } from "@/lib/import/manual-lineups";
 import { PLACEHOLDER_SQL } from "@/lib/import/player-names";
 import { verifyLineups } from "@/lib/verify/lineups";
 import { verifySeason, type Problem } from "@/lib/verify/season";
@@ -37,7 +39,7 @@ export type ImportResult = {
   lineupCoverage: "full" | "starters" | "partial" | "none";
   /** Known ESPN gaps that don't block verification (pre-2018 sides missing a player). */
   notes: Problem[];
-  counts: { teams: number; matchups: number; lineups: number; picks: number };
+  counts: { teams: number; matchups: number; lineups: number; picks: number; manualLineups: number };
   problems: Problem[];
 };
 
@@ -69,7 +71,7 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
   const lastScored = parsed.shape.lastScoredWeek ?? parsed.shape.finalScoringPeriod ?? 0;
   const wanted = allPeriods.filter((p) => p <= lastScored).sort((a, b) => a - b);
 
-  const lineups: LineupRow[] = [];
+  const lineups: (LineupRow & { manual?: boolean })[] = [];
   const rosters: RosterSeen[] = [];
   const playerMap = new Map<number, PlayerRow>();
   const saved = seasonRaw.saved ? [{ view: "season", scoringPeriod: null as number | null, ...seasonRaw.saved }] : [];
@@ -111,6 +113,43 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
     teams: parsed.teams,
     matchups: parsed.matchups.filter((m) => m.matchupPeriod <= decidedThrough || m.isPlayoff),
   });
+  // Hand-checked starters (manual_lineup_fills) for history that drops players. A side's fills are used only if
+  // they close its gap exactly; otherwise the side stays incomplete and a note says why.
+  const historicalSource = rosters.some((r) => r.source === "matchup");
+  const fillNotes: Problem[] = [];
+  let manualRows = 0;
+  if (historicalSource) {
+    const fills = (await db.select().from(manualLineupFills).where(eq(manualLineupFills.season, year))).filter(
+      (f) => f.playerId !== null && f.playerName !== null && f.pointsCenti !== null,
+    );
+    const bySide = new Map<string, typeof fills>();
+    for (const f of fills) bySide.set(`${f.scoringPeriod}:${f.clubId}`, [...(bySide.get(`${f.scoringPeriod}:${f.clubId}`) ?? []), f]);
+    for (const [key, sideFills] of bySide) {
+      const { scoringPeriod, clubId } = sideFills[0]!;
+      const game = parsed.matchups.find(
+        (m) => periodsOf(m.matchupPeriod).length === 1 && periodsOf(m.matchupPeriod)[0] === scoringPeriod && (m.homeClubId === clubId || m.awayClubId === clubId),
+      );
+      const espnLines = lineups.filter((l) => `${l.scoringPeriod}:${l.clubId}` === key);
+      const clash = sideFills.find((f) => espnLines.some((l) => l.playerId === f.playerId));
+      const check = !game
+        ? { ok: false as const, reason: "no single-week game for this team that week" }
+        : clash
+          ? { ok: false as const, reason: `${clash.playerName} is already in ESPN's lineup` }
+          : checkSide(
+              game.homeClubId === clubId ? game.homePointsCenti : game.awayPointsCenti,
+              espnLines.filter((l) => l.started).reduce((a, l) => a + l.pointsCenti, 0),
+              sideFills.map((f) => ({ playerName: f.playerName!, pointsCenti: f.pointsCenti! })),
+            );
+      if (!check.ok) {
+        fillNotes.push({ code: "manual-fill-rejected", clubId, matchupPeriod: game?.matchupPeriod ?? scoringPeriod, message: `Club ${clubId}, week ${scoringPeriod}: hand-filled lineup not used (${check.reason})` });
+        continue;
+      }
+      for (const f of sideFills) {
+        lineups.push({ scoringPeriod, clubId, playerId: f.playerId!, slot: "STARTER", started: true, pointsCenti: f.pointsCenti!, projectedCenti: null, manual: true });
+        manualRows++;
+      }
+    }
+  }
   const lineupProblems =
     lineupCoverage === "none"
       ? []
@@ -123,11 +162,11 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
   // Pre-2018 history (matchup rosters) drops players who later left a team, so some sides come up short. Scores and
   // records are still checked; those sides are marked incomplete instead of failing the season. 2018 on, any
   // mismatch fails.
-  const historical = rosters.some((r) => r.source === "matchup");
-  const notes = historical ? lineupProblems : [];
+  const historical = historicalSource;
+  const notes = historical ? [...lineupProblems, ...fillNotes] : [];
   const problems = [...seasonCheck.problems, ...(historical ? [] : lineupProblems)];
-  if (historical && notes.length && lineupCoverage === "starters") lineupCoverage = "partial";
-  const incomplete = new Set(notes.map((n) => `${n.matchupPeriod}:${n.clubId}`));
+  if (historical && lineupProblems.length && lineupCoverage === "starters") lineupCoverage = "partial";
+  const incomplete = new Set(lineupProblems.map((n) => `${n.matchupPeriod}:${n.clubId}`));
   const hasPlayers = lineupCoverage !== "none";
   const sideComplete = (period: number, clubId: number | null) =>
     !hasPlayers || clubId === null ? null : !incomplete.has(`${period}:${clubId}`);
@@ -217,7 +256,7 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
     status,
     lineupCoverage,
     notes,
-    counts: { teams: parsed.teams.length, matchups: parsed.matchups.length, lineups: lineups.length, picks: parsed.draft.length },
+    counts: { teams: parsed.teams.length, matchups: parsed.matchups.length, lineups: lineups.length, picks: parsed.draft.length, manualLineups: manualRows },
     problems,
   };
 }

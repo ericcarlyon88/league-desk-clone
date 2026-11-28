@@ -151,8 +151,32 @@ export const lineupEntries = pgTable(
     started: boolean("started").notNull(),
     pointsCenti: integer("points_centi").notNull().default(0),
     projectedCenti: integer("projected_centi"),
+    /** Added by hand from manual_lineup_fills (a starter ESPN's history dropped), not sent by ESPN. */
+    manual: boolean("manual").notNull().default(false),
   },
   (t) => [primaryKey({ columns: [t.season, t.scoringPeriod, t.clubId, t.playerId] })],
+);
+
+/**
+ * Starters checked by hand on ESPN's site for sides whose history is missing a player (data/manual/lineup-fill.csv).
+ * Kept apart from the imported rows so a re-import applies them again; each side's fills are used only while the
+ * side then adds up exactly to its score. A row with no player records "checked, not on ESPN either".
+ */
+export const manualLineupFills = pgTable(
+  "manual_lineup_fills",
+  {
+    id: serial("id").primaryKey(),
+    season: integer("season").notNull(),
+    scoringPeriod: integer("scoring_period").notNull(),
+    clubId: integer("club_id").notNull(),
+    playerId: integer("player_id").references(() => players.id),
+    playerName: text("player_name"),
+    position: text("position"),
+    pointsCenti: integer("points_centi"),
+    note: text("note"),
+    loadedAt: timestamp("loaded_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("manual_lineup_fills_side").on(t.season, t.scoringPeriod, t.clubId)],
 );
 
 export const draftPicks = pgTable(
