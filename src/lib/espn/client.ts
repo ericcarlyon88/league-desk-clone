@@ -31,12 +31,13 @@ export async function fetchEspn(
   query: string,
   auth: EspnAuth,
   fetchImpl: typeof fetch = fetch,
+  extraHeaders: Record<string, string> = {},
 ): Promise<{ json: unknown; text: string; url: string }> {
   const errors: string[] = [];
   for (const url of espnUrls(leagueId, season, query)) {
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
-        const res = await fetchImpl(url, { headers: headers(auth), signal: AbortSignal.timeout(30_000) });
+        const res = await fetchImpl(url, { headers: { ...headers(auth), ...extraHeaders }, signal: AbortSignal.timeout(30_000) });
         if (res.status === 401 || res.status === 403) {
           errors.push(`${res.status} (cookies missing or expired)`);
           break;

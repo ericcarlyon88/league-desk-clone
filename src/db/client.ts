@@ -11,7 +11,14 @@ export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 const MIGRATIONS = path.join(process.cwd(), "drizzle");
 
-export async function openDb(opts: { url?: string; dir?: string } = {}): Promise<{ db: Db; close: () => Promise<void> }> {
+export type OpenDb = {
+  db: Db;
+  close: () => Promise<void>;
+  /** The embedded database, when PGlite is in use (for backups). */
+  pglite?: import("@electric-sql/pglite").PGlite;
+};
+
+export async function openDb(opts: { url?: string; dir?: string; restoreFrom?: Blob } = {}): Promise<OpenDb> {
   const url = opts.url ?? process.env.DATABASE_URL;
   if (url) {
     const { Pool } = await import("pg");
@@ -28,10 +35,14 @@ export async function openDb(opts: { url?: string; dir?: string } = {}): Promise
   const dir = opts.dir ?? process.env.DATABASE_DIR;
   // PGlite creates only the last folder of the path; make the parents (e.g. data/ in data/pg) too.
   if (dir) mkdirSync(dir, { recursive: true });
-  const client = dir ? new PGlite(dir) : new PGlite();
+  const client = opts.restoreFrom
+    ? new PGlite({ dataDir: dir || undefined, loadDataDir: opts.restoreFrom })
+    : dir
+      ? new PGlite(dir)
+      : new PGlite();
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder: MIGRATIONS });
-  return { db: db as unknown as Db, close: () => client.close() };
+  return { db: db as unknown as Db, close: () => client.close(), pglite: client };
 }
 
 let shared: Promise<Db> | undefined;

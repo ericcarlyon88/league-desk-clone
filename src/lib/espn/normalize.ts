@@ -239,7 +239,8 @@ export function parseLineups(
           players.set(playerId, {
             id: playerId,
             fullName: optStr(player.fullName) ?? `Player ${playerId}`,
-            position: pos === null ? null : (POSITION_LABEL[pos] ?? null),
+            // ESPN gives team defenses negative ids (-16000 - pro team id).
+            position: pos === null ? (playerId <= -16000 ? "D/ST" : null) : (POSITION_LABEL[pos] ?? null),
           });
         }
       }
