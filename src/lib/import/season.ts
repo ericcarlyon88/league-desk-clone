@@ -17,6 +17,7 @@ import {
   seasonTeams,
 } from "@/db/schema";
 import { parseLineups, parseSeason, type LineupRow, type PlayerRow, type RosterSeen } from "@/lib/espn/normalize";
+import { PLACEHOLDER_SQL } from "@/lib/import/player-names";
 import { verifyLineups } from "@/lib/verify/lineups";
 import { verifySeason, type Problem } from "@/lib/verify/season";
 
@@ -157,7 +158,9 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
       await tx
         .insert(players)
         .values(batch)
-        .onConflictDoUpdate({ target: players.id, set: { fullName: sql`excluded.full_name`, position: sql`coalesce(excluded.position, ${players.position})` } });
+        .onConflictDoUpdate({ target: players.id, set: {
+            // A placeholder from ESPN's history ("Player 9588") never replaces a real name looked up earlier.
+            fullName: sql`case when excluded.full_name ~ ${PLACEHOLDER_SQL} then ${players.fullName} else excluded.full_name end`, position: sql`coalesce(excluded.position, ${players.position})` } });
     }
 
     const seasonValues = {

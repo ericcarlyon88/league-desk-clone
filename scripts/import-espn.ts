@@ -14,6 +14,8 @@ import { openDb } from "../src/db/client";
 import { seedDefaults } from "../src/db/seed-defaults";
 import { fetchEspn } from "../src/lib/espn/client";
 import { loadRaw, saveRaw } from "../src/lib/espn/raw-store";
+import { createHash } from "node:crypto";
+import { PLAYER_INFO_QUERY, playerFilterHeader, resolvePlayerNames, type PlayerLookup } from "../src/lib/import/player-names";
 import { importSeason, PERIOD_VIEWS, SEASON_VIEWS, type SeasonSource } from "../src/lib/import/season";
 
 try {
@@ -75,6 +77,22 @@ for (const year of yearsOf(spec)) {
     failed++;
     console.log(`${year}  ERROR     ${err instanceof Error ? err.message : String(err)}`);
   }
+}
+// Names for players ESPN's old box scores left unnamed. Each answer is saved too, so --offline replays it.
+const batchName = (ids: number[]) => `players-${createHash("sha256").update(ids.join(",")).digest("hex").slice(0, 12)}`;
+const lookup: PlayerLookup = async (season, ids) => {
+  try {
+    if (offline) return await loadRaw(season, batchName(ids));
+    const r = await fetchEspn(leagueId, season, PLAYER_INFO_QUERY, auth, fetch, playerFilterHeader(ids));
+    await saveRaw(season, batchName(ids), r.text);
+    return r.json;
+  } catch {
+    return null;
+  }
+};
+const names = await resolvePlayerNames(db, lookup, thisYear);
+if (names.named.length || names.missing.length) {
+  console.log(`players: ${names.named.length} names looked up${names.missing.length ? `, ${names.missing.length} still unnamed (ids ${names.missing.join(", ")})` : ""}`);
 }
 await close();
 process.exit(failed ? 1 : 0);
