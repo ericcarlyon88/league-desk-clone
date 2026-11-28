@@ -1,0 +1,220 @@
+/**
+ * Imports one ESPN season into the database, then verifies it. A season is marked verified only when every
+ * check passes; otherwise the problems are stored and the site treats the season as unverified.
+ */
+import { eq, inArray, sql } from "drizzle-orm";
+import type { Db } from "@/db/client";
+import {
+  clubs,
+  divisions,
+  draftPicks,
+  lineupEntries,
+  matchups,
+  owners,
+  players,
+  rawImports,
+  seasons,
+  seasonTeams,
+} from "@/db/schema";
+import { parseLineups, parseSeason, type LineupRow, type PlayerRow, type RosterSeen } from "@/lib/espn/normalize";
+import { verifyLineups } from "@/lib/verify/lineups";
+import { verifySeason, type Problem } from "@/lib/verify/season";
+
+/** Where raw ESPN data comes from: live (fetch + save) or a replay of saved files. */
+export type SeasonSource = {
+  season(year: number): Promise<{ json: unknown; saved?: { path: string; sha256: string } }>;
+  period(year: number, scoringPeriod: number): Promise<{ json: unknown; saved?: { path: string; sha256: string } }>;
+};
+
+export const SEASON_VIEWS = "view=mTeam&view=mSettings&view=mStandings&view=mMatchupScore&view=mDraftDetail&view=mStatus";
+export const PERIOD_VIEWS = (p: number) => `view=mMatchup&view=mMatchupScore&scoringPeriodId=${p}`;
+
+export type ImportResult = {
+  season: number;
+  verified: boolean;
+  status: "in_progress" | "complete";
+  lineupCoverage: "full" | "starters" | "partial" | "none";
+  /** Known ESPN gaps that don't block verification (pre-2018 sides missing a player). */
+  notes: Problem[];
+  counts: { teams: number; matchups: number; lineups: number; picks: number };
+  problems: Problem[];
+};
+
+/** matchupPeriods from ESPN settings: {"1":[1], …, "15":[15,16]}. Falls back to one week per period. */
+export function periodMap(settings: unknown): (mp: number) => number[] {
+  const map = (settings as { scheduleSettings?: { matchupPeriods?: Record<string, number[]> } })?.scheduleSettings?.matchupPeriods;
+  return (mp) => map?.[String(mp)] ?? [mp];
+}
+
+function chunks<T>(rows: T[], size = 500): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < rows.length; i += size) out.push(rows.slice(i, i + size));
+  return out;
+}
+
+export async function importSeason(db: Db, source: SeasonSource, year: number): Promise<ImportResult> {
+  const seasonRaw = await source.season(year);
+  const parsed = parseSeason(seasonRaw.json);
+  if (parsed.seasonId !== null && parsed.seasonId !== year) {
+    throw new Error(`Asked ESPN for ${year} but got ${parsed.seasonId}`);
+  }
+  const periodsOf = periodMap(parsed.settings);
+  const regWeeks = parsed.shape.regularSeasonWeeks;
+  if (!regWeeks) throw new Error(`${year}: ESPN settings have no regular-season length`);
+
+  // Scoring periods to pull box scores for: every week up to the last one ESPN has scored.
+  const maxMatchupPeriod = Math.max(0, ...parsed.matchups.map((m) => m.matchupPeriod));
+  const allPeriods = [...new Set(Array.from({ length: maxMatchupPeriod }, (_, i) => periodsOf(i + 1)).flat())];
+  const lastScored = parsed.shape.lastScoredWeek ?? parsed.shape.finalScoringPeriod ?? 0;
+  const wanted = allPeriods.filter((p) => p <= lastScored).sort((a, b) => a - b);
+
+  const lineups: LineupRow[] = [];
+  const rosters: RosterSeen[] = [];
+  const playerMap = new Map<number, PlayerRow>();
+  const saved = seasonRaw.saved ? [{ view: "season", scoringPeriod: null as number | null, ...seasonRaw.saved }] : [];
+  for (const p of wanted) {
+    const res = await source.period(year, p);
+    if (res.saved) saved.push({ view: "period", scoringPeriod: p, ...res.saved });
+    const box = parseLineups(res.json, p, periodsOf);
+    lineups.push(...box.lineups);
+    rosters.push(...box.rosters);
+    for (const pl of box.players) playerMap.set(pl.id, pl);
+  }
+  for (const pick of parsed.draft) {
+    if (!playerMap.has(pick.playerId)) playerMap.set(pick.playerId, { id: pick.playerId, fullName: `Player ${pick.playerId}`, position: null });
+  }
+
+  // The regular season is "verifiable" up to the last period where every game is decided.
+  let decidedThrough = 0;
+  for (let p = 1; p <= regWeeks; p++) {
+    const games = parsed.matchups.filter((m) => m.matchupPeriod === p && m.awayClubId !== null);
+    if (!games.length || games.some((g) => g.winner === "undecided")) break;
+    decidedThrough = p;
+  }
+  // ESPN has no player data at all for some old seasons; then only the scores can be checked, and the site says so.
+  let lineupCoverage: ImportResult["lineupCoverage"] = rosters.length === 0 ? "none" : lineups.some((l) => !l.started) ? "full" : "starters";
+
+  const champion = parsed.matchups
+    .filter((m) => m.playoffTier === "WINNERS_BRACKET" && m.winner !== "undecided")
+    .sort((a, b) => b.matchupPeriod - a.matchupPeriod)[0];
+  const finalPlayed =
+    champion && champion.matchupPeriod === maxMatchupPeriod &&
+    parsed.matchups
+      .filter((m) => m.matchupPeriod === maxMatchupPeriod && m.awayClubId !== null)
+      .every((m) => m.winner !== "undecided");
+  const status: "complete" | "in_progress" = finalPlayed ? "complete" : "in_progress";
+
+  const seasonCheck = verifySeason({
+    season: year,
+    regularSeasonWeeks: decidedThrough,
+    teams: parsed.teams,
+    matchups: parsed.matchups.filter((m) => m.matchupPeriod <= decidedThrough || m.isPlayoff),
+  });
+  const lineupProblems =
+    lineupCoverage === "none"
+      ? []
+      : verifyLineups(
+          parsed.matchups.filter((m) => periodsOf(m.matchupPeriod).every((p) => p <= lastScored)),
+          lineups,
+          periodsOf,
+          rosters,
+        );
+  // Pre-2018 history (matchup rosters) drops players who later left a team, so some sides come up short. Scores and
+  // records are still checked; those sides are marked incomplete instead of failing the season. 2018 on, any
+  // mismatch fails.
+  const historical = rosters.some((r) => r.source === "matchup");
+  const notes = historical ? lineupProblems : [];
+  const problems = [...seasonCheck.problems, ...(historical ? [] : lineupProblems)];
+  if (historical && notes.length && lineupCoverage === "starters") lineupCoverage = "partial";
+  const incomplete = new Set(notes.map((n) => `${n.matchupPeriod}:${n.clubId}`));
+  const hasPlayers = lineupCoverage !== "none";
+  const sideComplete = (period: number, clubId: number | null) =>
+    !hasPlayers || clubId === null ? null : !incomplete.has(`${period}:${clubId}`);
+  if (status === "complete" && decidedThrough !== regWeeks) {
+    problems.push({ code: "regular-season-incomplete", message: `Season is over but only weeks 1-${decidedThrough} of ${regWeeks} are decided` });
+  }
+  const verified = problems.length === 0;
+  const championClubId = finalPlayed && champion ? (champion.winner === "home" ? champion.homeClubId : champion.awayClubId) : null;
+
+  await db.transaction(async (tx) => {
+    // Owners by ESPN member id (stable across seasons and club names).
+    for (const m of parsed.members) {
+      await tx
+        .insert(owners)
+        .values({ espnMemberId: m.espnMemberId, displayName: m.displayName })
+        .onConflictDoUpdate({ target: owners.espnMemberId, set: { displayName: m.displayName } });
+    }
+    const memberIds = parsed.members.map((m) => m.espnMemberId);
+    const ownerRows = memberIds.length
+      ? await tx.select({ id: owners.id, member: owners.espnMemberId }).from(owners).where(inArray(owners.espnMemberId, memberIds))
+      : [];
+    const ownerOf = new Map(ownerRows.map((o) => [o.member, o.id]));
+
+    const clubIds = [...new Set([...parsed.teams.map((t) => t.clubId), ...parsed.matchups.flatMap((m) => [m.homeClubId, m.awayClubId ?? m.homeClubId])])];
+    if (clubIds.length) await tx.insert(clubs).values(clubIds.map((id) => ({ id }))).onConflictDoNothing();
+
+    for (const batch of chunks([...playerMap.values()])) {
+      await tx
+        .insert(players)
+        .values(batch)
+        .onConflictDoUpdate({ target: players.id, set: { fullName: sql`excluded.full_name`, position: sql`coalesce(excluded.position, ${players.position})` } });
+    }
+
+    const seasonValues = {
+      year,
+      status,
+      teamCount: parsed.shape.teamCount,
+      regularSeasonWeeks: regWeeks,
+      playoffTeams: parsed.shape.playoffTeams,
+      lastScoredWeek: lastScored || null,
+      lineupCoverage,
+      championClubId,
+      settings: parsed.settings,
+      importedAt: new Date(),
+      verifiedAt: verified ? new Date() : null,
+      verification: { problems, notes, decidedThrough, checkedAt: new Date().toISOString() },
+    };
+    await tx.insert(seasons).values(seasonValues).onConflictDoUpdate({ target: seasons.year, set: seasonValues });
+
+    // Replace the season's rows wholesale so a re-import never leaves stale data behind.
+    await tx.delete(lineupEntries).where(eq(lineupEntries.season, year));
+    await tx.delete(matchups).where(eq(matchups.season, year));
+    await tx.delete(draftPicks).where(eq(draftPicks.season, year));
+    await tx.delete(seasonTeams).where(eq(seasonTeams.season, year));
+    await tx.delete(divisions).where(eq(divisions.season, year));
+
+    if (parsed.divisions.length) await tx.insert(divisions).values(parsed.divisions.map((d) => ({ season: year, ...d })));
+    if (parsed.teams.length) {
+      await tx.insert(seasonTeams).values(
+        parsed.teams.map(({ ownerMemberId, ...t }) => ({
+          season: year,
+          ...t,
+          ownerId: ownerMemberId ? (ownerOf.get(ownerMemberId) ?? null) : null,
+        })),
+      );
+    }
+    for (const batch of chunks(parsed.matchups)) {
+      await tx.insert(matchups).values(
+        batch.map((m) => ({
+          season: year,
+          ...m,
+          homeLineupComplete: sideComplete(m.matchupPeriod, m.homeClubId),
+          awayLineupComplete: sideComplete(m.matchupPeriod, m.awayClubId),
+        })),
+      );
+    }
+    for (const batch of chunks(parsed.draft)) await tx.insert(draftPicks).values(batch.map((d) => ({ season: year, ...d })));
+    for (const batch of chunks(lineups)) await tx.insert(lineupEntries).values(batch.map((l) => ({ season: year, ...l })));
+    for (const s of saved) await tx.insert(rawImports).values({ season: year, view: s.view, scoringPeriod: s.scoringPeriod, sha256: s.sha256, path: s.path });
+  });
+
+  return {
+    season: year,
+    verified,
+    status,
+    lineupCoverage,
+    notes,
+    counts: { teams: parsed.teams.length, matchups: parsed.matchups.length, lineups: lineups.length, picks: parsed.draft.length },
+    problems,
+  };
+}
