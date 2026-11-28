@@ -2,6 +2,7 @@
  * Database access. Uses Postgres when DATABASE_URL is set, otherwise PGlite (embedded Postgres) stored in
  * DATABASE_DIR, or in memory when that is empty too. Both run the same schema and the same migrations.
  */
+import { mkdirSync } from "node:fs";
 import path from "node:path";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "./schema";
@@ -25,6 +26,8 @@ export async function openDb(opts: { url?: string; dir?: string } = {}): Promise
   const { drizzle } = await import("drizzle-orm/pglite");
   const { migrate } = await import("drizzle-orm/pglite/migrator");
   const dir = opts.dir ?? process.env.DATABASE_DIR;
+  // PGlite creates only the last folder of the path; make the parents (e.g. data/ in data/pg) too.
+  if (dir) mkdirSync(dir, { recursive: true });
   const client = dir ? new PGlite(dir) : new PGlite();
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder: MIGRATIONS });

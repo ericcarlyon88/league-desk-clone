@@ -26,3 +26,15 @@ describe("database", () => {
     }
   });
 });
+
+describe("openDb on disk", () => {
+  it("creates missing parent folders for the PGlite directory", async () => {
+    const { mkdtemp, rm } = await import("node:fs/promises");
+    const { tmpdir } = await import("node:os");
+    const path = await import("node:path");
+    const root = await mkdtemp(path.join(tmpdir(), "ld-"));
+    const { close } = await openDb({ url: "", dir: path.join(root, "data", "pg") });
+    await close();
+    await rm(root, { recursive: true, force: true });
+  });
+});
