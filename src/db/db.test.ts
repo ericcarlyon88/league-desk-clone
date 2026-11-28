@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { openDb } from "./client";
-import { seedDefaults, DEFAULT_SCHEDULES } from "./seed-defaults";
+import { seedDefaults } from "./seed-defaults";
+import { league } from "@/config/league";
 import { articleSchedules, clubs, matchups, seasons } from "./schema";
 
 describe("database", () => {
@@ -11,7 +12,7 @@ describe("database", () => {
       await seedDefaults(db);
       await seedDefaults(db); // idempotent
       const schedules = await db.select().from(articleSchedules);
-      expect(schedules).toHaveLength(DEFAULT_SCHEDULES.length);
+      expect(schedules).toHaveLength(league().schedules.length);
 
       await db.insert(seasons).values({ year: 2025, status: "complete", regularSeasonWeeks: 14 });
       await db.insert(clubs).values([{ id: 1 }, { id: 2 }]);

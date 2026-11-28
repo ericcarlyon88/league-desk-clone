@@ -36,3 +36,7 @@ src/db/             schema, connection (PGlite or Postgres), default rows
 src/lib/            league logic, points, verifiers
 src/app/            pages: public site, /admin, /api/health
 ```
+
+## More than one league
+
+Everything league-specific (name, ESPN league id, first season, colors, article schedule) is in `leagues/<slug>.json`. Pick one with `LEAGUE=<slug>` in `.env`. A second league gets its own config file, its own database (`DATABASE_DIR` or `DATABASE_URL`), its own import and its own deploy, with no code changes.

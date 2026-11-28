@@ -1,0 +1,17 @@
+{
+  "slug": "league-of-champs",
+  "siteName": "League Desk",
+  "leagueName": "League of Champs!!",
+  "tagline": "The newspaper of the League of Champs!! fantasy football league.",
+  "espnLeagueId": "1374431",
+  "firstSeason": 2013,
+  "timezone": "America/Chicago",
+  "colors": { "ink": "#0b0d10", "paper": "#f5f3ee", "accent": "#d4a017" },
+  "schedules": [
+    { "type": "recap", "label": "Weekly Recap", "draftDay": 2, "draftTime": "06:00", "publishDay": 2, "publishTime": "09:00", "firstWeek": 1, "lastWeek": null },
+    { "type": "power-rankings", "label": "Power Rankings", "draftDay": 2, "draftTime": "06:00", "publishDay": 3, "publishTime": "09:00", "firstWeek": 1, "lastWeek": 14 },
+    { "type": "waiver-wire", "label": "Waiver Wire", "draftDay": 3, "draftTime": "06:00", "publishDay": 3, "publishTime": "12:00", "firstWeek": 1, "lastWeek": 15 },
+    { "type": "playoff-picture", "label": "Playoff Picture", "draftDay": 3, "draftTime": "06:00", "publishDay": 4, "publishTime": "09:00", "firstWeek": 8, "lastWeek": null },
+    { "type": "preview", "label": "Week Preview", "draftDay": 5, "draftTime": "06:00", "publishDay": 5, "publishTime": "12:00", "firstWeek": 1, "lastWeek": null }
+  ]
+}
