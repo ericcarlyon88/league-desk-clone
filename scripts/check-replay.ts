@@ -6,8 +6,9 @@
 import { existsSync } from "node:fs";
 import { openDb } from "../src/db/client";
 import { manualLineupFills, players } from "../src/db/schema";
-import { loadRaw, rawPath } from "../src/lib/espn/raw-store";
+import { rawPath } from "../src/lib/espn/raw-store";
 import { allFingerprints } from "../src/lib/integrity/fingerprint";
+import { offlineSource } from "../src/lib/import/offline";
 import { importSeason, type SeasonSource } from "../src/lib/import/season";
 
 try {
@@ -23,10 +24,7 @@ const fills = await main.db.select().from(manualLineupFills);
 await main.close();
 const years = [...mine.keys()].filter((y) => existsSync(rawPath(y, "season")));
 
-const offline: SeasonSource = {
-  season: async (y) => ({ json: await loadRaw(y, "season") }),
-  period: async (y, p) => ({ json: await loadRaw(y, `period-${String(p).padStart(2, "0")}`) }),
-};
+const offline: SeasonSource = offlineSource();
 const scratch = await openDb({ url: "", dir: "" });
 for (let i = 0; i < knownPlayers.length; i += 500) await scratch.db.insert(players).values(knownPlayers.slice(i, i + 500));
 for (let i = 0; i < fills.length; i += 500) await scratch.db.insert(manualLineupFills).values(fills.slice(i, i + 500));

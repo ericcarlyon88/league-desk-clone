@@ -4,7 +4,7 @@
  */
 import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { draftPicks, lineupEntries, matchups, owners, players, seasons, seasonTeams } from "@/db/schema";
+import { draftPicks, lineupEntries, matchups, owners, players, seasons, seasonTeams, transactions } from "@/db/schema";
 import type { Game, Lineup } from "@/lib/analytics/types";
 
 export class SeasonNotVerified extends Error {
@@ -103,4 +103,28 @@ export async function allVerified(db: Db) {
   const games = (await gamesOf(db)).filter((g) => years.has(g.season));
   const ownerRows = await db.select().from(owners);
   return { seasons: ss, teams, games, owners: ownerRows };
+}
+
+/**
+ * A season's adds, drops and trades, only when they agree with ESPN's own per-team counts (checked on import).
+ * Otherwise null: the site says the moves aren't available rather than showing a list that may be short.
+ */
+export async function transactionsOf(db: Db, year: number) {
+  const [season] = await db.select({ verifiedAt: seasons.verifiedAt, verification: seasons.verification }).from(seasons).where(eq(seasons.year, year));
+  if (!season?.verifiedAt) throw new SeasonNotVerified(year);
+  const check = (season.verification as { transactions?: { status?: string } } | null)?.transactions;
+  if (check?.status !== "matches") return null;
+  const rows = await db.select().from(transactions).where(eq(transactions.season, year)).orderBy(asc(transactions.processedAt), asc(transactions.id));
+  const ids = [...new Set(rows.flatMap((t) => (t.items as { playerId: number }[]).map((i) => i.playerId)))];
+  const names = new Map(
+    ids.length ? (await db.select({ id: players.id, name: players.fullName, position: players.position }).from(players)).filter((p) => ids.includes(p.id)).map((p) => [p.id, p]) : [],
+  );
+  return rows.map((t) => ({
+    ...t,
+    items: (t.items as { playerId: number; action: string; fromClubId: number | null; toClubId: number | null }[]).map((i) => ({
+      ...i,
+      playerName: names.get(i.playerId)?.name ?? null,
+      position: names.get(i.playerId)?.position ?? null,
+    })),
+  }));
 }

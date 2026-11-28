@@ -16,9 +16,11 @@ import {
   rawImports,
   seasons,
   seasonTeams,
+  transactions,
 } from "@/db/schema";
 import { parseLineups, parseSeason, type LineupRow, type PlayerRow, type RosterSeen } from "@/lib/espn/normalize";
 import { checkSide } from "@/lib/import/manual-lineups";
+import { checkTransactions, parseTransactionCounters, parseTransactions, type TxCheck, type TxRow } from "@/lib/espn/transactions";
 import { PLACEHOLDER_SQL } from "@/lib/import/player-names";
 import { verifyLineups } from "@/lib/verify/lineups";
 import { verifySeason, type Problem } from "@/lib/verify/season";
@@ -27,6 +29,8 @@ import { verifySeason, type Problem } from "@/lib/verify/season";
 export type SeasonSource = {
   season(year: number): Promise<{ json: unknown; saved?: { path: string; sha256: string } }>;
   period(year: number, scoringPeriod: number): Promise<{ json: unknown; saved?: { path: string; sha256: string } }>;
+  /** Adds, drops and trades for one scoring period; null when ESPN (or the saved files) has none. */
+  transactions?(year: number, scoringPeriod: number): Promise<{ json: unknown; saved?: { path: string; sha256: string } } | null>;
 };
 
 export const SEASON_VIEWS = "view=mTeam&view=mSettings&view=mStandings&view=mMatchupScore&view=mDraftDetail&view=mStatus";
@@ -39,7 +43,9 @@ export type ImportResult = {
   lineupCoverage: "full" | "starters" | "partial" | "none";
   /** Known ESPN gaps that don't block verification (pre-2018 sides missing a player). */
   notes: Problem[];
-  counts: { teams: number; matchups: number; lineups: number; picks: number; manualLineups: number };
+  counts: { teams: number; matchups: number; lineups: number; picks: number; manualLineups: number; transactions: number };
+  /** Imported moves against ESPN's per-team counters; the site shows a season's moves only when they match. */
+  transactions: TxCheck;
   problems: Problem[];
 };
 
@@ -82,6 +88,20 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
     lineups.push(...box.lineups);
     rosters.push(...box.rosters);
     for (const pl of box.players) playerMap.set(pl.id, pl);
+  }
+  const txById = new Map<string, TxRow>();
+  if (source.transactions) {
+    for (const p of wanted) {
+      const res = await source.transactions(year, p);
+      if (!res) continue;
+      if (res.saved) saved.push({ view: "transactions", scoringPeriod: p, ...res.saved });
+      for (const t of parseTransactions(res.json)) txById.set(t.id, t);
+    }
+  }
+  const txRows = [...txById.values()].sort((a, b) => (a.processedAt?.getTime() ?? 0) - (b.processedAt?.getTime() ?? 0) || a.id.localeCompare(b.id));
+  const txCheck = checkTransactions(txRows, parseTransactionCounters(seasonRaw.json));
+  for (const t of txRows) for (const i of t.items) {
+    if (!playerMap.has(i.playerId)) playerMap.set(i.playerId, { id: i.playerId, fullName: `Player ${i.playerId}`, position: i.playerId <= -16000 ? "D/ST" : null });
   }
   for (const pick of parsed.draft) {
     if (!playerMap.has(pick.playerId)) playerMap.set(pick.playerId, { id: pick.playerId, fullName: `Player ${pick.playerId}`, position: null });
@@ -214,7 +234,7 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
       settings: parsed.settings,
       importedAt: new Date(),
       verifiedAt: verified ? new Date() : null,
-      verification: { problems, notes, decidedThrough, checkedAt: new Date().toISOString() },
+      verification: { problems, notes, decidedThrough, transactions: txCheck, checkedAt: new Date().toISOString() },
     };
     await tx.insert(seasons).values(seasonValues).onConflictDoUpdate({ target: seasons.year, set: seasonValues });
 
@@ -222,6 +242,7 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
     await tx.delete(lineupEntries).where(eq(lineupEntries.season, year));
     await tx.delete(matchups).where(eq(matchups.season, year));
     await tx.delete(draftPicks).where(eq(draftPicks.season, year));
+    await tx.delete(transactions).where(eq(transactions.season, year));
     await tx.delete(seasonTeams).where(eq(seasonTeams.season, year));
     await tx.delete(divisions).where(eq(divisions.season, year));
 
@@ -245,6 +266,10 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
         })),
       );
     }
+    const knownClubs = new Set(clubIds);
+    for (const batch of chunks(txRows)) {
+      await tx.insert(transactions).values(batch.map((t) => ({ season: year, ...t, clubId: t.clubId !== null && knownClubs.has(t.clubId) ? t.clubId : null })));
+    }
     for (const batch of chunks(parsed.draft)) await tx.insert(draftPicks).values(batch.map((d) => ({ season: year, ...d })));
     for (const batch of chunks(lineups)) await tx.insert(lineupEntries).values(batch.map((l) => ({ season: year, ...l })));
     for (const s of saved) await tx.insert(rawImports).values({ season: year, view: s.view, scoringPeriod: s.scoringPeriod, sha256: s.sha256, path: s.path });
@@ -256,7 +281,8 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
     status,
     lineupCoverage,
     notes,
-    counts: { teams: parsed.teams.length, matchups: parsed.matchups.length, lineups: lineups.length, picks: parsed.draft.length, manualLineups: manualRows },
+    counts: { teams: parsed.teams.length, matchups: parsed.matchups.length, lineups: lineups.length, picks: parsed.draft.length, manualLineups: manualRows, transactions: txRows.length },
+    transactions: txCheck,
     problems,
   };
 }

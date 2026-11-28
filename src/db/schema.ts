@@ -203,6 +203,9 @@ export const transactions = pgTable(
     type: text("type").notNull(),
     clubId: integer("club_id").references(() => clubs.id),
     processedAt: timestamp("processed_at", { withTimezone: true }),
+    /** Waiver (FAAB) bid, when ESPN gives one. */
+    bidAmount: integer("bid_amount"),
+    /** [{ playerId, action: add | drop | trade, fromClubId, toClubId }] */
     items: jsonb("items").notNull(),
   },
   (t) => [index("transactions_season").on(t.season)],

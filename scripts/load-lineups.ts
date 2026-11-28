@@ -9,9 +9,9 @@
  */
 import { readFileSync } from "node:fs";
 import { openDb } from "../src/db/client";
-import { loadRaw } from "../src/lib/espn/raw-store";
 import { storeFills } from "../src/lib/import/load-fills";
 import { parseFillSheet } from "../src/lib/import/manual-lineups";
+import { offlineSource } from "../src/lib/import/offline";
 import { importSeason, type SeasonSource } from "../src/lib/import/season";
 
 try {
@@ -35,10 +35,7 @@ for (const o of outcomes) {
 }
 
 // Apply what was kept: replay the saved ESPN files for each season touched (no network).
-const offline: SeasonSource = {
-  season: async (y) => ({ json: await loadRaw(y, "season") }),
-  period: async (y, p) => ({ json: await loadRaw(y, `period-${String(p).padStart(2, "0")}`) }),
-};
+const offline: SeasonSource = offlineSource();
 const touched = [...new Set(outcomes.filter((o) => o.result !== "rejected").map((o) => o.season))].sort();
 for (const year of touched) {
   const r = await importSeason(db, offline, year);

@@ -14,8 +14,10 @@ import { openDb } from "../src/db/client";
 import { seedDefaults } from "../src/db/seed-defaults";
 import { fetchEspn } from "../src/lib/espn/client";
 import { loadRaw, saveRaw } from "../src/lib/espn/raw-store";
+import { TRANSACTION_VIEWS } from "../src/lib/espn/transactions";
 import { createHash } from "node:crypto";
 import { PLAYER_INFO_QUERY, playerFilterHeader, resolvePlayerNames, type PlayerLookup } from "../src/lib/import/player-names";
+import { offlineSource } from "../src/lib/import/offline";
 import { importSeason, PERIOD_VIEWS, SEASON_VIEWS, type SeasonSource } from "../src/lib/import/season";
 
 try {
@@ -44,10 +46,7 @@ if (!offline && (!auth.espnS2 || !auth.swid)) {
 }
 
 const source: SeasonSource = offline
-  ? {
-      season: async (y) => ({ json: await loadRaw(y, "season") }),
-      period: async (y, p) => ({ json: await loadRaw(y, `period-${String(p).padStart(2, "0")}`) }),
-    }
+  ? offlineSource()
   : {
       season: async (y) => {
         const r = await fetchEspn(leagueId, y, SEASON_VIEWS, auth);
@@ -56,6 +55,14 @@ const source: SeasonSource = offline
       period: async (y, p) => {
         const r = await fetchEspn(leagueId, y, PERIOD_VIEWS(p), auth);
         return { json: r.json, saved: await saveRaw(y, `period-${String(p).padStart(2, "0")}`, r.text) };
+      },
+      transactions: async (y, p) => {
+        try {
+          const r = await fetchEspn(leagueId, y, TRANSACTION_VIEWS(p), auth);
+          return { json: r.json, saved: await saveRaw(y, `transactions-${String(p).padStart(2, "0")}`, r.text) };
+        } catch {
+          return null; // ESPN keeps no moves for some old seasons; the season result says "none"
+        }
       },
     };
 
@@ -71,6 +78,9 @@ for (const year of yearsOf(spec)) {
     );
     const gaps = r.notes.filter((n) => n.code !== "manual-fill-rejected");
     if (gaps.length) console.log(`        note: ${gaps.length} team-weeks where ESPN's history is missing a player; those lineups are marked incomplete`);
+    const tx = r.transactions;
+    console.log(`        transactions: ${tx.count} (${tx.status === "matches" ? "match ESPN's counts" : tx.status === "differs" ? "DIFFER from ESPN's counts, not shown on the site" : tx.status === "none" ? "none from ESPN" : "ESPN gave no counts to check against, not shown"})`);
+    for (const d of tx.differences.slice(0, 5)) console.log(`          ${d}`);
     if (r.counts.manualLineups) console.log(`        ${r.counts.manualLineups} hand-filled starters applied`);
     for (const n of r.notes.filter((n) => n.code === "manual-fill-rejected")) console.log(`        ${n.message}`);
     for (const p of r.problems.slice(0, 20)) console.log(`        ${p.code}: ${p.message}`);
