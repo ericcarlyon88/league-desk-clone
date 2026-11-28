@@ -18,3 +18,15 @@ export function formatCenti(centi: number): string {
   const abs = Math.abs(centi);
   return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
 }
+
+/** Thousandths (expected wins, luck) with two decimals: 1500 → "1.50", -250 → "-0.25". */
+export function formatMilli(milli: number, signed = false): string {
+  const v = Math.round(milli / 10); // hundredths
+  const s = formatCenti(v);
+  return signed && v > 0 ? `+${s}` : s;
+}
+
+/** A record like 9-4 or 9-4-1. */
+export function formatRecord(w: number, l: number, t: number): string {
+  return t ? `${w}-${l}-${t}` : `${w}-${l}`;
+}
