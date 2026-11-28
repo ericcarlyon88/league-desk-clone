@@ -174,3 +174,18 @@ describe("importSeason", () => {
     expect(r.verified).toBe(false);
   });
 });
+
+describe("refresh (keepVerified)", () => {
+  it("keeps the last verified copy when new ESPN data fails a check", async () => {
+    await importSeason(db, source(), 2025);
+    const bad = source({ period: (p, j) => { if (p === 1) j.schedule[0]!.home.rosterForCurrentScoringPeriod.entries.shift(); } });
+    const r = await importSeason(db, bad, 2025, { keepVerified: true });
+    expect(r.verified).toBe(false);
+    expect(r.kept).toBeInstanceOf(Date);
+    const [s] = await db.select().from(seasons).where(eq(seasons.year, 2025));
+    expect(s?.verifiedAt).toBeInstanceOf(Date);
+    // Without the option the failure is written and the season is hidden until fixed.
+    await importSeason(db, bad, 2025);
+    expect((await db.select().from(seasons).where(eq(seasons.year, 2025)))[0]?.verifiedAt).toBeNull();
+  });
+});

@@ -39,6 +39,8 @@ export const PERIOD_VIEWS = (p: number) => `view=mMatchup&view=mMatchupScore&sco
 export type ImportResult = {
   season: number;
   verified: boolean;
+  /** Set when keepVerified left the last verified import in place (its time); nothing was written. */
+  kept?: Date;
   status: "in_progress" | "complete";
   lineupCoverage: "full" | "starters" | "partial" | "none";
   /** Known ESPN gaps that don't block verification (pre-2018 sides missing a player). */
@@ -61,7 +63,12 @@ function chunks<T>(rows: T[], size = 500): T[][] {
   return out;
 }
 
-export async function importSeason(db: Db, source: SeasonSource, year: number): Promise<ImportResult> {
+export type ImportOptions = {
+  /** Refreshes: if the new data fails verification, keep the season's last verified rows instead of replacing them. */
+  keepVerified?: boolean;
+};
+
+export async function importSeason(db: Db, source: SeasonSource, year: number, opts: ImportOptions = {}): Promise<ImportResult> {
   const seasonRaw = await source.season(year);
   const parsed = parseSeason(seasonRaw.json);
   if (parsed.seasonId !== null && parsed.seasonId !== year) {
@@ -194,6 +201,20 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
     problems.push({ code: "regular-season-incomplete", message: `Season is over but only weeks 1-${decidedThrough} of ${regWeeks} are decided` });
   }
   const verified = problems.length === 0;
+  const counts = {
+    teams: parsed.teams.length,
+    matchups: parsed.matchups.length,
+    lineups: lineups.length,
+    picks: parsed.draft.length,
+    manualLineups: manualRows,
+    transactions: txRows.length,
+  };
+  if (!verified && opts.keepVerified) {
+    const [before] = await db.select({ verifiedAt: seasons.verifiedAt }).from(seasons).where(eq(seasons.year, year));
+    if (before?.verifiedAt) {
+      return { season: year, verified, kept: before.verifiedAt, status, lineupCoverage, notes, counts, problems, transactions: txCheck };
+    }
+  }
   const championClubId = finalPlayed && champion ? (champion.winner === "home" ? champion.homeClubId : champion.awayClubId) : null;
 
   await db.transaction(async (tx) => {
@@ -281,7 +302,7 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
     status,
     lineupCoverage,
     notes,
-    counts: { teams: parsed.teams.length, matchups: parsed.matchups.length, lineups: lineups.length, picks: parsed.draft.length, manualLineups: manualRows, transactions: txRows.length },
+    counts,
     transactions: txCheck,
     problems,
   };

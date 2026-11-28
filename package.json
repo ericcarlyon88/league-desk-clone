@@ -18,7 +18,8 @@
     "backup": "tsx scripts/backup.ts",
     "restore": "tsx scripts/restore.ts",
     "check:replay": "tsx scripts/check-replay.ts",
-    "lineups:load": "tsx scripts/load-lineups.ts"
+    "lineups:load": "tsx scripts/load-lineups.ts",
+    "refresh": "tsx scripts/import-espn.ts current --keep-verified"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.14",

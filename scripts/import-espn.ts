@@ -6,10 +6,13 @@
  *   npm run import -- all             every season from the league's first to this year
  *   LEAGUE=<slug> npm run import ...   another league (leagues/<slug>.json)
  *   npm run import -- all --offline   replay the saved files in data/espn-raw/ (no network)
+ *   npm run refresh                   the current season only, live; if ESPN's new data fails a check, the last
+ *                                     verified copy stays on the site (exit code 1 so the job runner alerts)
  *
  * Every response is saved under data/espn-raw/<season>/. Exit code 1 if any season fails verification.
  */
 import { league } from "../src/config/league";
+import { currentSeason } from "../src/lib/current-season";
 import { openDb } from "../src/db/client";
 import { seedDefaults } from "../src/db/seed-defaults";
 import { fetchEspn } from "../src/lib/espn/client";
@@ -28,11 +31,13 @@ try {
 const args = process.argv.slice(2);
 const offline = args.includes("--offline");
 const spec = args.find((a) => !a.startsWith("--")) ?? "all";
+const keepVerified = args.includes("--keep-verified");
 const cfg = league();
 const FIRST = cfg.firstSeason;
-const thisYear = new Date().getFullYear();
+const thisYear = currentSeason();
 
 function yearsOf(s: string): number[] {
+  if (s === "current") return [currentSeason()];
   if (s === "all") return Array.from({ length: thisYear - FIRST + 1 }, (_, i) => FIRST + i);
   const [a, b] = s.split("-").map(Number);
   if (!a || (s.includes("-") && !b)) throw new Error(`Not a season or range: ${s}`);
@@ -71,11 +76,12 @@ await seedDefaults(db);
 let failed = 0;
 for (const year of yearsOf(spec)) {
   try {
-    const r = await importSeason(db, source, year);
+    const r = await importSeason(db, source, year, { keepVerified });
     const c = r.counts;
     console.log(
       `${year}  ${r.verified ? "VERIFIED" : "FAILED  "}  ${r.status.padEnd(11)}  players: ${r.lineupCoverage.padEnd(8)}  ${c.teams} teams, ${c.matchups} games, ${c.lineups} lineup rows, ${c.picks} picks`,
     );
+    if (r.kept) console.log(`        kept the copy verified ${r.kept.toISOString()}; the new ESPN data was not written`);
     const gaps = r.notes.filter((n) => n.code !== "manual-fill-rejected");
     if (gaps.length) console.log(`        note: ${gaps.length} team-weeks where ESPN's history is missing a player; those lineups are marked incomplete`);
     const tx = r.transactions;
@@ -103,7 +109,7 @@ const lookup: PlayerLookup = async (season, ids) => {
     return null;
   }
 };
-const names = await resolvePlayerNames(db, lookup, thisYear);
+const names = await resolvePlayerNames(db, lookup, currentSeason());
 if (names.named.length || names.missing.length) {
   console.log(`players: ${names.named.length} names looked up${names.missing.length ? `, ${names.missing.length} still unnamed (ids ${names.missing.join(", ")})` : ""}`);
 }
