@@ -1,0 +1,76 @@
+/**
+ * Import ESPN seasons into the database and verify them.
+ *
+ *   npm run import -- 2025            one season, live from ESPN (needs ESPN_S2 and ESPN_SWID in .env)
+ *   npm run import -- 2013-2026       a range
+ *   npm run import -- all             every season 2013 to this year
+ *   npm run import -- all --offline   replay the saved files in data/espn-raw/ (no network)
+ *
+ * Every response is saved under data/espn-raw/<season>/. Exit code 1 if any season fails verification.
+ */
+import { openDb } from "../src/db/client";
+import { seedDefaults } from "../src/db/seed-defaults";
+import { fetchEspn } from "../src/lib/espn/client";
+import { loadRaw, saveRaw } from "../src/lib/espn/raw-store";
+import { importSeason, PERIOD_VIEWS, SEASON_VIEWS, type SeasonSource } from "../src/lib/import/season";
+
+try {
+  process.loadEnvFile(".env");
+} catch {
+  // no .env: use the environment as is
+}
+const args = process.argv.slice(2);
+const offline = args.includes("--offline");
+const spec = args.find((a) => !a.startsWith("--")) ?? "all";
+const FIRST = 2013;
+const thisYear = new Date().getFullYear();
+
+function yearsOf(s: string): number[] {
+  if (s === "all") return Array.from({ length: thisYear - FIRST + 1 }, (_, i) => FIRST + i);
+  const [a, b] = s.split("-").map(Number);
+  if (!a || (s.includes("-") && !b)) throw new Error(`Not a season or range: ${s}`);
+  return Array.from({ length: (b ?? a) - a + 1 }, (_, i) => a + i);
+}
+
+const leagueId = process.env.ESPN_LEAGUE_ID ?? "1374431";
+const auth = { espnS2: process.env.ESPN_S2, swid: process.env.ESPN_SWID };
+if (!offline && (!auth.espnS2 || !auth.swid)) {
+  console.warn("ESPN_S2 / ESPN_SWID are not set; ESPN will refuse past seasons of a private league.");
+}
+
+const source: SeasonSource = offline
+  ? {
+      season: async (y) => ({ json: await loadRaw(y, "season") }),
+      period: async (y, p) => ({ json: await loadRaw(y, `period-${String(p).padStart(2, "0")}`) }),
+    }
+  : {
+      season: async (y) => {
+        const r = await fetchEspn(leagueId, y, SEASON_VIEWS, auth);
+        return { json: r.json, saved: await saveRaw(y, "season", r.text) };
+      },
+      period: async (y, p) => {
+        const r = await fetchEspn(leagueId, y, PERIOD_VIEWS(p), auth);
+        return { json: r.json, saved: await saveRaw(y, `period-${String(p).padStart(2, "0")}`, r.text) };
+      },
+    };
+
+const { db, close } = await openDb();
+await seedDefaults(db);
+let failed = 0;
+for (const year of yearsOf(spec)) {
+  try {
+    const r = await importSeason(db, source, year);
+    const c = r.counts;
+    console.log(
+      `${year}  ${r.verified ? "VERIFIED" : "FAILED  "}  ${r.status.padEnd(11)}  ${c.teams} teams, ${c.matchups} games, ${c.lineups} lineup rows, ${c.picks} picks`,
+    );
+    for (const p of r.problems.slice(0, 20)) console.log(`        ${p.code}: ${p.message}`);
+    if (r.problems.length > 20) console.log(`        … ${r.problems.length - 20} more`);
+    if (!r.verified) failed++;
+  } catch (err) {
+    failed++;
+    console.log(`${year}  ERROR     ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+await close();
+process.exit(failed ? 1 : 0);
