@@ -57,7 +57,9 @@ export function verifySeason(input: VerifyInput): VerifyResult {
 
     if (m.awayClubId !== null && m.winner !== "undecided") {
       const expected = m.homePointsCenti > m.awayPointsCenti ? "home" : m.homePointsCenti < m.awayPointsCenti ? "away" : "tie";
-      if (expected !== m.winner) {
+      // Level scores with a decided winner = ESPN's tiebreak rule; the importer flags those games.
+      const tiebreak = expected === "tie" && (m.winner === "home" || m.winner === "away");
+      if (expected !== m.winner && !tiebreak) {
         problems.push({ code: "winner-mismatch", message: `${where}: ESPN says ${m.winner} won but the scores say ${expected}` });
       }
     }

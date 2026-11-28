@@ -16,7 +16,7 @@ import {
   seasons,
   seasonTeams,
 } from "@/db/schema";
-import { parseLineups, parseSeason, type LineupRow, type PlayerRow } from "@/lib/espn/normalize";
+import { parseLineups, parseSeason, type LineupRow, type PlayerRow, type RosterSeen } from "@/lib/espn/normalize";
 import { verifyLineups } from "@/lib/verify/lineups";
 import { verifySeason, type Problem } from "@/lib/verify/season";
 
@@ -33,6 +33,7 @@ export type ImportResult = {
   season: number;
   verified: boolean;
   status: "in_progress" | "complete";
+  lineupCoverage: "full" | "starters" | "none";
   counts: { teams: number; matchups: number; lineups: number; picks: number };
   problems: Problem[];
 };
@@ -66,13 +67,15 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
   const wanted = allPeriods.filter((p) => p <= lastScored).sort((a, b) => a - b);
 
   const lineups: LineupRow[] = [];
+  const rosters: RosterSeen[] = [];
   const playerMap = new Map<number, PlayerRow>();
   const saved = seasonRaw.saved ? [{ view: "season", scoringPeriod: null as number | null, ...seasonRaw.saved }] : [];
   for (const p of wanted) {
     const res = await source.period(year, p);
     if (res.saved) saved.push({ view: "period", scoringPeriod: p, ...res.saved });
-    const box = parseLineups(res.json, p);
+    const box = parseLineups(res.json, p, periodsOf);
     lineups.push(...box.lineups);
+    rosters.push(...box.rosters);
     for (const pl of box.players) playerMap.set(pl.id, pl);
   }
   for (const pick of parsed.draft) {
@@ -86,12 +89,17 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
     if (!games.length || games.some((g) => g.winner === "undecided")) break;
     decidedThrough = p;
   }
+  // ESPN has no player data at all for some old seasons; then only the scores can be checked, and the site says so.
+  const lineupCoverage: ImportResult["lineupCoverage"] = rosters.length === 0 ? "none" : lineups.some((l) => !l.started) ? "full" : "starters";
+
   const champion = parsed.matchups
     .filter((m) => m.playoffTier === "WINNERS_BRACKET" && m.winner !== "undecided")
     .sort((a, b) => b.matchupPeriod - a.matchupPeriod)[0];
   const finalPlayed =
     champion && champion.matchupPeriod === maxMatchupPeriod &&
-    parsed.matchups.filter((m) => m.matchupPeriod === maxMatchupPeriod).every((m) => m.winner !== "undecided");
+    parsed.matchups
+      .filter((m) => m.matchupPeriod === maxMatchupPeriod && m.awayClubId !== null)
+      .every((m) => m.winner !== "undecided");
   const status: "complete" | "in_progress" = finalPlayed ? "complete" : "in_progress";
 
   const seasonCheck = verifySeason({
@@ -100,11 +108,15 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
     teams: parsed.teams,
     matchups: parsed.matchups.filter((m) => m.matchupPeriod <= decidedThrough || m.isPlayoff),
   });
-  const lineupProblems = verifyLineups(
-    parsed.matchups.filter((m) => periodsOf(m.matchupPeriod).every((p) => p <= lastScored)),
-    lineups,
-    periodsOf,
-  );
+  const lineupProblems =
+    lineupCoverage === "none"
+      ? []
+      : verifyLineups(
+          parsed.matchups.filter((m) => periodsOf(m.matchupPeriod).every((p) => p <= lastScored)),
+          lineups,
+          periodsOf,
+          rosters,
+        );
   const problems = [...seasonCheck.problems, ...lineupProblems];
   if (status === "complete" && decidedThrough !== regWeeks) {
     problems.push({ code: "regular-season-incomplete", message: `Season is over but only weeks 1-${decidedThrough} of ${regWeeks} are decided` });
@@ -143,6 +155,7 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
       regularSeasonWeeks: regWeeks,
       playoffTeams: parsed.shape.playoffTeams,
       lastScoredWeek: lastScored || null,
+      lineupCoverage,
       championClubId,
       settings: parsed.settings,
       importedAt: new Date(),
@@ -178,6 +191,7 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
     season: year,
     verified,
     status,
+    lineupCoverage,
     counts: { teams: parsed.teams.length, matchups: parsed.matchups.length, lineups: lineups.length, picks: parsed.draft.length },
     problems,
   };

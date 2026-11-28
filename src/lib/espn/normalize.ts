@@ -64,6 +64,7 @@ export type MatchupRow = {
   winner: "home" | "away" | "tie" | "undecided";
   isPlayoff: boolean;
   playoffTier: string | null;
+  decidedByTiebreak: boolean;
 };
 export type PlayerRow = { id: number; fullName: string; position: string | null };
 export type LineupRow = {
@@ -147,16 +148,19 @@ export function parseSeason(raw: unknown) {
     if (!home) throw new Error(`ESPN matchup ${String(o.id)} has no home team`);
     const tier = optStr(o.playoffTierType);
     const w = optStr(o.winner)?.toUpperCase();
+    const homeCenti = toCenti(optNum(home.totalPoints) ?? 0);
+    const awayCenti = away ? toCenti(optNum(away.totalPoints) ?? 0) : 0;
     return {
       espnMatchupId: reqNum(o.id, "a matchup id"),
       matchupPeriod: reqNum(o.matchupPeriodId, "a matchup period"),
       homeClubId: reqNum(home.teamId, "a home team id"),
       awayClubId: away ? reqNum(away.teamId, "an away team id") : null,
-      homePointsCenti: toCenti(optNum(home.totalPoints) ?? 0),
-      awayPointsCenti: away ? toCenti(optNum(away.totalPoints) ?? 0) : 0,
+      homePointsCenti: homeCenti,
+      awayPointsCenti: awayCenti,
       winner: w === "HOME" ? "home" : w === "AWAY" ? "away" : w === "TIE" ? "tie" : "undecided",
       isPlayoff: Boolean(tier && tier !== "NONE"),
       playoffTier: tier,
+      decidedByTiebreak: Boolean(away) && homeCenti === awayCenti && (w === "HOME" || w === "AWAY"),
     };
   });
 
@@ -176,18 +180,38 @@ export function parseSeason(raw: unknown) {
 }
 
 /** One scoring period's box scores (view=mMatchup&view=mMatchupScore with scoringPeriodId). */
-export function parseLineups(raw: unknown, scoringPeriod: number): { lineups: LineupRow[]; players: PlayerRow[] } {
+export type RosterSeen = { scoringPeriod: number; clubId: number; source: "week" | "matchup" };
+
+/**
+ * Reads the rosters of the games in `scoringPeriod`. ESPN sends `rosterForCurrentScoringPeriod` for 2018 on; older
+ * seasons only have `rosterForMatchupPeriod`, which is used when the game covers this one week only (a two-week
+ * playoff round's matchup roster can't be split by week, so it is left out and the verifier reports it).
+ * `rosters` lists every roster ESPN sent, even an empty one (an abandoned team), so "no players" is told apart
+ * from "no data".
+ */
+export function parseLineups(
+  raw: unknown,
+  scoringPeriod: number,
+  periodsOf: (matchupPeriod: number) => number[] = (mp) => [mp],
+): { lineups: LineupRow[]; players: PlayerRow[]; rosters: RosterSeen[] } {
   const r = asObj(raw);
   if (!r) throw new Error("ESPN response is not an object");
   const lineups: LineupRow[] = [];
+  const rosters: RosterSeen[] = [];
   const players = new Map<number, PlayerRow>();
   for (const m of asArr(r.schedule)) {
     const o = asObj(m) ?? {};
+    const mp = optNum(o.matchupPeriodId);
+    const weeks = mp === null ? [] : periodsOf(mp);
+    if (!weeks.includes(scoringPeriod)) continue;
     for (const side of [asObj(o.home), asObj(o.away)]) {
       if (!side) continue;
-      const roster = asObj(side.rosterForCurrentScoringPeriod);
+      const weekRoster = asObj(side.rosterForCurrentScoringPeriod);
+      const matchupRoster = weeks.length === 1 ? asObj(side.rosterForMatchupPeriod) : undefined;
+      const roster = weekRoster ?? matchupRoster;
       if (!roster) continue;
       const clubId = reqNum(side.teamId, "a team id");
+      rosters.push({ scoringPeriod, clubId, source: weekRoster ? "week" : "matchup" });
       for (const e of asArr(roster.entries)) {
         const entry = asObj(e) ?? {};
         const pool = asObj(entry.playerPoolEntry) ?? {};
@@ -220,5 +244,5 @@ export function parseLineups(raw: unknown, scoringPeriod: number): { lineups: Li
       }
     }
   }
-  return { lineups, players: [...players.values()] };
+  return { lineups, players: [...players.values()], rosters };
 }

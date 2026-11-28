@@ -51,6 +51,8 @@ export const seasons = pgTable("seasons", {
   /** Last scoring period ESPN reports as final. */
   lastScoredWeek: integer("last_scored_week"),
   championClubId: integer("champion_club_id").references(() => clubs.id),
+  /** How much player data ESPN has for this season: full (starters + bench), starters, or none. */
+  lineupCoverage: text("lineup_coverage"),
   /** Raw ESPN settings, kept for reference. */
   settings: jsonb("settings"),
   importedAt: timestamp("imported_at", { withTimezone: true }),
@@ -108,6 +110,8 @@ export const matchups = pgTable(
     awayPointsCenti: integer("away_points_centi").notNull().default(0),
     winner: matchupWinner("winner").notNull().default("undecided"),
     isPlayoff: boolean("is_playoff").notNull().default(false),
+    /** The scores were level and ESPN's tiebreak rule decided the winner. */
+    decidedByTiebreak: boolean("decided_by_tiebreak").notNull().default(false),
     /** ESPN playoffTierType, e.g. WINNERS_BRACKET, LOSERS_CONSOLATION_LADDER, NONE. */
     playoffTier: text("playoff_tier"),
   },

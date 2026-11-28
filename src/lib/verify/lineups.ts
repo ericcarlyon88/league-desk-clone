@@ -20,12 +20,13 @@ export function verifyLineups(
   games: LineupGame[],
   lineups: LineupStart[],
   periodsOf: (matchupPeriod: number) => number[],
+  /** Rosters ESPN sent, including empty ones. Defaults to the clubs that have lineup rows. */
+  rosters?: { scoringPeriod: number; clubId: number }[],
 ): Problem[] {
   const startedSum = new Map<string, number>();
-  const hasRoster = new Set<string>();
+  const hasRoster = new Set<string>((rosters ?? lineups).map((r) => `${r.scoringPeriod}:${r.clubId}`));
   for (const l of lineups) {
     const key = `${l.scoringPeriod}:${l.clubId}`;
-    hasRoster.add(key);
     if (l.started) startedSum.set(key, (startedSum.get(key) ?? 0) + l.pointsCenti);
   }
   const problems: Problem[] = [];

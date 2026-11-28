@@ -65,7 +65,7 @@ for (const year of yearsOf(spec)) {
     const r = await importSeason(db, source, year);
     const c = r.counts;
     console.log(
-      `${year}  ${r.verified ? "VERIFIED" : "FAILED  "}  ${r.status.padEnd(11)}  ${c.teams} teams, ${c.matchups} games, ${c.lineups} lineup rows, ${c.picks} picks`,
+      `${year}  ${r.verified ? "VERIFIED" : "FAILED  "}  ${r.status.padEnd(11)}  players: ${r.lineupCoverage.padEnd(8)}  ${c.teams} teams, ${c.matchups} games, ${c.lineups} lineup rows, ${c.picks} picks`,
     );
     for (const p of r.problems.slice(0, 20)) console.log(`        ${p.code}: ${p.message}`);
     if (r.problems.length > 20) console.log(`        … ${r.problems.length - 20} more`);

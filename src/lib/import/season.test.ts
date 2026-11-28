@@ -68,4 +68,76 @@ describe("importSeason", () => {
   it("rejects a response for the wrong season", async () => {
     await expect(importSeason(db, source({ season: (s) => { s.seasonId = 2024; } }), 2025)).rejects.toThrow(/2024/);
   });
+
+  it("accepts ESPN's tiebreak on level scores and flags the game", async () => {
+    const r = await importSeason(db, source({
+      season: (s) => {
+        // Make week 1's 3 v 4 game level at 20.00 each; ESPN gives it to the home side.
+        const g = s.schedule[1]!;
+        g.away.totalPoints = 20; g.winner = "HOME";
+        // Club 3 was 0-1-1 (lost week 1, tied week 2); club 4 was 2-0. Week 1 now goes to club 3 on the tiebreak.
+        s.teams[2]!.record.overall = { wins: 1, losses: 0, ties: 1, pointsFor: 64.44, pointsAgainst: 64.44 };
+        s.teams[3]!.record.overall = { wins: 1, losses: 1, ties: 0, pointsFor: 88, pointsAgainst: 86.6 };
+      },
+      period: (p, j) => {
+        if (p === 1) j.schedule[1]!.away.rosterForCurrentScoringPeriod.entries[0]!.playerPoolEntry.player.stats[0]!.appliedTotal = 11.34;
+      },
+    }), 2025);
+    expect(r.problems).toEqual([]);
+    const tied = (await db.select().from(matchups)).filter((m) => m.decidedByTiebreak);
+    expect(tied).toHaveLength(1);
+    expect(tied[0]?.winner).toBe("home");
+  });
+
+  it("reads pre-2018 seasons from rosterForMatchupPeriod (starters only)", async () => {
+    const r = await importSeason(db, source({
+      period: (_p, j) => {
+        for (const g of j.schedule) for (const side of [g.home, g.away] as Record<string, unknown>[]) {
+          const roster = side.rosterForCurrentScoringPeriod as { entries: { lineupSlotId: number }[] };
+          side.rosterForMatchupPeriod = { entries: roster.entries.filter((e) => e.lineupSlotId !== 20) };
+          delete side.rosterForCurrentScoringPeriod;
+        }
+      },
+    }), 2025);
+    expect(r.problems).toEqual([]);
+    expect(r.lineupCoverage).toBe("starters");
+    expect(r.counts.lineups).toBeGreaterThan(0);
+  });
+
+  it("verifies scores only, and says so, when ESPN has no player data for the season", async () => {
+    const r = await importSeason(db, source({ period: (_p, j) => { j.schedule = []; } }), 2025);
+    expect(r.verified).toBe(true);
+    expect(r.lineupCoverage).toBe("none");
+    const [s] = await db.select().from(seasons);
+    expect(s?.lineupCoverage).toBe("none");
+  });
+
+  it("still fails when only some weeks are missing player data", async () => {
+    const r = await importSeason(db, source({ period: (p, j) => { if (p === 2) j.schedule = []; } }), 2025);
+    expect(r.verified).toBe(false);
+    expect(r.problems.map((p) => p.code)).toContain("lineup-missing");
+  });
+
+  it("counts an empty roster (abandoned team) that scored 0 as checked", async () => {
+    const r = await importSeason(db, source({
+      season: (s) => {
+        const g = s.schedule[5]!; // consolation game, 2 v 3
+        g.home.totalPoints = 0; g.away.totalPoints = 0; g.winner = "HOME";
+      },
+      period: (p, j) => {
+        if (p !== 3) return;
+        for (const side of [j.schedule[1]!.home, j.schedule[1]!.away]) side.rosterForCurrentScoringPeriod.entries = [];
+      },
+    }), 2025);
+    expect(r.problems).toEqual([]);
+  });
+
+  it("treats a season as complete when the final week also has a bye", async () => {
+    const r = await importSeason(db, source({
+      season: (s) => {
+        s.schedule.push({ id: 99, matchupPeriodId: 3, playoffTierType: "NONE", winner: "UNDECIDED", home: { teamId: 4, totalPoints: 0 } } as never);
+      },
+    }), 2025);
+    expect(r.status).toBe("complete");
+  });
 });
