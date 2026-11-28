@@ -228,8 +228,9 @@ export function parseLineups(
           scoringPeriod,
           clubId,
           playerId,
-          slot: SLOT_LABEL[slotId] ?? `SLOT${slotId}`,
-          started: !BENCH_SLOTS.has(slotId),
+          // Pre-2018 matchup rosters list starters only and report every slot as 0, so the slot is unknown.
+          slot: weekRoster ? (SLOT_LABEL[slotId] ?? `SLOT${slotId}`) : "STARTER",
+          started: weekRoster ? !BENCH_SLOTS.has(slotId) : true,
           pointsCenti: toCenti(actual),
           projectedCenti: projected === null ? null : toCenti(projected),
         });

@@ -140,4 +140,37 @@ describe("importSeason", () => {
     }), 2025);
     expect(r.status).toBe("complete");
   });
+
+  it("pre-2018: a side missing a player is marked incomplete, not passed off as complete", async () => {
+    const toHistorical = (_p: number, j: ReturnType<typeof fakePeriod>) => {
+      for (const g of j.schedule) for (const side of [g.home, g.away] as Record<string, unknown>[]) {
+        const roster = side.rosterForCurrentScoringPeriod as { entries: { lineupSlotId: number }[] };
+        side.rosterForMatchupPeriod = { entries: roster.entries.filter((e) => e.lineupSlotId !== 20) };
+        delete side.rosterForCurrentScoringPeriod;
+      }
+    };
+    const r = await importSeason(db, source({
+      period: (p, j) => {
+        toHistorical(p, j);
+        // ESPN's history lost one of club 1's week-1 starters.
+        if (p === 1) (j.schedule[0]!.home as unknown as { rosterForMatchupPeriod: { entries: unknown[] } }).rosterForMatchupPeriod.entries.pop();
+      },
+    }), 2025);
+    expect(r.verified).toBe(true);
+    expect(r.lineupCoverage).toBe("partial");
+    expect(r.notes).toHaveLength(1);
+    const rows = await db.select().from(matchups);
+    const week1 = rows.find((m) => m.matchupPeriod === 1 && m.homeClubId === 1)!;
+    expect(week1.homeLineupComplete).toBe(false);
+    expect(week1.awayLineupComplete).toBe(true);
+    // Slots are unknown in this data, so none are guessed.
+    expect(new Set((await db.select().from(lineupEntries)).map((l) => l.slot))).toEqual(new Set(["STARTER"]));
+  });
+
+  it("2018 on: the same gap fails the season", async () => {
+    const r = await importSeason(db, source({
+      period: (p, j) => { if (p === 1) j.schedule[0]!.home.rosterForCurrentScoringPeriod.entries.shift(); },
+    }), 2025);
+    expect(r.verified).toBe(false);
+  });
 });

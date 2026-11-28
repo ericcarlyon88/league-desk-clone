@@ -33,7 +33,9 @@ export type ImportResult = {
   season: number;
   verified: boolean;
   status: "in_progress" | "complete";
-  lineupCoverage: "full" | "starters" | "none";
+  lineupCoverage: "full" | "starters" | "partial" | "none";
+  /** Known ESPN gaps that don't block verification (pre-2018 sides missing a player). */
+  notes: Problem[];
   counts: { teams: number; matchups: number; lineups: number; picks: number };
   problems: Problem[];
 };
@@ -90,7 +92,7 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
     decidedThrough = p;
   }
   // ESPN has no player data at all for some old seasons; then only the scores can be checked, and the site says so.
-  const lineupCoverage: ImportResult["lineupCoverage"] = rosters.length === 0 ? "none" : lineups.some((l) => !l.started) ? "full" : "starters";
+  let lineupCoverage: ImportResult["lineupCoverage"] = rosters.length === 0 ? "none" : lineups.some((l) => !l.started) ? "full" : "starters";
 
   const champion = parsed.matchups
     .filter((m) => m.playoffTier === "WINNERS_BRACKET" && m.winner !== "undecided")
@@ -117,7 +119,17 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
           periodsOf,
           rosters,
         );
-  const problems = [...seasonCheck.problems, ...lineupProblems];
+  // Pre-2018 history (matchup rosters) drops players who later left a team, so some sides come up short. Scores and
+  // records are still checked; those sides are marked incomplete instead of failing the season. 2018 on, any
+  // mismatch fails.
+  const historical = rosters.some((r) => r.source === "matchup");
+  const notes = historical ? lineupProblems : [];
+  const problems = [...seasonCheck.problems, ...(historical ? [] : lineupProblems)];
+  if (historical && notes.length && lineupCoverage === "starters") lineupCoverage = "partial";
+  const incomplete = new Set(notes.map((n) => `${n.matchupPeriod}:${n.clubId}`));
+  const hasPlayers = lineupCoverage !== "none";
+  const sideComplete = (period: number, clubId: number | null) =>
+    !hasPlayers || clubId === null ? null : !incomplete.has(`${period}:${clubId}`);
   if (status === "complete" && decidedThrough !== regWeeks) {
     problems.push({ code: "regular-season-incomplete", message: `Season is over but only weeks 1-${decidedThrough} of ${regWeeks} are decided` });
   }
@@ -160,7 +172,7 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
       settings: parsed.settings,
       importedAt: new Date(),
       verifiedAt: verified ? new Date() : null,
-      verification: { problems, decidedThrough, checkedAt: new Date().toISOString() },
+      verification: { problems, notes, decidedThrough, checkedAt: new Date().toISOString() },
     };
     await tx.insert(seasons).values(seasonValues).onConflictDoUpdate({ target: seasons.year, set: seasonValues });
 
@@ -181,7 +193,16 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
         })),
       );
     }
-    for (const batch of chunks(parsed.matchups)) await tx.insert(matchups).values(batch.map((m) => ({ season: year, ...m })));
+    for (const batch of chunks(parsed.matchups)) {
+      await tx.insert(matchups).values(
+        batch.map((m) => ({
+          season: year,
+          ...m,
+          homeLineupComplete: sideComplete(m.matchupPeriod, m.homeClubId),
+          awayLineupComplete: sideComplete(m.matchupPeriod, m.awayClubId),
+        })),
+      );
+    }
     for (const batch of chunks(parsed.draft)) await tx.insert(draftPicks).values(batch.map((d) => ({ season: year, ...d })));
     for (const batch of chunks(lineups)) await tx.insert(lineupEntries).values(batch.map((l) => ({ season: year, ...l })));
     for (const s of saved) await tx.insert(rawImports).values({ season: year, view: s.view, scoringPeriod: s.scoringPeriod, sha256: s.sha256, path: s.path });
@@ -192,6 +213,7 @@ export async function importSeason(db: Db, source: SeasonSource, year: number): 
     verified,
     status,
     lineupCoverage,
+    notes,
     counts: { teams: parsed.teams.length, matchups: parsed.matchups.length, lineups: lineups.length, picks: parsed.draft.length },
     problems,
   };

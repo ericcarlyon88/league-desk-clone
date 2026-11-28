@@ -31,7 +31,7 @@ export type VerifyInput = {
   regularSeasonWeeks: number;
 };
 
-export type Problem = { code: string; message: string };
+export type Problem = { code: string; message: string; clubId?: number; matchupPeriod?: number };
 
 export type ComputedRecord = { wins: number; losses: number; ties: number; pointsForCenti: number; pointsAgainstCenti: number };
 

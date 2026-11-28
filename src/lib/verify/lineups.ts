@@ -39,13 +39,15 @@ export function verifyLineups(
       const periods = periodsOf(g.matchupPeriod);
       const missing = periods.filter((p) => !hasRoster.has(`${p}:${clubId}`));
       if (missing.length) {
-        problems.push({ code: "lineup-missing", message: `Club ${clubId}, period ${g.matchupPeriod}: no lineup for week ${missing.join(", ")}` });
+        problems.push({ code: "lineup-missing", clubId, matchupPeriod: g.matchupPeriod, message: `Club ${clubId}, period ${g.matchupPeriod}: no lineup for week ${missing.join(", ")}` });
         continue;
       }
       const sum = periods.reduce((acc, p) => acc + (startedSum.get(`${p}:${clubId}`) ?? 0), 0);
       if (sum !== score) {
         problems.push({
           code: "lineup-sum",
+          clubId,
+          matchupPeriod: g.matchupPeriod,
           message: `Club ${clubId}, period ${g.matchupPeriod}: starters add up to ${formatCenti(sum)}, ESPN score is ${formatCenti(score)}`,
         });
       }

@@ -15,6 +15,13 @@
       "when": 1795849030132,
       "tag": "0001_tiebreak_and_coverage",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795849600788,
+      "tag": "0002_lineup_complete",
+      "breakpoints": true
     }
   ]
 }

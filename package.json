@@ -13,7 +13,8 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
-    "import": "tsx scripts/import-espn.ts"
+    "import": "tsx scripts/import-espn.ts",
+    "gaps": "tsx scripts/lineup-gaps.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.14",

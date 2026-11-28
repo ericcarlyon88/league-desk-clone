@@ -67,6 +67,7 @@ for (const year of yearsOf(spec)) {
     console.log(
       `${year}  ${r.verified ? "VERIFIED" : "FAILED  "}  ${r.status.padEnd(11)}  players: ${r.lineupCoverage.padEnd(8)}  ${c.teams} teams, ${c.matchups} games, ${c.lineups} lineup rows, ${c.picks} picks`,
     );
+    if (r.notes.length) console.log(`        note: ${r.notes.length} team-weeks where ESPN's history is missing a player; those lineups are marked incomplete`);
     for (const p of r.problems.slice(0, 20)) console.log(`        ${p.code}: ${p.message}`);
     if (r.problems.length > 20) console.log(`        … ${r.problems.length - 20} more`);
     if (!r.verified) failed++;
