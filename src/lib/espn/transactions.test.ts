@@ -67,6 +67,13 @@ describe("ESPN's counting rules", () => {
     // ESPN counting more in week 1 than was imported is a missing move.
     const short = checkTransactions(rows, [{ clubId: 1, acquisitions: 4, drops: 0, trades: 0, byMatchup: { "1": 3, "2": 1 } }], week);
     expect(short.differences).toEqual(["club 1: ESPN counts 3 acquisitions in matchup 1, imported 2"]);
+    // Equal totals match even when ESPN's weekly list is short (2018: total 13, weekly list adds up to 11).
+    const twoAdds = parseTransactions({ transactions: [add("a3", 2), add("a4", 3)] });
+    expect(checkTransactions(twoAdds, [{ clubId: 1, acquisitions: 2, drops: 0, trades: 0, byMatchup: { "2": 1 } }], week).status).toBe("matches");
+    // Unequal totals with a short weekly list can't be explained, so they differ.
+    expect(checkTransactions(rows, [{ clubId: 1, acquisitions: 2, drops: 0, trades: 0, byMatchup: { "2": 1 } }], week).differences).toEqual([
+      "club 1: ESPN counts 2 acquisitions, imported 3",
+    ]);
     // Without a period map the plain total is compared.
     expect(checkTransactions(rows, counters).differences).toEqual(["club 1: ESPN counts 1 acquisitions, imported 3"]);
   });
