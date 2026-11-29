@@ -35,7 +35,7 @@ describe("roster replay", () => {
 });
 
 describe("trades read from the rosters", () => {
-  // ESPN 2023 week 11: club 15 sent 2976212 to club 11 for 4035687 and 4241474, and released 4240021.
+  // ESPN 2023 week 11: club 15 sent 2976212 to club 11 for 4035687 and 4241474, and dropped 4240021.
   const draft2023 = [
     { clubId: 11, playerId: 4035687 }, { clubId: 11, playerId: 4241474 }, { clubId: 11, playerId: 1 },
     { clubId: 15, playerId: 2976212 }, { clubId: 15, playerId: 4240021 }, { clubId: 15, playerId: 2 },
@@ -52,9 +52,9 @@ describe("trades read from the rosters", () => {
     const first = replayRosters(draft2023, rosters, [], 0);
     expect(first.matched).toBe(2);
     const trades = inferTrades(first, [marker], 2023);
-    expect(trades).toHaveLength(1);
-    expect(trades[0]!.items).toEqual([
-      { playerId: 4240021, action: "drop", fromClubId: 15, toClubId: null },
+    expect(trades.map((t) => t.type)).toEqual(["drop", "trade"]);
+    expect(trades[0]!.items).toEqual([{ playerId: 4240021, action: "drop", fromClubId: 15, toClubId: null }]);
+    expect(trades[1]!.items).toEqual([
       { playerId: 2976212, action: "trade", fromClubId: 15, toClubId: 11 },
       { playerId: 4035687, action: "trade", fromClubId: 11, toClubId: 15 },
       { playerId: 4241474, action: "trade", fromClubId: 11, toClubId: 15 },
@@ -63,8 +63,9 @@ describe("trades read from the rosters", () => {
     expect(again.mismatches).toEqual([]);
     const check = rosterCheck({ status: "differs", count: 1, differences: ["club 11: ESPN counts 0 trades, imported 1"] }, again, trades);
     expect(check.status).toBe("matches");
-    expect(check.notes?.[0]).toContain("trade read from the rosters");
-    expect(check.notes?.[1]).toBe("ESPN's counter: club 11: ESPN counts 0 trades, imported 1");
+    expect(check.notes?.[0]).toContain("drop read from the rosters");
+    expect(check.notes?.[1]).toContain("trade read from the rosters");
+    expect(check.notes?.[2]).toBe("ESPN's counter: club 11: ESPN counts 0 trades, imported 1");
   });
 
   it("is not used without an ESPN trade row near that week", () => {

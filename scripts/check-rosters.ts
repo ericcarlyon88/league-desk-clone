@@ -47,8 +47,8 @@ for (const year of years) {
   const trades = inferTrades(same, tradeMarkers(txRaws), year);
   if (trades.length) {
     const after = replayRosters(season.draft, snaps, [...rows, ...trades], 0);
-    console.log(`  with ${trades.length} trade(s) read from the rosters: ${after.matched} of ${after.checked} club-weeks match`);
-    for (const t of trades) console.log(`    week ${t.scoringPeriod}: ${t.items.map((i) => (i.action === "trade" ? `${i.playerId} ${i.fromClubId}>${i.toClubId}` : `${i.playerId} released by ${i.fromClubId}`)).join(", ")}`);
+    console.log(`  with ${trades.length} move(s) read from the rosters: ${after.matched} of ${after.checked} club-weeks match`);
+    for (const t of trades) console.log(`    week ${t.scoringPeriod}: ${t.items.map((i) => (i.action === "trade" ? `${i.playerId} ${i.fromClubId}>${i.toClubId}` : `${i.playerId} dropped by ${i.fromClubId}`)).join(", ")}`);
   }
   const best = results.sort((a, b) => b.r.matched - a.r.matched)[0]!;
   console.log(`  mismatches with the better rule (${best.lag ? "next period" : "same period"}), first 25:`);
