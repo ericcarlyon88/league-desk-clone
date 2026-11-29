@@ -9,7 +9,6 @@
  * The password is asked for and never echoed. To script it, set ADMIN_PASSWORD for that one command.
  */
 import { createInterface } from "node:readline";
-import { Writable } from "node:stream";
 import { eq } from "drizzle-orm";
 import { openDb } from "../src/db/client";
 import { adminSessions, adminUsers } from "../src/db/schema";
@@ -23,18 +22,50 @@ try {
   // no .env
 }
 
+/** Reads a password from the keyboard, showing * for each character (works in PowerShell, cmd and bash). */
 async function askHidden(question: string): Promise<string> {
   if (process.env.ADMIN_PASSWORD) return process.env.ADMIN_PASSWORD;
-  let muted = false;
-  const out = new Writable({ write: (chunk, _enc, cb) => (muted ? cb() : process.stdout.write(chunk, cb)) });
-  const rl = createInterface({ input: process.stdin, output: out, terminal: true });
-  const answer = await new Promise<string>((resolve) => {
-    rl.question(question, resolve);
-    muted = true;
+  const stdin = process.stdin;
+  process.stdout.write(question);
+  if (!stdin.isTTY) {
+    // Piped input: read one line.
+    const rl = createInterface({ input: stdin });
+    const line = await new Promise<string>((resolve) => rl.once("line", resolve));
+    rl.close();
+    return line;
+  }
+  stdin.setRawMode(true);
+  stdin.resume();
+  stdin.setEncoding("utf8");
+  return new Promise<string>((resolve, reject) => {
+    let pw = "";
+    const onData = (chunk: string) => {
+      for (const ch of chunk) {
+        if (ch === "\r" || ch === "\n") {
+          stdin.setRawMode(false);
+          stdin.pause();
+          stdin.off("data", onData);
+          process.stdout.write("\n");
+          return resolve(pw);
+        }
+        if (ch === "\u0003") {
+          stdin.setRawMode(false);
+          process.stdout.write("\n");
+          return reject(new Error("Cancelled."));
+        }
+        if (ch === "\u007f" || ch === "\b") {
+          if (pw.length) {
+            pw = pw.slice(0, -1);
+            process.stdout.write("\b \b");
+          }
+          continue;
+        }
+        pw += ch;
+        process.stdout.write("*");
+      }
+    };
+    stdin.on("data", onData);
   });
-  rl.close();
-  process.stdout.write("\n");
-  return answer;
 }
 
 async function newPassword(): Promise<string> {
@@ -46,32 +77,38 @@ async function newPassword(): Promise<string> {
 }
 
 const [cmd, name, roleArg] = process.argv.slice(2);
-const { db, close } = await openDb();
+const usage = "Usage: npm run admin -- create <username> [owner|editor|viewer] | reset-password <username> | list";
+let close: (() => Promise<void>) | undefined;
 try {
-  if (cmd === "create" && name) {
-    const role = (roleArg ?? "owner") as Role;
-    if (!["owner", "editor", "viewer"].includes(role)) throw new Error("Role must be owner, editor or viewer.");
-    const u = await createAdmin(db, null, name, await newPassword(), role);
-    console.log(`Created ${u.username} (${u.role}). Sign in at /admin/login.`);
-  } else if (cmd === "reset-password" && name) {
-    const username = name.trim().toLowerCase();
+  if (!((cmd === "create" || cmd === "reset-password") && name) && cmd !== "list") throw new Error(usage);
+  const role = (roleArg ?? "owner") as Role;
+  if (cmd === "create" && !["owner", "editor", "viewer"].includes(role)) throw new Error("Role must be owner, editor or viewer.");
+  // Ask first, so the prompt shows straight away.
+  if (cmd !== "list") console.log(cmd === "create" ? `Choose a password for ${(name ?? "").trim().toLowerCase()} (${role}).` : `Choose a new password for ${(name ?? "").trim().toLowerCase()}.`);
+  const password = cmd === "list" ? "" : await newPassword();
+  console.log("Opening the database... (if this hangs, stop the site first: press Ctrl+C in its window)");
+  const open = await openDb();
+  close = open.close;
+  const db = open.db;
+  if (cmd === "create") {
+    const u = await createAdmin(db, null, name!, password, role);
+    console.log(`Created ${u.username} (${u.role}). Start the site and sign in at http://localhost:8080/admin/login`);
+  } else if (cmd === "reset-password") {
+    const username = name!.trim().toLowerCase();
     const [u] = await db.select().from(adminUsers).where(eq(adminUsers.username, username));
     if (!u) throw new Error(`No admin called ${username}.`);
-    await db.update(adminUsers).set({ passwordHash: await hashPassword(await newPassword()) }).where(eq(adminUsers.id, u.id));
+    await db.update(adminUsers).set({ passwordHash: await hashPassword(password) }).where(eq(adminUsers.id, u.id));
     await db.delete(adminSessions).where(eq(adminSessions.userId, u.id));
     await audit(db, "command line", "password-reset", username);
     console.log(`Password reset for ${username}; their other sessions are signed out.`);
-  } else if (cmd === "list") {
+  } else {
     for (const u of await db.select().from(adminUsers).orderBy(adminUsers.username)) {
       console.log(`${u.username.padEnd(24)} ${u.role.padEnd(7)} ${u.disabledAt ? "disabled" : "active"}`);
     }
-  } else {
-    console.log("Usage: npm run admin -- create <username> [owner|editor|viewer] | reset-password <username> | list");
-    process.exitCode = 1;
   }
 } catch (err) {
   console.error(err instanceof Error ? err.message : String(err));
   process.exitCode = 1;
 } finally {
-  await close();
+  await close?.();
 }

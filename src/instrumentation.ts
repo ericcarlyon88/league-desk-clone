@@ -4,7 +4,12 @@
  * On the VM with Postgres the worker can run as its own service instead; set JOBS=off for the web server then.
  */
 export async function register() {
-  if (process.env.NEXT_RUNTIME !== "nodejs" || process.env.JOBS === "off" || process.env.NEXT_PHASE === "phase-production-build") return;
-  const { startInlineWorker } = await import("./lib/jobs/inline");
-  startInlineWorker();
+  if (process.env.NEXT_RUNTIME !== "nodejs" || process.env.NEXT_PHASE === "phase-production-build") return;
+  if (process.env.JOBS !== "off") {
+    const { startInlineWorker } = await import("./lib/jobs/inline");
+    startInlineWorker();
+  }
+  // First run: print the setup code for /admin/setup in this window.
+  const [{ getDb }, { needsSetup, setupCode }] = await Promise.all([import("./db/client"), import("./lib/auth/setup")]);
+  if (await needsSetup(await getDb())) setupCode();
 }
