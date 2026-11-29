@@ -159,7 +159,8 @@ export type TxCheck = {
  *
  * Adds are compared per matchup period with ESPN's matchupAcquisitionTotals when a period map is given. ESPN leaves
  * out adds made before the season starts, which fall in matchup period 1, so there ESPN may count fewer than were
- * imported (never more). Every other period must match exactly, and so must ESPN's total.
+ * imported (never more). Every other period must match exactly. When the totals already agree nothing more is
+ * needed; ESPN's weekly lists for some seasons (2018, 2019) are short of its own total.
  */
 export function checkTransactions(rows: TxRow[], counters: TxCounter[], matchupOf?: (scoringPeriod: number) => number | null): TxCheck {
   if (!rows.length) return { status: "none", count: 0, differences: [] };
@@ -190,14 +191,18 @@ export function checkTransactions(rows: TxRow[], counters: TxCounter[], matchupO
     for (const k of ["drops", "trades"] as const) {
       if (c[k] !== null && c[k] !== ours[k]) differences.push(`club ${c.clubId}: ESPN counts ${c[k]} ${k}, imported ${ours[k]}`);
     }
-    if (c.acquisitions === null) continue;
+    if (c.acquisitions === null || c.acquisitions === ours.acquisitions) continue;
     const perPeriod = c.byMatchup && matchupOf && ours.adds.size + Object.keys(c.byMatchup).length > 0;
     if (!perPeriod || !c.byMatchup) {
       if (c.acquisitions !== ours.acquisitions) differences.push(`club ${c.clubId}: ESPN counts ${c.acquisitions} acquisitions, imported ${ours.acquisitions}`);
       continue;
     }
+    // Totals differ. That is only ESPN's preseason rule when its weekly list is complete (2018-2019 lists are not).
     const espnSum = Object.values(c.byMatchup).reduce((a, b) => a + b, 0);
-    if (espnSum !== c.acquisitions) differences.push(`club ${c.clubId}: ESPN's acquisitions (${c.acquisitions}) don't add up to its weekly totals (${espnSum})`);
+    if (espnSum !== c.acquisitions) {
+      differences.push(`club ${c.clubId}: ESPN counts ${c.acquisitions} acquisitions, imported ${ours.acquisitions}`);
+      continue;
+    }
     const placed = [...ours.adds.values()].reduce((a, b) => a + b, 0);
     if (placed !== ours.acquisitions) differences.push(`club ${c.clubId}: ${ours.acquisitions - placed} imported adds have no matchup period`);
     const periods = [...new Set([...Object.keys(c.byMatchup).map(Number), ...ours.adds.keys()])].sort((a, b) => a - b);
