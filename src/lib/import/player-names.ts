@@ -66,7 +66,22 @@ export type PlayerLookup = (season: number, ids: number[]) => Promise<unknown | 
 export type NameResult = { named: PlayerRow[]; missing: number[] };
 
 /** Looks up every unnamed player and writes the names found. Only placeholder names are ever changed. */
-export async function resolvePlayerNames(db: Db, lookup: PlayerLookup, currentSeason: number): Promise<NameResult> {
+/** One player from ESPN's general NFL athlete record (any era, not only the fantasy pool); null if unknown. */
+export type AthleteLookup = (id: number) => Promise<unknown | null>;
+
+const ATHLETE_POSITION: Record<string, string> = { QB: "QB", RB: "RB", FB: "RB", WR: "WR", TE: "TE", K: "K", PK: "K" };
+
+/** Reads site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes/<id>: { athlete: { id, displayName, position } }. */
+export function parseAthlete(id: number, raw: unknown): PlayerRow | null {
+  const a = ((raw as { athlete?: unknown })?.athlete ?? raw) as { id?: unknown; displayName?: unknown; fullName?: unknown; position?: { abbreviation?: unknown } };
+  if (!a || String(a.id) !== String(id)) return null;
+  const name = typeof a.displayName === "string" ? a.displayName.trim() : typeof a.fullName === "string" ? a.fullName.trim() : "";
+  if (!name || isPlaceholder(name)) return null;
+  const abbr = typeof a.position?.abbreviation === "string" ? a.position.abbreviation.toUpperCase() : "";
+  return { id, fullName: name, position: ATHLETE_POSITION[abbr] ?? null };
+}
+
+export async function resolvePlayerNames(db: Db, lookup: PlayerLookup, currentSeason: number, athlete?: AthleteLookup): Promise<NameResult> {
   const todo = await unnamedPlayers(db);
   const found = new Map<number, PlayerRow>();
   const ask = async (season: number, ids: number[]) => {
@@ -85,6 +100,14 @@ export async function resolvePlayerNames(db: Db, lookup: PlayerLookup, currentSe
   for (const t of todo) {
     const d = !found.has(t.id) ? defenseFromId(t.id) : null;
     if (d) found.set(t.id, d);
+  }
+  // Players who have left the league's fantasy pool (retired) are still in ESPN's NFL athlete records.
+  if (athlete) {
+    for (const t of todo) {
+      if (found.has(t.id) || t.id < 0) continue;
+      const p = parseAthlete(t.id, await athlete(t.id));
+      if (p) found.set(t.id, p);
+    }
   }
 
   const named = [...found.values()];

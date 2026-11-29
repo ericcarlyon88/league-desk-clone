@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { fetchEspn, type EspnAuth } from "@/lib/espn/client";
 import { loadRaw, saveRaw } from "@/lib/espn/raw-store";
 import { TRANSACTION_VIEWS } from "@/lib/espn/transactions";
-import { PLAYER_INFO_QUERY, playerFilterHeader, type PlayerLookup } from "./player-names";
+import { PLAYER_INFO_QUERY, playerFilterHeader, type AthleteLookup, type PlayerLookup } from "./player-names";
 import { PERIOD_VIEWS, SEASON_VIEWS, type SeasonSource } from "./season";
 
 const pad = (p: number) => String(p).padStart(2, "0");
@@ -43,6 +43,29 @@ export function playerLookup(leagueId: string, auth: EspnAuth, offline: boolean)
       const r = await fetchEspn(leagueId, season, PLAYER_INFO_QUERY, auth, fetch, playerFilterHeader(ids));
       await saveRaw(season, batchName(ids), r.text);
       return r.json;
+    } catch {
+      return null;
+    }
+  };
+}
+
+/**
+ * ESPN's public NFL athlete record, for players no longer in the fantasy pool. Saved under data/espn-raw/0/athlete-<id>.json
+ * so an offline import replays it.
+ */
+export function athleteLookup(offline: boolean, fetchImpl: typeof fetch = fetch): AthleteLookup {
+  return async (id) => {
+    const name = `athlete-${id}`;
+    try {
+      if (offline) return await loadRaw(0, name);
+      const res = await fetchImpl(`https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes/${id}`, {
+        headers: { Accept: "application/json", "User-Agent": "league-desk-importer" },
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) return null;
+      const text = await res.text();
+      await saveRaw(0, name, text);
+      return JSON.parse(text);
     } catch {
       return null;
     }

@@ -15,7 +15,7 @@ import { league } from "../src/config/league";
 import { currentSeason } from "../src/lib/current-season";
 import { openDb } from "../src/db/client";
 import { seedDefaults } from "../src/db/seed-defaults";
-import { espnAuthFromEnv, liveSource, playerLookup } from "../src/lib/import/live";
+import { espnAuthFromEnv, liveSource, playerLookup, athleteLookup } from "../src/lib/import/live";
 import { offlineSource } from "../src/lib/import/offline";
 import { resolvePlayerNames } from "../src/lib/import/player-names";
 import { importSeason, type SeasonSource } from "../src/lib/import/season";
@@ -76,7 +76,7 @@ for (const year of yearsOf(spec)) {
   }
 }
 // Names for players ESPN's old box scores left unnamed. Each answer is saved too, so --offline replays it.
-const names = await resolvePlayerNames(db, playerLookup(leagueId, auth, offline), currentSeason());
+const names = await resolvePlayerNames(db, playerLookup(leagueId, auth, offline), currentSeason(), athleteLookup(offline));
 if (names.named.length || names.missing.length) {
   console.log(`players: ${names.named.length} names looked up${names.missing.length ? `, ${names.missing.length} still unnamed (ids ${names.missing.join(", ")})` : ""}`);
 }
