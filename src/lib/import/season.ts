@@ -270,10 +270,17 @@ export async function importSeason(db: Db, source: SeasonSource, year: number, o
     for (const batch of chunks([...playerMap.values()])) {
       await tx
         .insert(players)
-        .values(batch)
+        .values(batch.map((p) => ({ ...p, lastSeason: year })))
         .onConflictDoUpdate({ target: players.id, set: {
-            // A placeholder from ESPN's history ("Player 9588") never replaces a real name looked up earlier.
-            fullName: sql`case when excluded.full_name ~ ${PLACEHOLDER_SQL} then ${players.fullName} else excluded.full_name end`, position: sql`coalesce(excluded.position, ${players.position})` } });
+            // A placeholder from ESPN's history ("Player 9588") never replaces a real name looked up earlier, and an
+            // older season never replaces what a newer one set (a re-import of 2023 must not undo 2026's names).
+            fullName: sql`case when excluded.full_name ~ ${PLACEHOLDER_SQL} then ${players.fullName}
+              when ${players.fullName} !~ ${PLACEHOLDER_SQL} and coalesce(${players.lastSeason}, 0) > excluded.last_season then ${players.fullName}
+              else excluded.full_name end`,
+            position: sql`case when coalesce(${players.lastSeason}, 0) > excluded.last_season then coalesce(${players.position}, excluded.position)
+              else coalesce(excluded.position, ${players.position}) end`,
+            lastSeason: sql`greatest(coalesce(${players.lastSeason}, 0), excluded.last_season)`,
+          } });
     }
 
     const seasonValues = {

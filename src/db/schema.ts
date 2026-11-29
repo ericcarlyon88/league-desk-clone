@@ -136,6 +136,11 @@ export const players = pgTable("players", {
   id: integer("id").primaryKey(),
   fullName: text("full_name").notNull(),
   position: text("position"),
+  /**
+   * The latest season whose ESPN data set this name and position. An import of an older season never overwrites
+   * them, so re-importing one season (or importing in any order) gives the same players table.
+   */
+  lastSeason: integer("last_season"),
 });
 
 /** One player on one club's roster for one scoring period, started or benched. */
