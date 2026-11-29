@@ -347,6 +347,18 @@ export const adminUsers = pgTable("admin_users", {
   disabledAt: timestamp("disabled_at", { withTimezone: true }),
 });
 
+/** Signed-in admin sessions. Only a SHA-256 of the cookie token is stored, so a leaked database can't sign anyone in. */
+export const adminSessions = pgTable(
+  "admin_sessions",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    userId: integer("user_id").notNull().references(() => adminUsers.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("admin_sessions_user").on(t.userId)],
+);
+
 export const auditLog = pgTable(
   "audit_log",
   {

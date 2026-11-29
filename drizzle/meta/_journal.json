@@ -36,6 +36,13 @@
       "when": 1795901941789,
       "tag": "0004_transaction_bids",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795952618387,
+      "tag": "0005_admin_sessions",
+      "breakpoints": true
     }
   ]
 }
