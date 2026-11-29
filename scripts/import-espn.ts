@@ -64,7 +64,10 @@ for (const year of yearsOf(spec)) {
     if (gaps.length) console.log(`        note: ${gaps.length} team-weeks where ESPN's history is missing a player; those lineups are marked incomplete`);
     const tx = r.transactions;
     console.log(`        transactions: ${tx.count} (${tx.status === "matches" ? "match ESPN's counts" : tx.status === "differs" ? "DIFFER from ESPN's counts, not shown on the site" : tx.status === "none" ? "none from ESPN" : "ESPN gave no counts to check against, not shown"})`);
+    const proof = (tx as { rosters?: { checked: number; matched: number } }).rosters;
+    if (proof) console.log(`          weekly rosters: ${proof.matched} of ${proof.checked} club-weeks match the moves`);
     for (const d of tx.differences.slice(0, 10)) console.log(`          ${d}`);
+    for (const n of (tx.notes ?? []).slice(0, 10)) console.log(`          note: ${n}`);
     if (tx.differences.length > 10) console.log(`          … and ${tx.differences.length - 10} more (npm run diagnose -- ${r.season})`);
     if (r.counts.manualLineups) console.log(`        ${r.counts.manualLineups} hand-filled starters applied`);
     for (const n of r.notes.filter((n) => n.code === "manual-fill-rejected")) console.log(`        ${n.message}`);

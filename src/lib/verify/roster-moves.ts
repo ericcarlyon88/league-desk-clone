@@ -6,7 +6,7 @@
  * `lag` says in which period a move made during scoring period s first shows: s (lag 0) or s + 1 (lag 1). Both are
  * measured on real data before one is chosen.
  */
-import type { TxRow } from "@/lib/espn/transactions";
+import type { TxCheck, TxRow } from "@/lib/espn/transactions";
 
 export type RosterSnapshot = { clubId: number; scoringPeriod: number; players: number[] };
 export type RosterMismatch = {
@@ -73,4 +73,76 @@ export function replayRosters(
     }
   }
   return { checked, matched, mismatches };
+}
+
+/** An ESPN trade row with no players (TRADE_ACCEPT / TRADE_UPHOLD): proof a club traded, without saying whom. */
+export type TradeMarker = { clubId: number; scoringPeriod: number | null; at: number | null };
+
+/**
+ * Trades ESPN's history leaves without players (2021, 2023), read off the rosters: in one scoring period, players
+ * that left one club with no move and arrived at another with no move moved between them. A club in such a pair that
+ * also lost a player no one gained released him as part of the trade (a 2-for-1). A pair is only used when ESPN has a
+ * trade row for one of its clubs within a week of it, so roster noise can't become a trade.
+ */
+export function inferTrades(replay: RosterReplay, markers: TradeMarker[], year: number): TxRow[] {
+  const byPeriod = new Map<number, RosterMismatch[]>();
+  for (const m of replay.mismatches) byPeriod.set(m.scoringPeriod, [...(byPeriod.get(m.scoringPeriod) ?? []), m]);
+  const out: TxRow[] = [];
+  for (const [period, list] of [...byPeriod].sort((a, b) => a[0] - b[0])) {
+    const pairs = new Map<string, { a: number; b: number; items: TxRow["items"] }>();
+    const used = new Set<string>();
+    for (const to of list) {
+      for (const playerId of to.unexplainedIn) {
+        const from = list.find((m) => m.clubId !== to.clubId && m.unexplainedOut.includes(playerId));
+        if (!from) continue;
+        const [a, b] = [from.clubId, to.clubId].sort((x, y) => x - y) as [number, number];
+        const key = `${a}-${b}`;
+        const pair = pairs.get(key) ?? pairs.set(key, { a, b, items: [] }).get(key)!;
+        pair.items.push({ playerId, action: "trade", fromClubId: from.clubId, toClubId: to.clubId });
+        used.add(`${from.clubId}:${playerId}`);
+      }
+    }
+    for (const pair of pairs.values()) {
+      const marker = markers.find((k) => (k.clubId === pair.a || k.clubId === pair.b) && (k.scoringPeriod === null || Math.abs(k.scoringPeriod - period) <= 1));
+      if (!marker) continue;
+      const inPairs = [...pairs.values()].filter((p) => p.a === pair.a || p.b === pair.a || p.a === pair.b || p.b === pair.b);
+      if (inPairs.length === 1) {
+        for (const m of list.filter((m) => m.clubId === pair.a || m.clubId === pair.b)) {
+          for (const playerId of m.unexplainedOut) if (!used.has(`${m.clubId}:${playerId}`)) pair.items.push({ playerId, action: "drop", fromClubId: m.clubId, toClubId: null });
+        }
+      }
+      out.push({
+        id: `roster-trade-${year}-${period}-${pair.a}-${pair.b}`,
+        scoringPeriod: period,
+        type: "trade",
+        clubId: null,
+        processedAt: marker.at === null ? null : new Date(marker.at),
+        bidAmount: null,
+        items: pair.items.sort((x, y) => x.action.localeCompare(y.action) || x.playerId - y.playerId),
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * The season's transaction check when weekly rosters exist: it matches only when every club's roster, every week,
+ * is exactly what its moves give. ESPN's counters can be wrong (2022 club 20), so where they disagree it is a note.
+ */
+export function rosterCheck(counters: TxCheck, replay: RosterReplay, inferred: TxRow[]): TxCheck & { rosters: { checked: number; matched: number } } {
+  const differences = replay.mismatches.map(
+    (m) => `club ${m.clubId}, week ${m.scoringPeriod}: on ESPN's roster with no move [${m.unexplainedIn.join(", ")}]; expected from the moves but not on ESPN's roster [${m.unexplainedOut.join(", ")}]`,
+  );
+  const notes = [
+    ...inferred.map((t) => `week ${t.scoringPeriod}: trade read from the rosters (ESPN's history has no players for it): ${t.items.map((i) => (i.action === "trade" ? `${i.playerId} ${i.fromClubId}→${i.toClubId}` : `${i.playerId} released by ${i.fromClubId}`)).join(", ")}`),
+    ...counters.differences.map((d) => `ESPN's counter: ${d}`),
+    ...(counters.notes ?? []),
+  ];
+  return {
+    status: differences.length ? "differs" : "matches",
+    count: counters.count,
+    differences,
+    ...(notes.length ? { notes } : {}),
+    rosters: { checked: replay.checked, matched: replay.matched },
+  };
 }

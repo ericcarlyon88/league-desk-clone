@@ -123,11 +123,15 @@ describe("importing transactions", () => {
   it("stores each move once, names its players later, and records the check on the season", async () => {
     const r = await importSeason(db, source({ 1: [1, 1, 0], 2: [0, 0, 1], 3: [0, 0, 1] }), 2025);
     expect(r.verified).toBe(true);
-    expect(r.transactions.status).toBe("matches");
+    // The test league's rosters change every week with no moves, so the roster proof must say "differs";
+    // ESPN's counters still agree, which is kept as a note-free counter check.
+    expect(r.transactions.status).toBe("differs");
+    expect((r.transactions as { rosters?: { checked: number } }).rosters?.checked).toBeGreaterThan(0);
+    expect(r.transactions.differences.some((d) => d.includes("on ESPN's roster with no move"))).toBe(true);
     expect((await db.select().from(transactions)).map((t) => t.id).sort()).toEqual(["t1", "w1"]);
     expect((await db.select().from(players)).filter((p) => [501, 502, 601, 602].includes(p.id))).toHaveLength(4);
     const [s] = await db.select().from(seasons);
-    expect((s!.verification as { transactions: { status: string } }).transactions.status).toBe("matches");
+    expect((s!.verification as { transactions: { status: string } }).transactions.status).toBe("differs");
 
     await importSeason(db, source({ 1: [1, 1, 0], 2: [0, 0, 1], 3: [0, 0, 1] }), 2025);
     expect(await db.select().from(transactions)).toHaveLength(2);
@@ -143,7 +147,7 @@ describe("importing transactions", () => {
     };
     const r = await importSeason(db, src, 2025);
     expect(asked).toEqual(["t1"]);
-    expect(r.transactions.status).toBe("matches");
+    expect(r.transactions.notes ?? []).not.toContainEqual(expect.stringContaining("trades"));
     expect((await db.select().from(transactions)).map((t) => t.id).sort()).toEqual(["t1", "w1"]);
   });
 
