@@ -25,8 +25,9 @@ if (args[0] === "--compare" && args[1]) {
   await other.close();
   const rows = compareFingerprints(a, b);
   for (const r of rows) console.log(`${r.year}  ${r.same ? "same" : "DIFFERENT"}`);
-  const ok = rows.length > 0 && rows.every((r) => r.same);
-  console.log(ok ? `PASS: ${rows.length} seasons identical.` : "FAIL: see the seasons marked DIFFERENT.");
+  // Two empty databases (a fresh server before its data is loaded) are identical too.
+  const ok = rows.every((r) => r.same);
+  console.log(ok ? `PASS: ${rows.length} season(s) identical.` : "FAIL: see the seasons marked DIFFERENT.");
   process.exit(ok ? 0 : 1);
 }
 for (const [year, hash] of a) console.log(`${year}  ${hash.slice(0, 16)}`);

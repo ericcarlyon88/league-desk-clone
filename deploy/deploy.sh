@@ -22,7 +22,8 @@ git -C "$SRC" fetch --quiet --prune --tags origin
 
 want="${1:-$(git -C "$SRC" tag --list 'v*' --sort=-v:refname | head -n1)}"
 [[ -n "$want" ]] || { echo "no release tags yet"; exit 0; }
-current="$(basename "$(readlink -f "$APP_DIR/current" 2>/dev/null || echo none)")"
+current="none"
+[[ -L "$APP_DIR/current" ]] && current="$(basename "$(readlink "$APP_DIR/current")")"
 if [[ $# -eq 0 ]]; then
   [[ "$want" == "$current" ]] && exit 0
   grep -qx "$want" "$FAILED" && exit 0
@@ -36,7 +37,7 @@ git -C "$SRC" archive "$want" | tar -x -C "$dir"
 mkdir -p "$dir/data" && ln -sfn "$APP_DIR/shared/espn-raw" "$dir/data/espn-raw"
 
 fail() {
-  alert "deploy of $want failed: $1. Still running $previous."
+  alert "deploy of $want failed: $1. Running: $(basename "$(readlink "$APP_DIR/current" 2>/dev/null || echo none)")."
   echo "$want" >> "$FAILED"
   exit 1
 }
@@ -47,7 +48,7 @@ fail() {
 
 switch_to() {
   ln -sfn "$APP_DIR/releases/$1" "$APP_DIR/current.new" && mv -T "$APP_DIR/current.new" "$APP_DIR/current"
-  sudo /bin/systemctl restart league-desk-web league-desk-worker
+  sudo /bin/systemctl restart league-desk-web league-desk-worker 9>&-   # the lock stays with this script, not the services
 }
 healthy() {
   for _ in $(seq 1 30); do
