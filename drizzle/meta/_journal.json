@@ -50,6 +50,13 @@
       "when": 1795952931689,
       "tag": "0006_job_runner",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795965586886,
+      "tag": "0007_player_last_season",
+      "breakpoints": true
     }
   ]
 }
