@@ -1,0 +1,10 @@
+[Unit]
+Description=League Desk pull-deploy of the newest GitHub release
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=leaguedesk
+ExecStart=/usr/local/bin/league-desk-deploy
+TimeoutStartSec=20min

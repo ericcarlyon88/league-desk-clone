@@ -23,7 +23,8 @@
     "admin": "tsx scripts/admin.ts",
     "worker": "tsx scripts/worker.ts",
     "diagnose": "tsx scripts/diagnose-espn.ts",
-    "check:rosters": "tsx scripts/check-rosters.ts"
+    "check:rosters": "tsx scripts/check-rosters.ts",
+    "fingerprint": "tsx scripts/fingerprint.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.14",

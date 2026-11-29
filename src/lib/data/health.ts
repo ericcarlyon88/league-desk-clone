@@ -69,10 +69,13 @@ export function espnCookiesSet() {
   return { espnS2: Boolean(process.env.ESPN_S2), swid: Boolean(process.env.ESPN_SWID) };
 }
 
-export function latestBackup(dir = path.join(/* turbopackIgnore: true */ process.cwd(), "data", "backups")): { file: string; at: Date; bytes: number } | null {
+/** The newest backup: PGlite .tar.gz files in data/backups, or on the server the pg_dump files in BACKUP_DIR. */
+export function latestBackup(
+  dir = process.env.BACKUP_DIR || path.join(/* turbopackIgnore: true */ process.cwd(), "data", "backups"),
+): { file: string; at: Date; bytes: number } | null {
   try {
     const files = readdirSync(dir)
-      .filter((f) => f.endsWith(".tar.gz"))
+      .filter((f) => f.endsWith(".tar.gz") || f.endsWith(".dump"))
       .map((f) => ({ file: f, stat: statSync(path.join(dir, f)) }))
       .sort((a, b) => b.stat.mtimeMs - a.stat.mtimeMs);
     const f = files[0];

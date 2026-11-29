@@ -1,0 +1,18 @@
+[Unit]
+Description=League Desk job worker (scheduled imports, backups of app data, clean-up)
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+User=leaguedesk
+WorkingDirectory=/opt/league-desk/current
+EnvironmentFile=/etc/league-desk/env
+ExecStart=/usr/bin/npm run --silent worker
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
