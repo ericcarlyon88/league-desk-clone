@@ -47,7 +47,8 @@ Cloudflare Access. Settings are in `deploy/config.sh`.
    npm run fingerprint
    ```
    Run `npm run fingerprint` on your PC too. Every season's line must be identical.
-6. **Owner account:** on the VM (as `leaguedesk`, env loaded as above) `npm run admin -- create eric`, or open
+6. **ESPN cookies:** see the section below.
+7. **Owner account:** on the VM (as `leaguedesk`, env loaded as above) `npm run admin -- create eric`, or open
    the site's `/admin` and use the setup code from `journalctl -u league-desk-web`.
 
 ## Every day
@@ -60,8 +61,13 @@ Cloudflare Access. Settings are in `deploy/config.sh`.
 - **Alerts:** set `ALERT_WEBHOOK_URL` in `/etc/league-desk/env` (ntfy, Discord, Slack). Failed jobs, deploys and
   backups all post there.
 
-## Open choice: the Tuesday refresh
+## ESPN cookies (decided Nov 29: the server runs the Tuesday refresh)
 
-The 2026 refresh needs your ESPN cookies. Either put `ESPN_S2` and `ESPN_SWID` in `/etc/league-desk/env` on the VM
-(readable only by root and the app user), or leave them empty: the refresh job then fails and alerts each Tuesday,
-and you refresh from your PC instead.
+After setup, put your cookies in the env file on the VM, then restart the worker:
+```bash
+sudo nano /etc/league-desk/env        # fill in ESPN_S2= and ESPN_SWID=
+sudo systemctl restart league-desk-worker
+```
+The file is readable only by root and the app user, and the VM has no public port. Never paste the values in chat,
+commits or logs. When the cookies expire, the refresh fails and alerts you; copy fresh ones from your browser the
+same way.

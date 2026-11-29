@@ -39,7 +39,7 @@ BACKUP_DIR=$BACKUP_DIR
 BACKUP_BUCKET=$BUCKET
 # Failed jobs, failed deploys and failed backups are posted here (ntfy, Discord, Slack webhook, ...).
 ALERT_WEBHOOK_URL=
-# ESPN cookies, only if the Tuesday refresh should run here (see deploy/README.md).
+# ESPN cookies for the Tuesday refresh of the current season (see deploy/README.md). Never share these values.
 ESPN_S2=
 ESPN_SWID=
 ENV
