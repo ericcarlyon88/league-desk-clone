@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { loadRaw, RAW_DIR } from "../src/lib/espn/raw-store";
-import { checkTransactions, parseTransactionCounters, parseTransactions } from "../src/lib/espn/transactions";
+import { checkTransactions, mergeTrades, missingTradeIds, parseTransactionCounters, parseTransactions } from "../src/lib/espn/transactions";
 
 type Obj = Record<string, unknown>;
 const years = process.argv.slice(2).map(Number).filter(Boolean);
@@ -52,9 +52,15 @@ for (const year of years) {
   const counters = parseTransactionCounters(season);
   const parsed = new Map<string, ReturnType<typeof parseTransactions>[number]>();
   for (const f of txFiles) for (const t of parseTransactions(await loadRaw(year, f.replace(/\.json$/, "")))) parsed.set(t.id, t);
-  const check = checkTransactions([...parsed.values()], counters);
+  const periodOf = new Map<number, number>();
+  const mp = ((season as Obj | null)?.settings as Obj | undefined)?.scheduleSettings as Obj | undefined;
+  for (const [m, ps] of Object.entries((mp?.matchupPeriods ?? {}) as Record<string, number[]>)) for (const p of ps) periodOf.set(p, Number(m));
+  const check = checkTransactions(mergeTrades([...parsed.values()]), counters, (p) => periodOf.get(p) ?? null);
   console.log(`check: ${check.status}`);
   for (const d of check.differences) console.log(`  ${d}`);
+  for (const n of check.notes ?? []) console.log(`  note: ${n}`);
+  const missing = missingTradeIds([{ transactions: raw }]);
+  console.log(`trade proposals still not in the saved files: ${missing.length ? missing.join(", ") : "none"}`);
 
   const teams = (season as Obj | null)?.teams;
   if (Array.isArray(teams)) {
@@ -62,17 +68,36 @@ for (const year of years) {
     for (const t of teams as Obj[]) console.log(`  club ${t.id}: ${JSON.stringify(t.transactionCounter ?? null)}`);
   }
 
-  // Up to 2 raw examples for each club that differs, so the rule can be seen.
+  // Trades: every TRADE_* row in full (ids and team numbers only), to see where the players of an item-less trade are.
+  const trades = raw.filter((t) => String(t.type).startsWith("TRADE"));
+  console.log(`trade rows: ${trades.length}`);
+  for (const t of trades) {
+    const pick = ["id", "type", "status", "teamId", "scoringPeriodId", "proposedDate", "processDate", "acceptedDate", "expirationDate", "relatedTransactionId", "executionType", "isPending", "isActingAsTeamOwner", "isLeagueManager"];
+    const shown = Object.fromEntries(pick.filter((k) => k in t).map((k) => [k, t[k]]));
+    console.log(`  ${JSON.stringify({ ...shown, keys: Object.keys(t).sort(), items: (t.items as Obj[] | undefined)?.map((i) => ({ type: i.type, playerId: i.playerId, from: i.fromTeamId, to: i.toTeamId })) })}`);
+  }
+
+  // Each club that differs: adds per matchup period next to ESPN's matchupAcquisitionTotals, then its moves.
+  const short = (t: Obj) => `p${t.scoringPeriodId} ${t.type} ${t.status} team${t.teamId}${t.executionType ? ` ${t.executionType}` : ""} [${((t.items as Obj[] | undefined) ?? []).map((i) => `${i.type} ${i.playerId} ${i.fromTeamId}>${i.toTeamId}`).join(", ")}]`;
   const bad = new Set(check.differences.map((d) => Number(/club (\d+)/.exec(d)?.[1])));
+  if (!bad.size) console.log("every club matches ESPN");
   for (const club of bad) {
-    const mine = raw.filter((t) => (Array.isArray(t.items) ? (t.items as Obj[]) : []).some((i) => i.fromTeamId === club || i.toTeamId === club) || t.teamId === club);
-    const kinds = new Map<string, number>();
-    for (const t of mine) kinds.set(`${t.type}/${t.status}`, (kinds.get(`${t.type}/${t.status}`) ?? 0) + 1);
-    console.log(`club ${club}: ${mine.length} raw rows touching it: ${[...kinds].map(([k, n]) => `${k}=${n}`).join(", ")}`);
-    for (const t of mine.filter((t) => !["WAIVER", "FREEAGENT"].includes(String(t.type)) || t.status !== "EXECUTED").slice(0, 2)) {
-      const { id, type, status, teamId, scoringPeriodId, isPending, executionType, relatedTransactionId } = t as Obj;
-      console.log(`  ${JSON.stringify({ id, type, status, teamId, scoringPeriodId, isPending, executionType, relatedTransactionId, items: (t.items as Obj[] | undefined)?.map((i) => ({ type: i.type, playerId: i.playerId, from: i.fromTeamId, to: i.toTeamId })) })}`);
+    const espn = ((teams as Obj[] | undefined) ?? []).find((t) => t.id === club)?.transactionCounter as Obj | undefined;
+    const byMatchup = new Map<number, number>();
+    for (const t of parsed.values()) {
+      if (t.type === "trade") continue;
+      for (const i of t.items) if (i.action === "add" && i.toClubId === club) {
+        const m = periodOf.get(t.scoringPeriod ?? -1) ?? -1;
+        byMatchup.set(m, (byMatchup.get(m) ?? 0) + 1);
+      }
     }
+    const totals = (espn?.matchupAcquisitionTotals ?? {}) as Record<string, number>;
+    const ms = [...new Set([...Object.keys(totals).map(Number), ...byMatchup.keys()])].sort((a, b) => a - b);
+    const off = ms.filter((m) => (totals[String(m)] ?? 0) !== (byMatchup.get(m) ?? 0));
+    console.log(`club ${club}: adds by matchup period that differ (ESPN/imported): ${off.map((m) => `${m}: ${totals[String(m)] ?? 0}/${byMatchup.get(m) ?? 0}`).join(", ") || "none"}`);
+    const mine = raw.filter((t) => !["DRAFT", "FUTURE_ROSTER"].includes(String(t.type)) && ((Array.isArray(t.items) ? (t.items as Obj[]) : []).some((i) => i.fromTeamId === club || i.toTeamId === club) || t.teamId === club));
+    mine.sort((a, b) => Number(a.scoringPeriodId) - Number(b.scoringPeriodId));
+    for (const t of mine) console.log(`    ${short(t)}`);
   }
 
   const pf = files.filter((f) => f.startsWith("players-"));
