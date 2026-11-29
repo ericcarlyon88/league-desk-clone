@@ -20,7 +20,7 @@ import {
 } from "@/db/schema";
 import { parseLineups, parseSeason, type LineupRow, type PlayerRow, type RosterSeen } from "@/lib/espn/normalize";
 import { checkSide } from "@/lib/import/manual-lineups";
-import { checkTransactions, parseTransactionCounters, parseTransactions, type TxCheck, type TxRow } from "@/lib/espn/transactions";
+import { checkTransactions, mergeTrades, missingTradeIds, parseTransactionCounters, parseTransactions, type TxCheck, type TxRow } from "@/lib/espn/transactions";
 import { PLACEHOLDER_SQL } from "@/lib/import/player-names";
 import { verifyLineups } from "@/lib/verify/lineups";
 import { verifySeason, type Problem } from "@/lib/verify/season";
@@ -31,6 +31,8 @@ export type SeasonSource = {
   period(year: number, scoringPeriod: number): Promise<{ json: unknown; saved?: { path: string; sha256: string } }>;
   /** Adds, drops and trades for one scoring period; null when ESPN (or the saved files) has none. */
   transactions?(year: number, scoringPeriod: number): Promise<{ json: unknown; saved?: { path: string; sha256: string } } | null>;
+  /** Transactions by id: the trade proposals that item-less accepted trades point to. null when unavailable. */
+  transactionsById?(year: number, ids: string[]): Promise<{ json: unknown; saved?: { path: string; sha256: string } } | null>;
 };
 
 export const SEASON_VIEWS = "view=mTeam&view=mSettings&view=mStandings&view=mMatchupScore&view=mDraftDetail&view=mStatus";
@@ -98,15 +100,28 @@ export async function importSeason(db: Db, source: SeasonSource, year: number, o
   }
   const txById = new Map<string, TxRow>();
   if (source.transactions) {
+    const txRaws: unknown[] = [];
     for (const p of wanted) {
       const res = await source.transactions(year, p);
       if (!res) continue;
       if (res.saved) saved.push({ view: "transactions", scoringPeriod: p, ...res.saved });
-      for (const t of parseTransactions(res.json)) txById.set(t.id, t);
+      txRaws.push(res.json);
     }
+    // Trades whose players are only on a proposal no period file holds (2023): ask for those proposals by id.
+    const missing = missingTradeIds(txRaws);
+    if (missing.length && source.transactionsById) {
+      const res = await source.transactionsById(year, missing);
+      if (res) {
+        if (res.saved) saved.push({ view: "transactions-by-id", scoringPeriod: null, ...res.saved });
+        txRaws.push(res.json);
+      }
+    }
+    for (const raw of txRaws) for (const t of parseTransactions(raw)) txById.set(t.id, t);
   }
-  const txRows = [...txById.values()].sort((a, b) => (a.processedAt?.getTime() ?? 0) - (b.processedAt?.getTime() ?? 0) || a.id.localeCompare(b.id));
-  const txCheck = checkTransactions(txRows, parseTransactionCounters(seasonRaw.json));
+  const matchupOfPeriod = new Map<number, number>();
+  for (let m = 1; m <= maxMatchupPeriod; m++) for (const p of periodsOf(m)) matchupOfPeriod.set(p, m);
+  const txRows = mergeTrades([...txById.values()]).sort((a, b) => (a.processedAt?.getTime() ?? 0) - (b.processedAt?.getTime() ?? 0) || a.id.localeCompare(b.id));
+  const txCheck = checkTransactions(txRows, parseTransactionCounters(seasonRaw.json), (p) => matchupOfPeriod.get(p) ?? null);
   for (const t of txRows) for (const i of t.items) {
     if (!playerMap.has(i.playerId)) playerMap.set(i.playerId, { id: i.playerId, fullName: `Player ${i.playerId}`, position: i.playerId <= -16000 ? "D/ST" : null });
   }

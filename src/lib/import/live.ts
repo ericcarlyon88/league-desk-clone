@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { fetchEspn, type EspnAuth } from "@/lib/espn/client";
 import { loadRaw, saveRaw } from "@/lib/espn/raw-store";
-import { TRANSACTION_VIEWS } from "@/lib/espn/transactions";
+import { TRANSACTION_VIEWS, TRANSACTIONS_BY_ID, transactionIdHeader } from "@/lib/espn/transactions";
 import { PLAYER_INFO_QUERY, playerFilterHeader, type AthleteLookup, type PlayerLookup } from "./player-names";
 import { PERIOD_VIEWS, SEASON_VIEWS, type SeasonSource } from "./season";
 
@@ -28,6 +28,14 @@ export function liveSource(leagueId: string, auth: EspnAuth): SeasonSource {
         return { json: r.json, saved: await saveRaw(y, `transactions-${pad(p)}`, r.text) };
       } catch {
         return null; // ESPN keeps no moves for some old seasons; the season result says "none"
+      }
+    },
+    transactionsById: async (y, ids) => {
+      try {
+        const r = await fetchEspn(leagueId, y, TRANSACTIONS_BY_ID, auth, fetch, transactionIdHeader(ids));
+        return { json: r.json, saved: await saveRaw(y, "transactions-by-id", r.text) };
+      } catch {
+        return null;
       }
     },
   };
