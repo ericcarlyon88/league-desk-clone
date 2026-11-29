@@ -84,6 +84,24 @@ export function missingTradeIds(raws: unknown[]): string[] {
   return [...want].filter((id) => !have.has(id)).sort();
 }
 
+/** Clubs ESPN says traded, from its trade rows that have no players (any status but declined or vetoed). */
+export function tradeMarkers(raws: unknown[]): { clubId: number; scoringPeriod: number | null; at: number | null }[] {
+  const out: { clubId: number; scoringPeriod: number | null; at: number | null }[] = [];
+  for (const raw of raws) {
+    const list = asObj(raw)?.transactions;
+    if (!Array.isArray(list)) continue;
+    for (const t of list) {
+      const o = asObj(t) ?? {};
+      if (o.type !== "TRADE_ACCEPT" && o.type !== "TRADE_UPHOLD") continue;
+      if (Array.isArray(o.items) && o.items.length) continue;
+      if (typeof o.status === "string" && /DECLINE|VETO|CANCEL|FAIL/.test(o.status)) continue;
+      const c = club(o.teamId);
+      if (c !== null) out.push({ clubId: c, scoringPeriod: num(o.scoringPeriodId), at: num(o.processDate) ?? num(o.proposedDate) });
+    }
+  }
+  return out;
+}
+
 /** Asks ESPN for these transactions by id (mTransactions2 filtered by id). */
 export const TRANSACTIONS_BY_ID = "view=mTransactions2";
 export const transactionIdHeader = (ids: string[]) => ({

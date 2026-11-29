@@ -20,9 +20,10 @@ import {
 } from "@/db/schema";
 import { parseLineups, parseSeason, type LineupRow, type PlayerRow, type RosterSeen } from "@/lib/espn/normalize";
 import { checkSide } from "@/lib/import/manual-lineups";
-import { checkTransactions, mergeTrades, missingTradeIds, parseTransactionCounters, parseTransactions, type TxCheck, type TxRow } from "@/lib/espn/transactions";
+import { checkTransactions, mergeTrades, missingTradeIds, parseTransactionCounters, parseTransactions, tradeMarkers, type TxCheck, type TxRow } from "@/lib/espn/transactions";
 import { PLACEHOLDER_SQL } from "@/lib/import/player-names";
 import { verifyLineups } from "@/lib/verify/lineups";
+import { inferTrades, replayRosters, rosterCheck, type RosterSnapshot } from "@/lib/verify/roster-moves";
 import { verifySeason, type Problem } from "@/lib/verify/season";
 
 /** Where raw ESPN data comes from: live (fetch + save) or a replay of saved files. */
@@ -99,8 +100,8 @@ export async function importSeason(db: Db, source: SeasonSource, year: number, o
     for (const pl of box.players) playerMap.set(pl.id, pl);
   }
   const txById = new Map<string, TxRow>();
+  const txRaws: unknown[] = [];
   if (source.transactions) {
-    const txRaws: unknown[] = [];
     for (const p of wanted) {
       const res = await source.transactions(year, p);
       if (!res) continue;
@@ -120,8 +121,25 @@ export async function importSeason(db: Db, source: SeasonSource, year: number, o
   }
   const matchupOfPeriod = new Map<number, number>();
   for (let m = 1; m <= maxMatchupPeriod; m++) for (const p of periodsOf(m)) matchupOfPeriod.set(p, m);
-  const txRows = mergeTrades([...txById.values()]).sort((a, b) => (a.processedAt?.getTime() ?? 0) - (b.processedAt?.getTime() ?? 0) || a.id.localeCompare(b.id));
-  const txCheck = checkTransactions(txRows, parseTransactionCounters(seasonRaw.json), (p) => matchupOfPeriod.get(p) ?? null);
+  const byTime = (a: TxRow, b: TxRow) => (a.processedAt?.getTime() ?? 0) - (b.processedAt?.getTime() ?? 0) || a.id.localeCompare(b.id);
+  let txRows = mergeTrades([...txById.values()]).sort(byTime);
+  // The proof: replaying every move from the draft must give ESPN's roster for every week (2018 on, full rosters).
+  const onRoster = new Map<string, number[]>();
+  for (const l of lineups) onRoster.set(`${l.clubId}:${l.scoringPeriod}`, [...(onRoster.get(`${l.clubId}:${l.scoringPeriod}`) ?? []), l.playerId]);
+  const snaps: RosterSnapshot[] = rosters
+    .filter((r) => r.source === "week")
+    .map((r) => ({ clubId: r.clubId, scoringPeriod: r.scoringPeriod, players: onRoster.get(`${r.clubId}:${r.scoringPeriod}`) ?? [] }));
+  let replay = txRows.length && snaps.length ? replayRosters(parsed.draft, snaps, txRows, 0) : null;
+  let inferred: TxRow[] = [];
+  if (replay?.mismatches.length) {
+    inferred = inferTrades(replay, tradeMarkers(txRaws), year);
+    if (inferred.length) {
+      txRows = [...txRows, ...inferred].sort(byTime);
+      replay = replayRosters(parsed.draft, snaps, txRows, 0);
+    }
+  }
+  const counterCheck = checkTransactions(txRows, parseTransactionCounters(seasonRaw.json), (p) => matchupOfPeriod.get(p) ?? null);
+  const txCheck = replay ? rosterCheck(counterCheck, replay, inferred) : counterCheck;
   for (const t of txRows) for (const i of t.items) {
     if (!playerMap.has(i.playerId)) playerMap.set(i.playerId, { id: i.playerId, fullName: `Player ${i.playerId}`, position: i.playerId <= -16000 ? "D/ST" : null });
   }

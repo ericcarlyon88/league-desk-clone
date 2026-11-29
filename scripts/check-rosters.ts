@@ -8,9 +8,9 @@ import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { loadRaw, RAW_DIR } from "../src/lib/espn/raw-store";
 import { parseLineups, parseSeason } from "../src/lib/espn/normalize";
-import { mergeTrades, parseTransactions, type TxRow } from "../src/lib/espn/transactions";
+import { mergeTrades, parseTransactions, tradeMarkers, type TxRow } from "../src/lib/espn/transactions";
 import { periodMap } from "../src/lib/import/season";
-import { replayRosters, type RosterSnapshot } from "../src/lib/verify/roster-moves";
+import { inferTrades, replayRosters, type RosterSnapshot } from "../src/lib/verify/roster-moves";
 
 const years = process.argv.slice(2).map(Number).filter(Boolean);
 if (!years.length) {
@@ -36,11 +36,20 @@ for (const year of years) {
     }
   }
   const byId = new Map<string, TxRow>();
-  for (const f of files.filter((f) => f.startsWith("transactions-"))) for (const t of parseTransactions(await loadRaw(year, f.replace(/\.json$/, "")))) byId.set(t.id, t);
+  const txRaws: unknown[] = [];
+  for (const f of files.filter((f) => f.startsWith("transactions-"))) txRaws.push(await loadRaw(year, f.replace(/\.json$/, "")));
+  for (const raw of txRaws) for (const t of parseTransactions(raw)) byId.set(t.id, t);
   const rows = mergeTrades([...byId.values()]);
   console.log(`\n=== ${year}: ${snaps.length} weekly rosters, ${rows.length} moves, ${season.draft.length} draft picks ===`);
   const results = ([0, 1] as const).map((lag) => ({ lag, r: replayRosters(season.draft, snaps, rows, lag) }));
   for (const { lag, r } of results) console.log(`  a move shows ${lag ? "the next period" : "the same period"}: ${r.matched} of ${r.checked} club-weeks match`);
+  const same = results[0]!.r;
+  const trades = inferTrades(same, tradeMarkers(txRaws), year);
+  if (trades.length) {
+    const after = replayRosters(season.draft, snaps, [...rows, ...trades], 0);
+    console.log(`  with ${trades.length} trade(s) read from the rosters: ${after.matched} of ${after.checked} club-weeks match`);
+    for (const t of trades) console.log(`    week ${t.scoringPeriod}: ${t.items.map((i) => (i.action === "trade" ? `${i.playerId} ${i.fromClubId}>${i.toClubId}` : `${i.playerId} released by ${i.fromClubId}`)).join(", ")}`);
+  }
   const best = results.sort((a, b) => b.r.matched - a.r.matched)[0]!;
   console.log(`  mismatches with the better rule (${best.lag ? "next period" : "same period"}), first 25:`);
   for (const m of best.r.mismatches.slice(0, 25)) {
