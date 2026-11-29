@@ -45,16 +45,20 @@ export async function openDb(opts: { url?: string; dir?: string; restoreFrom?: B
   return { db: db as unknown as Db, close: () => client.close(), pglite: client };
 }
 
-let shared: Promise<OpenDb> | undefined;
+/**
+ * The app's shared connection (with its PGlite handle, for backups), opened and migrated once per server process.
+ * Kept on globalThis because Next.js can load this module more than once (instrumentation, pages, actions), and two
+ * PGlite instances on one folder would not see each other's writes.
+ */
+const holder = globalThis as unknown as { __leagueDeskDb?: Promise<OpenDb> };
 
-/** The app's shared connection (with its PGlite handle, for backups), opened and migrated once per server process. */
 export function getOpenDb(): Promise<OpenDb> {
-  shared ??= openDb().then(async (r) => {
+  holder.__leagueDeskDb ??= openDb().then(async (r) => {
     const { seedDefaults } = await import("./seed-defaults");
     await seedDefaults(r.db);
     return r;
   });
-  return shared;
+  return holder.__leagueDeskDb;
 }
 
 export async function getDb(): Promise<Db> {

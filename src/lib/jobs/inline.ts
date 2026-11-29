@@ -4,11 +4,11 @@ import { getOpenDb } from "@/db/client";
 import { HANDLERS, RECURRING } from "./handlers";
 import { queueRecurring, runOne } from "./runner";
 
-let started = false;
+const flag = globalThis as unknown as { __leagueDeskWorker?: boolean };
 
 export function startInlineWorker(everyMs = 60_000) {
-  if (started) return;
-  started = true;
+  if (flag.__leagueDeskWorker) return;
+  flag.__leagueDeskWorker = true;
   let busy = false;
   const tick = async () => {
     if (busy) return;
