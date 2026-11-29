@@ -291,6 +291,14 @@ export const jobs = pgTable(
     payload: jsonb("payload"),
     lastError: text("last_error"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    maxAttempts: integer("max_attempts").notNull().default(3),
+    /** While running: when the claim lapses, so a job whose worker died is picked up again. */
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    result: jsonb("result"),
+    /** One job per key (e.g. "refresh:2026-12-01T11:00Z"), so a recurring slot is never queued twice. */
+    dedupeKey: text("dedupe_key").unique(),
   },
   (t) => [index("jobs_due").on(t.status, t.runAt)],
 );

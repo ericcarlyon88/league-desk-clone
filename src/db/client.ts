@@ -45,14 +45,18 @@ export async function openDb(opts: { url?: string; dir?: string; restoreFrom?: B
   return { db: db as unknown as Db, close: () => client.close(), pglite: client };
 }
 
-let shared: Promise<Db> | undefined;
+let shared: Promise<OpenDb> | undefined;
 
-/** The app's shared connection, opened and migrated once per server process. */
-export function getDb(): Promise<Db> {
+/** The app's shared connection (with its PGlite handle, for backups), opened and migrated once per server process. */
+export function getOpenDb(): Promise<OpenDb> {
   shared ??= openDb().then(async (r) => {
     const { seedDefaults } = await import("./seed-defaults");
     await seedDefaults(r.db);
-    return r.db;
+    return r;
   });
   return shared;
+}
+
+export async function getDb(): Promise<Db> {
+  return (await getOpenDb()).db;
 }

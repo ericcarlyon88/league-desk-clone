@@ -1,0 +1,30 @@
+/** The worker loop run inside the web server: every minute, queue due recurring jobs and work the queue. */
+import { league } from "@/config/league";
+import { getOpenDb } from "@/db/client";
+import { HANDLERS, RECURRING } from "./handlers";
+import { queueRecurring, runOne } from "./runner";
+
+let started = false;
+
+export function startInlineWorker(everyMs = 60_000) {
+  if (started) return;
+  started = true;
+  let busy = false;
+  const tick = async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      const open = await getOpenDb();
+      await queueRecurring(open.db, RECURRING, league().timezone);
+      for (let r = await runOne(open, HANDLERS); r; r = await runOne(open, HANDLERS)) {
+        console.log(`[jobs] ${r.kind}#${r.id} ${r.outcome}${r.error ? `: ${r.error}` : ""}`);
+      }
+    } catch (err) {
+      console.error(`[jobs] worker error: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      busy = false;
+    }
+  };
+  setTimeout(tick, 5_000);
+  setInterval(tick, everyMs).unref();
+}

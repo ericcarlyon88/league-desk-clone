@@ -20,7 +20,8 @@
     "check:replay": "tsx scripts/check-replay.ts",
     "lineups:load": "tsx scripts/load-lineups.ts",
     "refresh": "tsx scripts/import-espn.ts current --keep-verified",
-    "admin": "tsx scripts/admin.ts"
+    "admin": "tsx scripts/admin.ts",
+    "worker": "tsx scripts/worker.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.14",
