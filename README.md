@@ -26,6 +26,10 @@ Stop the site before running a command that opens the database (with PGlite, onl
 | `npm run backup` / `npm run restore -- <file> <folder>` | Back up (with a restore check) / restore into a new folder |
 | `npm run admin -- create <username> [owner\|editor\|viewer]` | Make an admin (the first owner is made this way); also `reset-password`, `list` |
 | `npm run worker` | Job worker for a Postgres server (with PGlite the site runs jobs itself; `JOBS=off` turns that off) |
+| `npm run check:rosters -- <seasons>` | Replay every move against ESPN's weekly rosters (read-only) |
+| `npm run fingerprint` (`-- --compare <url>`) | Print each season's data fingerprint, or compare with another database |
+
+The test server (VM, deploys, backups off the VM) is described in [`deploy/README.md`](deploy/README.md).
 
 ## Admin
 

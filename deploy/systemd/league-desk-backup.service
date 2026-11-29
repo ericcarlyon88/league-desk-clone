@@ -1,0 +1,9 @@
+[Unit]
+Description=League Desk nightly backup, checked by a restore, copied to Cloud Storage
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=leaguedesk
+ExecStart=/usr/local/bin/league-desk-backup
+TimeoutStartSec=30min
