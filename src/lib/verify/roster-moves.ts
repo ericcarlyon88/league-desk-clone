@@ -81,7 +81,7 @@ export type TradeMarker = { clubId: number; scoringPeriod: number | null; at: nu
 /**
  * Trades ESPN's history leaves without players (2021, 2023), read off the rosters: in one scoring period, players
  * that left one club with no move and arrived at another with no move moved between them. A club in such a pair that
- * also lost a player no one gained released him as part of the trade (a 2-for-1). A pair is only used when ESPN has a
+ * also lost a player no one gained dropped him that week, recorded as a separate drop. A pair is only used when ESPN has a
  * trade row for one of its clubs within a week of it, so roster noise can't become a trade.
  */
 export function inferTrades(replay: RosterReplay, markers: TradeMarker[], year: number): TxRow[] {
@@ -106,9 +106,14 @@ export function inferTrades(replay: RosterReplay, markers: TradeMarker[], year: 
       const marker = markers.find((k) => (k.clubId === pair.a || k.clubId === pair.b) && (k.scoringPeriod === null || Math.abs(k.scoringPeriod - period) <= 1));
       if (!marker) continue;
       const inPairs = [...pairs.values()].filter((p) => p.a === pair.a || p.b === pair.a || p.a === pair.b || p.b === pair.b);
+      const at = marker.at === null ? null : new Date(marker.at);
       if (inPairs.length === 1) {
+        // A player the trading club lost that no one gained was dropped (to make room); a drop of its own, not part of the trade.
         for (const m of list.filter((m) => m.clubId === pair.a || m.clubId === pair.b)) {
-          for (const playerId of m.unexplainedOut) if (!used.has(`${m.clubId}:${playerId}`)) pair.items.push({ playerId, action: "drop", fromClubId: m.clubId, toClubId: null });
+          for (const playerId of m.unexplainedOut) {
+            if (used.has(`${m.clubId}:${playerId}`)) continue;
+            out.push({ id: `roster-drop-${year}-${period}-${m.clubId}-${playerId}`, scoringPeriod: period, type: "drop", clubId: m.clubId, processedAt: at, bidAmount: null, items: [{ playerId, action: "drop", fromClubId: m.clubId, toClubId: null }] });
+          }
         }
       }
       out.push({
@@ -116,9 +121,9 @@ export function inferTrades(replay: RosterReplay, markers: TradeMarker[], year: 
         scoringPeriod: period,
         type: "trade",
         clubId: null,
-        processedAt: marker.at === null ? null : new Date(marker.at),
+        processedAt: at,
         bidAmount: null,
-        items: pair.items.sort((x, y) => x.action.localeCompare(y.action) || x.playerId - y.playerId),
+        items: pair.items.sort((x, y) => x.playerId - y.playerId),
       });
     }
   }
@@ -134,7 +139,11 @@ export function rosterCheck(counters: TxCheck, replay: RosterReplay, inferred: T
     (m) => `club ${m.clubId}, week ${m.scoringPeriod}: on ESPN's roster with no move [${m.unexplainedIn.join(", ")}]; expected from the moves but not on ESPN's roster [${m.unexplainedOut.join(", ")}]`,
   );
   const notes = [
-    ...inferred.map((t) => `week ${t.scoringPeriod}: trade read from the rosters (ESPN's history has no players for it): ${t.items.map((i) => (i.action === "trade" ? `${i.playerId} ${i.fromClubId}→${i.toClubId}` : `${i.playerId} released by ${i.fromClubId}`)).join(", ")}`),
+    ...inferred.map((t) =>
+      t.type === "trade"
+        ? `week ${t.scoringPeriod}: trade read from the rosters (ESPN's history has no players for it): ${t.items.map((i) => `${i.playerId} ${i.fromClubId}→${i.toClubId}`).join(", ")}`
+        : `week ${t.scoringPeriod}: drop read from the rosters (club ${t.clubId} dropped ${t.items[0]?.playerId} alongside that week's trade)`,
+    ),
     ...counters.differences.map((d) => `ESPN's counter: ${d}`),
     ...(counters.notes ?? []),
   ];
