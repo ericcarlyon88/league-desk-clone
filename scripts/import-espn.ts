@@ -15,13 +15,10 @@ import { league } from "../src/config/league";
 import { currentSeason } from "../src/lib/current-season";
 import { openDb } from "../src/db/client";
 import { seedDefaults } from "../src/db/seed-defaults";
-import { fetchEspn } from "../src/lib/espn/client";
-import { loadRaw, saveRaw } from "../src/lib/espn/raw-store";
-import { TRANSACTION_VIEWS } from "../src/lib/espn/transactions";
-import { createHash } from "node:crypto";
-import { PLAYER_INFO_QUERY, playerFilterHeader, resolvePlayerNames, type PlayerLookup } from "../src/lib/import/player-names";
+import { espnAuthFromEnv, liveSource, playerLookup } from "../src/lib/import/live";
 import { offlineSource } from "../src/lib/import/offline";
-import { importSeason, PERIOD_VIEWS, SEASON_VIEWS, type SeasonSource } from "../src/lib/import/season";
+import { resolvePlayerNames } from "../src/lib/import/player-names";
+import { importSeason, type SeasonSource } from "../src/lib/import/season";
 
 try {
   process.loadEnvFile(".env");
@@ -45,31 +42,12 @@ function yearsOf(s: string): number[] {
 }
 
 const leagueId = process.env.ESPN_LEAGUE_ID || cfg.espnLeagueId;
-const auth = { espnS2: process.env.ESPN_S2, swid: process.env.ESPN_SWID };
+const auth = espnAuthFromEnv();
 if (!offline && (!auth.espnS2 || !auth.swid)) {
   console.warn("ESPN_S2 / ESPN_SWID are not set; ESPN will refuse past seasons of a private league.");
 }
 
-const source: SeasonSource = offline
-  ? offlineSource()
-  : {
-      season: async (y) => {
-        const r = await fetchEspn(leagueId, y, SEASON_VIEWS, auth);
-        return { json: r.json, saved: await saveRaw(y, "season", r.text) };
-      },
-      period: async (y, p) => {
-        const r = await fetchEspn(leagueId, y, PERIOD_VIEWS(p), auth);
-        return { json: r.json, saved: await saveRaw(y, `period-${String(p).padStart(2, "0")}`, r.text) };
-      },
-      transactions: async (y, p) => {
-        try {
-          const r = await fetchEspn(leagueId, y, TRANSACTION_VIEWS(p), auth);
-          return { json: r.json, saved: await saveRaw(y, `transactions-${String(p).padStart(2, "0")}`, r.text) };
-        } catch {
-          return null; // ESPN keeps no moves for some old seasons; the season result says "none"
-        }
-      },
-    };
+const source: SeasonSource = offline ? offlineSource() : liveSource(leagueId, auth);
 
 const { db, close } = await openDb();
 await seedDefaults(db);
@@ -98,18 +76,7 @@ for (const year of yearsOf(spec)) {
   }
 }
 // Names for players ESPN's old box scores left unnamed. Each answer is saved too, so --offline replays it.
-const batchName = (ids: number[]) => `players-${createHash("sha256").update(ids.join(",")).digest("hex").slice(0, 12)}`;
-const lookup: PlayerLookup = async (season, ids) => {
-  try {
-    if (offline) return await loadRaw(season, batchName(ids));
-    const r = await fetchEspn(leagueId, season, PLAYER_INFO_QUERY, auth, fetch, playerFilterHeader(ids));
-    await saveRaw(season, batchName(ids), r.text);
-    return r.json;
-  } catch {
-    return null;
-  }
-};
-const names = await resolvePlayerNames(db, lookup, currentSeason());
+const names = await resolvePlayerNames(db, playerLookup(leagueId, auth, offline), currentSeason());
 if (names.named.length || names.missing.length) {
   console.log(`players: ${names.named.length} names looked up${names.missing.length ? `, ${names.missing.length} still unnamed (ids ${names.missing.join(", ")})` : ""}`);
 }

@@ -12,6 +12,27 @@ npm run dev               # http://localhost:8080
 
 With no `DATABASE_URL`, the app uses PGlite (an embedded Postgres) in `DATABASE_DIR`, or in memory if that is empty. Set `DATABASE_URL` to use a real Postgres server; the schema and migrations are the same.
 
+## Commands
+
+Stop the site before running a command that opens the database (with PGlite, only one process may open it).
+
+| Command | What it does |
+|---|---|
+| `npm run import -- all` (or `2025`, `2013-2016`, `--offline`) | Import and verify seasons from ESPN; saves every response to `data/espn-raw/` |
+| `npm run refresh` | Re-import the current season; keeps the last verified copy if a check fails |
+| `npm run gaps -- --checklist` | Write the hand-check list for lineups ESPN's history left short |
+| `npm run lineups:load` | Load `data/manual/lineup-fill.csv`; only weeks that then add up exactly are kept |
+| `npm run check:replay` | Prove importing twice and replaying the saved files give the same database |
+| `npm run backup` / `npm run restore -- <file> <folder>` | Back up (with a restore check) / restore into a new folder |
+| `npm run admin -- create <username> [owner\|editor\|viewer]` | Make an admin (the first owner is made this way); also `reset-password`, `list` |
+| `npm run worker` | Job worker for a Postgres server (with PGlite the site runs jobs itself; `JOBS=off` turns that off) |
+
+## Admin
+
+Sign in at `/admin/login`. Owners manage admins and backups, editors manage content and run jobs, viewers can only look. Every sign-in and change is in the audit log (`/admin/audit`). `/admin/health` shows each season's checks, the job queue and the last backup. Set `ALERT_WEBHOOK_URL` to get failed jobs posted to a chat or notification service.
+
+Scheduled jobs (league time zone): season refresh Tuesday 5:00, backup daily 3:00, session clean-up daily 3:30.
+
 ## Checks
 
 ```bash

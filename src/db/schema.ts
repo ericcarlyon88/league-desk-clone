@@ -291,6 +291,14 @@ export const jobs = pgTable(
     payload: jsonb("payload"),
     lastError: text("last_error"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    maxAttempts: integer("max_attempts").notNull().default(3),
+    /** While running: when the claim lapses, so a job whose worker died is picked up again. */
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    result: jsonb("result"),
+    /** One job per key (e.g. "refresh:2026-12-01T11:00Z"), so a recurring slot is never queued twice. */
+    dedupeKey: text("dedupe_key").unique(),
   },
   (t) => [index("jobs_due").on(t.status, t.runAt)],
 );
@@ -346,6 +354,18 @@ export const adminUsers = pgTable("admin_users", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   disabledAt: timestamp("disabled_at", { withTimezone: true }),
 });
+
+/** Signed-in admin sessions. Only a SHA-256 of the cookie token is stored, so a leaked database can't sign anyone in. */
+export const adminSessions = pgTable(
+  "admin_sessions",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    userId: integer("user_id").notNull().references(() => adminUsers.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("admin_sessions_user").on(t.userId)],
+);
 
 export const auditLog = pgTable(
   "audit_log",
