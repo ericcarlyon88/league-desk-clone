@@ -4,7 +4,7 @@ import { openDb, type Db } from "@/db/client";
 import { players } from "@/db/schema";
 import { importSeason, type SeasonSource } from "./season";
 import { fakePeriod, fakeSeason } from "./fixture.test-helper";
-import { defenseFromId, parsePlayerInfo, resolvePlayerNames, type PlayerLookup } from "./player-names";
+import { defenseFromId, parseAthlete, parsePlayerInfo, resolvePlayerNames, type PlayerLookup } from "./player-names";
 
 let db: Db;
 let close: () => Promise<void>;
@@ -68,5 +68,18 @@ describe("player names", () => {
     const r = await resolvePlayerNames(db, async () => null, 2026);
     expect(r.named).toEqual([]);
     expect(r.missing).toHaveLength(2);
+  });
+
+  it("falls back to ESPN's NFL athlete record for players no longer in the fantasy pool", async () => {
+    expect(parseAthlete(2553, { athlete: { id: "2553", displayName: "Old Kicker", position: { abbreviation: "PK" } } })).toEqual({ id: 2553, fullName: "Old Kicker", position: "K" });
+    expect(parseAthlete(2553, { athlete: { id: "9999", displayName: "Someone Else" } })).toBeNull();
+    await importSeason(db, source, 2015);
+    const asked: number[] = [];
+    const r = await resolvePlayerNames(db, async () => null, 2026, async (id) => {
+      asked.push(id);
+      return { athlete: { id: String(id), displayName: `Name ${id}`, position: { abbreviation: "WR" } } };
+    });
+    expect(r.missing).toEqual([]);
+    expect(asked).toHaveLength(2);
   });
 });

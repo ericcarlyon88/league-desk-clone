@@ -2,7 +2,7 @@
 import { league } from "@/config/league";
 import { pruneSessions } from "@/lib/auth/accounts";
 import { currentSeason } from "@/lib/current-season";
-import { espnAuthFromEnv, liveSource, playerLookup } from "@/lib/import/live";
+import { espnAuthFromEnv, liveSource, playerLookup, athleteLookup } from "@/lib/import/live";
 import { resolvePlayerNames } from "@/lib/import/player-names";
 import { importSeason } from "@/lib/import/season";
 import { verifyBackup, writeBackup } from "@/lib/integrity/backup";
@@ -23,7 +23,7 @@ export const HANDLERS: Record<string, JobHandler> = {
     const auth = espnAuthFromEnv();
     const year = (payload as { season?: number } | null)?.season ?? currentSeason();
     const r = await importSeason(db, liveSource(leagueId, auth), year, { keepVerified: true });
-    const names = await resolvePlayerNames(db, playerLookup(leagueId, auth, false), year);
+    const names = await resolvePlayerNames(db, playerLookup(leagueId, auth, false), year, athleteLookup(false));
     if (!r.verified) {
       const first = r.problems.slice(0, 3).map((p) => p.message).join("; ");
       throw new Error(`${year} failed ${r.problems.length} check(s)${r.kept ? "; the last verified copy is still shown" : ""}: ${first}`);

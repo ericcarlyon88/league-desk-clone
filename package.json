@@ -21,7 +21,8 @@
     "lineups:load": "tsx scripts/load-lineups.ts",
     "refresh": "tsx scripts/import-espn.ts current --keep-verified",
     "admin": "tsx scripts/admin.ts",
-    "worker": "tsx scripts/worker.ts"
+    "worker": "tsx scripts/worker.ts",
+    "diagnose": "tsx scripts/diagnose-espn.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.14",
