@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import { getDb } from "@/db/client";
+import { needsSetup } from "@/lib/auth/setup";
 import { currentAdmin } from "@/lib/auth/web";
 import { signInAction } from "./actions";
 
@@ -11,6 +13,7 @@ const MESSAGES: Record<string, string> = {
 };
 
 export default async function SignIn({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  if (await needsSetup(await getDb())) redirect("/admin/setup");
   if (await currentAdmin()) redirect("/admin");
   const { error } = await searchParams;
   return (

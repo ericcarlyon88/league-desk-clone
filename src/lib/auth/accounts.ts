@@ -40,7 +40,7 @@ async function activeOwners(db: Db) {
  * Creates an admin. `by` is the signed-in owner, or null for the command-line bootstrap (npm run admin:create),
  * which runs on the server itself.
  */
-export async function createAdmin(db: Db, by: AdminUser | null, username: string, password: string, role: Role): Promise<AdminUser> {
+export async function createAdmin(db: Db, by: AdminUser | null, username: string, password: string, role: Role, actor = "command line"): Promise<AdminUser> {
   if (by) assertCan(by, "manage-users");
   const name = normalize(username);
   if (!/^[a-z0-9._@+-]{3,80}$/.test(name)) throw new AccountError("Use 3 to 80 letters, digits or . _ @ + - for the username.");
@@ -49,7 +49,7 @@ export async function createAdmin(db: Db, by: AdminUser | null, username: string
   const [exists] = await db.select({ id: adminUsers.id }).from(adminUsers).where(eq(adminUsers.username, name));
   if (exists) throw new AccountError(`There is already an admin called ${name}.`);
   const [row] = await db.insert(adminUsers).values({ username: name, passwordHash: await hashPassword(password), role }).returning();
-  await audit(db, by?.username ?? "command line", "admin-created", name, { role });
+  await audit(db, by?.username ?? actor, "admin-created", name, { role });
   return { id: row!.id, username: row!.username, role: row!.role };
 }
 
