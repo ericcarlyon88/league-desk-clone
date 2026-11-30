@@ -34,7 +34,6 @@ echo "deploying $want (now running: $previous)"
 dir="$APP_DIR/releases/$want"
 rm -rf "$dir" && mkdir -p "$dir"
 git -C "$SRC" archive "$want" | tar -x -C "$dir"
-mkdir -p "$dir/data" && ln -sfn "$APP_DIR/shared/espn-raw" "$dir/data/espn-raw"
 
 fail() {
   alert "deploy of $want failed: $1. Running: $(basename "$(readlink "$APP_DIR/current" 2>/dev/null || echo none)")."
@@ -42,6 +41,9 @@ fail() {
   exit 1
 }
 (cd "$dir" && npm ci --include=dev --no-audit --no-fund >/dev/null && npm run build >/dev/null) || fail "build"
+# Link the saved ESPN files only after the build: the bundler follows data/espn-raw and refuses a link that leaves
+# the release folder, and the build never needs them.
+mkdir -p "$dir/data" && ln -sfn "$APP_DIR/shared/espn-raw" "$dir/data/espn-raw"
 
 # Migrations only ever add (drizzle, checked in review), so the previous release still runs on the new schema.
 (cd "$dir" && npm run db:migrate >/dev/null) || fail "migration"
