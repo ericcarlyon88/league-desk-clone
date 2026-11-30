@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { openDb } from "@/db/client";
 import { awardGrants, awards, clubs, owners, seasons, seasonTeams } from "@/db/schema";
-import { applyOwnerMerges, canonicalMember } from "./owner-merges";
+import { applyOwnerMerges, applyOwnerNames, canonicalMember } from "./owner-merges";
 import { loadLeagueConfig } from "@/config/league";
 
 const A = "{AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA}";
@@ -40,6 +40,18 @@ describe("owner merges", () => {
 
       const second = await applyOwnerMerges(db, [{ into: B, from: [A], name: "Same Person" }], "test");
       expect(second[0]!.moved).toEqual({ teams: 0, grants: 0 });
+    } finally {
+      await close();
+    }
+  });
+
+  it("applies the league file's display names, and only once", async () => {
+    const { db, close } = await openDb({ url: "", dir: "" });
+    try {
+      await db.insert(owners).values({ displayName: "jack sweet", espnMemberId: A });
+      expect(await applyOwnerNames(db, { [A]: "Jack Sweet", [B]: "Nobody" }, "test")).toBe(1);
+      expect((await db.select().from(owners))[0]!.displayName).toBe("Jack Sweet");
+      expect(await applyOwnerNames(db, { [A]: "Jack Sweet" }, "test")).toBe(0);
     } finally {
       await close();
     }

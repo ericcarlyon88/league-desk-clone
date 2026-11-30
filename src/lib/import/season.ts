@@ -73,6 +73,8 @@ export type ImportOptions = {
   keepVerified?: boolean;
   /** People with more than one ESPN account (default: the league file). */
   ownerMerges?: OwnerMerge[];
+  /** Display names by ESPN member id (default: the league file). */
+  ownerNames?: Record<string, string>;
 };
 
 export async function importSeason(db: Db, source: SeasonSource, year: number, opts: ImportOptions = {}): Promise<ImportResult> {
@@ -274,6 +276,10 @@ export async function importSeason(db: Db, source: SeasonSource, year: number, o
       const rule = merges.find((x) => x.into === into);
       if (into !== m.espnMemberId) ownerOf.set(m.espnMemberId, await ownerIdFor(tx, into, rule?.name ?? m.displayName));
       if (rule?.name) await tx.update(owners).set({ displayName: rule.name }).where(eq(owners.espnMemberId, into));
+    }
+    // Names fixed in the league file (ownerNames) win over ESPN's.
+    for (const [member, name] of Object.entries(opts.ownerNames ?? league().ownerNames)) {
+      await tx.update(owners).set({ displayName: name }).where(eq(owners.espnMemberId, member));
     }
 
     const clubIds = [...new Set([...parsed.teams.map((t) => t.clubId), ...parsed.matchups.flatMap((m) => [m.homeClubId, m.awayClubId ?? m.homeClubId])])];

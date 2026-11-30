@@ -32,6 +32,8 @@ export const LeagueConfig = z.object({
       }),
     )
     .default([]),
+  /** Display names to use instead of ESPN's, by ESPN member id (e.g. fixing capitals). Imports never undo them. */
+  ownerNames: z.record(z.string().regex(/^\{[0-9A-F-]{36}\}$/i, "an ESPN member id like {XXXXXXXX-...}"), z.string().min(1)).default({}),
   schedules: z.array(
     z.object({
       type: z.string().min(1),
