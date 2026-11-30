@@ -8,7 +8,7 @@ import { hardwareStatus } from "@/lib/hardware/engine";
 import { getHardwareStyle, getShowHardwarePoints } from "@/lib/settings";
 import { dateTimeLabel, pts } from "@/lib/site/format";
 import { PageHead, Sec } from "@/components/site/ui";
-import { runAwardRulesAction, saveHardwareDisplayAction, setAwardStatusAction } from "./actions";
+import { runAwardRulesAction, saveArtStyleAction, saveGuestPointsAction, setAwardStatusAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Hardware" };
@@ -24,13 +24,14 @@ export default async function HardwareAdmin({ searchParams }: { searchParams: Pr
   const db = await getDb();
   const [style, showPoints, list, status] = await Promise.all([getHardwareStyle(db), getShowHardwarePoints(db), listAwards(db), hardwareStatus(db)]);
   const edit = can(me.role, "edit-content");
+  const look = can(me.role, "site-look");
   const sample = list.filter((a) => a.id === "the-champs-cup" || a.id === "the-sacko");
   const last = status.lastRun;
   const th = status.thresholds;
 
   return (
     <>
-      <PageHead kicker="Admin" title="Hardware" lede="How awards look on the public site and which ones are active. Owners and editors can change these; viewers can only look. Every change goes in the audit log." />
+      <PageHead kicker="Admin" title="Hardware" lede="How awards look on the public site and which ones are active. Only owners change the art style; owners and editors change the rest; viewers can only look. Every change goes in the audit log." />
       {ok && <p className="flash ok" role="status" style={{ marginTop: 16 }}>{ok}</p>}
       {!edit && <p className="flash" style={{ marginTop: 16 }}>Your role can see these settings but not change them.</p>}
 
@@ -65,9 +66,9 @@ export default async function HardwareAdmin({ searchParams }: { searchParams: Pr
         </div>
       </Sec>
 
-      <form action={saveHardwareDisplayAction}>
-        <Sec title="Art style" note="The whole site uses one. Visitors can't switch it.">
-          <fieldset disabled={!edit} style={{ border: 0, padding: 0, margin: 0 }}>
+      <form action={saveArtStyleAction}>
+        <Sec title="Art style" note={look ? "The whole site uses one. Visitors can't switch it." : "The whole site uses one. Only an owner can change it."}>
+          <fieldset disabled={!look} style={{ border: 0, padding: 0, margin: 0 }}>
             <legend className="sr">Art style</legend>
             <div className="radio-cards">
               {STYLES.map((s) => (
@@ -83,14 +84,17 @@ export default async function HardwareAdmin({ searchParams }: { searchParams: Pr
               ))}
             </div>
           </fieldset>
+          {look && <p style={{ marginTop: 16 }}><button className="btn primary" type="submit">Save art style</button></p>}
         </Sec>
+      </form>
+      <form action={saveGuestPointsAction}>
         <Sec title="Points for guests" note="Award points and Hardware Scores. Trophies themselves are always public.">
           <fieldset disabled={!edit} style={{ border: 0, padding: 0, margin: 0 }} className="radio-cards">
             <legend className="sr">Points for guests</legend>
             <label><span className="top"><input type="radio" name="showPoints" value="no" defaultChecked={!showPoints} /> Hidden</span><span className="muted" style={{ fontSize: 14 }}>Guests see trophies but not points or Hardware Scores.</span></label>
             <label><span className="top"><input type="radio" name="showPoints" value="yes" defaultChecked={showPoints} /> Shown</span><span className="muted" style={{ fontSize: 14 }}>Points and Hardware Scores are public.</span></label>
           </fieldset>
-          {edit && <p style={{ marginTop: 16 }}><button className="btn primary" type="submit">Save art style and points</button></p>}
+          {edit && <p style={{ marginTop: 16 }}><button className="btn primary" type="submit">Save guest setting</button></p>}
         </Sec>
       </form>
 

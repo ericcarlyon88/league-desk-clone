@@ -7,3 +7,4 @@ Phase exit checks are in `docs/rollout-checklist.md`; commands are in `README.md
 - Never show player points for sides whose lineup is incomplete (`matchups.home_lineup_complete` / `away_lineup_complete` false).
 - Work on a branch and open a pull request; Eric merges. Never publish a release or change the server unless asked.
 - League-specific settings live in `leagues/<slug>.json`, never in code.
+- Every release gets notes first: copy `docs/releases/TEMPLATE.md` to `docs/releases/vX.Y.Z.md`, fill it in from `git log <last tag>..main`, and add it to `docs/releases/README.md`.

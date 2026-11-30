@@ -1,12 +1,13 @@
 /**
  * What each admin role may do. Owner: everything, including admin accounts and backups. Editor: content (articles,
  * schedules, awards, data corrections) and running jobs. Viewer: read the admin pages, change nothing.
+ * The site look (hardware cards or rings) is owner-only.
  */
 export type Role = "owner" | "editor" | "viewer";
-export type Action = "view" | "edit-content" | "run-jobs" | "manage-users" | "backup";
+export type Action = "view" | "edit-content" | "run-jobs" | "manage-users" | "backup" | "site-look";
 
 const ALLOWED: Record<Role, readonly Action[]> = {
-  owner: ["view", "edit-content", "run-jobs", "manage-users", "backup"],
+  owner: ["view", "edit-content", "run-jobs", "manage-users", "backup", "site-look"],
   editor: ["view", "edit-content", "run-jobs"],
   viewer: ["view"],
 };

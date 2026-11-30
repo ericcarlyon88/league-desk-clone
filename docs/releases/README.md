@@ -1,0 +1,40 @@
+# Release notes
+
+One file per release, newest first. Paste a file's text (without the first line) into the GitHub release box when
+publishing; the first line is the release title.
+
+| Release | Date | What |
+|---|---|---|
+| [v0.1.5](v0.1.5.md) | draft | The whole site in the new look, automatic trophies, Records and Stats |
+| [v0.1.4](v0.1.4.md) | Nov 30, 2026 | Rollback test, meant to fail (rolled back to v0.1.3) |
+| [v0.1.3](v0.1.3.md) | Nov 30, 2026 | Hardware v2 (cards or rings, admin settings) and a deploy fix. **Live on the test server.** |
+| [v0.1.2](v0.1.2.md) | Nov 30, 2026 | Rollback test, meant to fail |
+| [v0.1.1_rollback_test](v0.1.1_rollback_test.md) | Nov 30, 2026 | Deploy scripts keep Unix line endings |
+| [v0.1.0](v0.1.0.md) | Nov 29, 2026 | The backbone: verified import, admin, jobs, server kit |
+
+## How to publish a release (step by step)
+
+**Always release from `main`. Never pick a `claude/...` or other work branch.** Work branches are where changes wait
+for review; once their pull request is merged, the changes are on `main`.
+
+1. **Merge the pull requests first.** On GitHub, open **Pull requests**. For each one you want in the release, open it,
+   then click **Merge pull request** → **Confirm merge**. If GitHub offers **Delete branch** afterwards, that's safe.
+   If two pull requests build on each other, merge the older one first.
+2. **Start the release.** Go to the repo's main page → **Releases** (right-hand side) → **Draft a new release**.
+3. **Tag:** click **Choose a tag**, type the new version, e.g. `v0.1.5`, and pick **Create new tag on publish**.
+   - Exactly `v` + three numbers: `v0.1.5`. Not `v.0.1.5`, not `0.1.5`, nothing after it. The server only deploys
+     tags in that exact form, and only one higher than what it's running.
+4. **Target:** leave it on **`main`**.
+5. **Title:** the first line of `docs/releases/vX.Y.Z.md`, without the `#` (e.g. `v0.1.5: the whole site, and
+   trophies`).
+6. **Description:** paste the rest of that file.
+7. Leave **Set as a pre-release** unticked and click **Publish release**.
+8. **Within about 5 minutes** the server builds and switches to it. If its health check fails, it goes back to the
+   previous release by itself and posts to Discord. Then check the site and Admin › Data health.
+
+## For every new release
+
+1. Before publishing, copy [TEMPLATE.md](TEMPLATE.md) to `vX.Y.Z.md` (higher than every tag so far, plain
+   `vX.Y.Z` only: the server ignores other tags), fill it in from `git log <last tag>..main`, and add a row above.
+2. Commit it on a branch and merge it, then publish the GitHub release with the same text.
+3. After the deploy, change "Draft" to the published date and note anything that happened on the server.

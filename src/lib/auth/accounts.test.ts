@@ -27,6 +27,8 @@ describe("passwords and roles", () => {
     expect(can("editor", "edit-content")).toBe(true);
     expect(can("editor", "manage-users")).toBe(false);
     expect(can("owner", "backup")).toBe(true);
+    expect(can("owner", "site-look")).toBe(true);
+    expect(can("editor", "site-look")).toBe(false);
   });
 });
 
