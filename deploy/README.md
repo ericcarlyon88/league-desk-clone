@@ -58,8 +58,23 @@ Cloudflare Access. Settings are in `deploy/config.sh`.
 - **Roll back by hand:** `sudo -u leaguedesk league-desk-deploy v0.1.0`.
 - **Check a backup restores:** `sudo -u leaguedesk league-desk-restore` (newest backup, changes nothing).
 - **Restore for real:** `sudo -u leaguedesk league-desk-restore <file> --apply` (the old database is kept, renamed).
-- **Alerts:** set `ALERT_WEBHOOK_URL` in `/etc/league-desk/env` (ntfy, Discord, Slack). Failed jobs, deploys and
-  backups all post there.
+- **Tags:** plain `vX.Y.Z`. The server deploys the highest version, whatever branch it points at, so a test
+  release from another branch goes live too (and is rolled back if it fails).
+- **Alerts:** set `ALERT_WEBHOOK_URL` in `/etc/league-desk/env` to a Discord or Slack webhook (the test server
+  uses a Discord channel), then `sudo systemctl restart league-desk-web league-desk-worker`. Failed jobs, deploys
+  and backups all post there. To check it: `npm run worker -- add test-job '{"fail":true}'` as `leaguedesk` with
+  the env loaded; the alert comes after the third try, about 7 minutes later.
+- **Update the server's own scripts:** a release updates the site, not the scripts installed in
+  `/usr/local/bin` at setup. When a change touches `deploy/*.sh`, after merging run on the VM:
+  ```bash
+  REPO=/opt/league-desk/shared/repo.git
+  sudo -u leaguedesk git -C $REPO fetch -q origin
+  for s in deploy backup restore; do
+    sudo -u leaguedesk git -C $REPO show main:deploy/$s.sh | sudo tee /usr/local/bin/league-desk-$s >/dev/null
+  done
+  sudo -u leaguedesk git -C $REPO show main:deploy/alert.sh | sudo tee /usr/local/lib/league-desk/alert.sh >/dev/null
+  ```
+  (Run git as `leaguedesk`, never as root, and don't use `>` with sudo: it empties the file if git fails.)
 
 ## ESPN cookies (decided Nov 29: the server runs the Tuesday refresh)
 
