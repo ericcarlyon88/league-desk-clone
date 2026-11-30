@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { openDb } from "@/db/client";
 import { seedDefaults } from "@/db/seed-defaults";
 import { AWARDS, GLYPHS, renderCard, renderRing } from "@/components/hardware/hardware-art";
-import { heldState, listAwards, pointsLabel } from "./hardware";
+import { heldState, listAwards, pointsLabel } from "./index";
 
 describe("hardware catalog", () => {
   it("seeds the 58 approved awards in catalog order with their points", async () => {

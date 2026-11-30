@@ -6,6 +6,7 @@ import { espnAuthFromEnv, liveSource, playerLookup, athleteLookup } from "@/lib/
 import { resolvePlayerNames } from "@/lib/import/player-names";
 import { importSeason } from "@/lib/import/season";
 import { verifyBackup, writeBackup } from "@/lib/integrity/backup";
+import { runAwardRules } from "@/lib/hardware/engine";
 import type { JobHandler, Recurring } from "./runner";
 
 export const RECURRING: Recurring[] = [
@@ -28,7 +29,9 @@ export const HANDLERS: Record<string, JobHandler> = {
       const first = r.problems.slice(0, 3).map((p) => p.message).join("; ");
       throw new Error(`${year} failed ${r.problems.length} check(s)${r.kept ? "; the last verified copy is still shown" : ""}: ${first}`);
     }
-    return { season: year, status: r.status, counts: r.counts, transactions: r.transactions.status, named: names.named.length };
+    // Newly verified weeks can earn hardware: run the award rules (idempotent; locked seasons are left alone).
+    const awards = await runAwardRules(db, "refresh-season");
+    return { season: year, status: r.status, counts: r.counts, transactions: r.transactions.status, named: names.named.length, awardsAdded: awards.inserted, flagged: awards.flagged };
   },
 
   /** Nightly backup, restored into memory and compared before it counts as good. */
@@ -38,6 +41,12 @@ export const HANDLERS: Record<string, JobHandler> = {
     const check = await verifyBackup(open, file, { live: true });
     if (!check.ok) throw new Error(`backup ${file} did not restore identically`);
     return { file, seasons: check.seasons.length };
+  },
+
+  /** Runs every award rule over the verified seasons (also queued from Admin > Hardware). */
+  "award-rules": async ({ db }) => {
+    const r = await runAwardRules(db, "job");
+    return { inserted: r.inserted, replacedOpen: r.replacedOpen, flagged: r.flagged, locked: r.locked };
   },
 
   "prune-sessions": async ({ db }) => {

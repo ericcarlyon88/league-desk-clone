@@ -24,7 +24,8 @@
     "worker": "tsx scripts/worker.ts",
     "diagnose": "tsx scripts/diagnose-espn.ts",
     "check:rosters": "tsx scripts/check-rosters.ts",
-    "fingerprint": "tsx scripts/fingerprint.ts"
+    "fingerprint": "tsx scripts/fingerprint.ts",
+    "awards": "tsx scripts/award-rules.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.14",
