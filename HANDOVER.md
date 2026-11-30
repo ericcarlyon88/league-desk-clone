@@ -204,16 +204,19 @@ Check these with Eric before building them as drawn:
    - Keep `npm run typecheck`, `npm test` and `npm run build` green. Check each page at 390px and 1280px.
 4. Pages whose data isn't built (articles, playoff chances, article schedule) wait for their phase.
 
-### Design skills to use
+### Design & Build Skills to Use
 
-Use whichever of these the session has installed:
-- `design:design-system` to audit the tokens and components in `design-system.html` before building.
-- `design:design-critique` on each mockup before it goes to Eric.
-- `design:accessibility-review` on each mockup and again on each built page.
-- `design:ux-copy` for empty states, errors, the "lineup incomplete" marker and admin labels.
-- `design:design-handoff` to write the spec for a page once Eric approves it.
-- `dataviz` for charts (playoff chance trend lines, score bars).
-- A front-end design skill, if one is installed, for building the pages in Next.js and Tailwind.
+Invoke these installed skills at their corresponding stages:
+
+- **`frontend-design`** — Required for auditing the round-1 HTML mockups and building all production pages in Next.js and Tailwind CSS while maintaining our sports-editorial newspaper aesthetic.
+- **`espn-fantasy`** — Required whenever wiring mockups or components to ESPN Fantasy API endpoints, league math, standings, matchups, or historical records.
+- **`design:design-system`** — Audit the tokens and components in `design-system.html` before building.
+- **`design:design-critique`** — Critique each mockup before it goes to Eric.
+- **`design:accessibility-review`** — Run on each mockup and again on each built Next.js page (verifying light/dark mode contrast and keyboard navigation).
+- **`design:ux-copy`** — Refine empty states, errors, the "lineup incomplete" marker, and admin labels.
+- **`design:design-handoff`** — Write the implementation spec for a page once Eric approves it.
+- **`dataviz`** — Use for charts (playoff chance trend lines, score bars).
+- **`web-design-guidelines`** & **`vercel-react-best-practices`** — Run as a final quality pass once pages are built in `src/`.
 
 ### Prompt to paste into Claude Code
 
