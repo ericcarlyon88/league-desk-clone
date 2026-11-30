@@ -153,6 +153,12 @@ For Eric to look at:
 - **Goose Egg (787) and Benchwarmer (377) are frequent.** Both follow the approved rules: most Goose Eggs are
   defences with negative scores and players started on a bye or while hurt; Benchwarmer often fires on a backup QB.
   Tune or pause them in Admin › Hardware if they feel too common.
+- **Founder tier (Eric, Nov 30, 2026):** a tier above Dynasty, rank 0, no points. Original moved there and now goes
+  only to founding-season owners who still own a team in the newest season. A one-time correction
+  (`src/lib/hardware/corrections.ts`) revoked it, with the reason recorded, for founders who had left; after that it
+  is permanent like every trophy.
+- **Art styles:** Chrome cards and Halo rings, plus four drafts (Rafter banners, Medals, Enamel pins, Plaques) in
+  `src/components/hardware/hardware-styles.ts`. Compare them on Admin › Hardware › Compare every style.
 - **Card or ring style is owner-only** (Eric, Nov 30). The `site-look` permission; editors keep guest points.
 - **Owners with two ESPN accounts** are merged by `ownerMerges` in `leagues/league-of-champs.json` (Eric, Nov 30):
   Jordan Koepke's accounts (including "lil kekee", 2013), and Ryan Six into Ryan Sixwidit. The engine gives an owner each career milestone
