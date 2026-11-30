@@ -5,7 +5,8 @@ publishing; the first line is the release title.
 
 | Release | Date | What |
 |---|---|---|
-| [v0.1.5](v0.1.5.md) | draft | The whole site in the new look, automatic trophies, Records and Stats |
+| [v0.1.6](v0.1.6.md) | draft | Owner names fixed (capitals), club 22's three accounts merged into one owner |
+| [v0.1.5](v0.1.5.md) | Nov 30, 2026 | The whole site in the new look, automatic trophies, Records and Stats |
 | [v0.1.4](v0.1.4.md) | Nov 30, 2026 | Rollback test, meant to fail (rolled back to v0.1.3) |
 | [v0.1.3](v0.1.3.md) | Nov 30, 2026 | Hardware v2 (cards or rings, admin settings) and a deploy fix. **Live on the test server.** |
 | [v0.1.2](v0.1.2.md) | Nov 30, 2026 | Rollback test, meant to fail |

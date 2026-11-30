@@ -30,6 +30,19 @@ export async function ownerIdFor(tx: Tx, member: string, fallbackName: string): 
   return again!.id;
 }
 
+/** Sets the league file's display names (ownerNames). Idempotent; audited when a name actually changes. */
+export async function applyOwnerNames(db: Pick<Db, "select" | "update" | "insert">, names: Record<string, string>, actor = "league file"): Promise<number> {
+  let changed = 0;
+  for (const [member, name] of Object.entries(names)) {
+    const [row] = await db.select().from(owners).where(eq(owners.espnMemberId, member));
+    if (!row || row.displayName === name) continue;
+    await db.update(owners).set({ displayName: name }).where(eq(owners.id, row.id));
+    await audit(db as Db, actor, "owner-renamed", String(row.id), { from: row.displayName, to: name });
+    changed++;
+  }
+  return changed;
+}
+
 export type MergeResult = { into: string; moved: { teams: number; grants: number }; from: number[] };
 
 /** Applies every merge to data already in the database. Idempotent; audited only when something changed. */
