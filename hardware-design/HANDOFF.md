@@ -2,11 +2,15 @@
 
 Rollout phase 6 (hardware). Follow the rollout gates: don't start until the earlier phases pass.
 
-## Source files (all in /mnt/project-files/hardware/)
+## Source files
+
+> **Art update (Nov 30, 2026):** the illustrated marks were replaced by the v2 Chrome cards and Halo rings, now built
+> into the site. For anything about how awards are drawn, follow `v2/HANDOFF.md`. The rules, points, tiers and admin
+> decisions below still apply.
+
 - `awards-spec.json`: the final 58 awards, each with id, name, tier, pts (milestones also list their step points), cadence, desc (the exact rule) and data tags. It also lists the 9 tiers with their rank, label and accent colour.
-- `marks/illustrated/svg/{id}.svg` (+ `png/`): the approved art. Milestone ladders also have `{id}-bronze|silver|gold.svg`. Robbed's art file is `robbed.svg` (the award is now Heartbreaker, id `heartbreaker`).
+- Art: `src/components/hardware/` (see `v2/HANDOFF.md`). Heartbreaker's id is `heartbreaker` (formerly Robbed).
 - `hardware-catalog.html`: the approved reference page (all hardware in one grid, sort menu, Reveal Tiers toggle, Player Rankings). Live copy: https://claude.ai/artifact/AQTwaZzURdAPVzFVmewsPQ
-- Generator sources: `gridiron/src/` (page) and `marks/illustrated/src/` (art).
 
 ## Tiers (hidden rank 1-9)
 Dynasty, All-Pro, Legendary, Contender, Starter, Rookie, Bench, Practice Squad, Waiver Wire (penalties, negative points).
@@ -14,7 +18,7 @@ Dynasty, All-Pro, Legendary, Contender, Starter, Rookie, Bench, Practice Squad, 
 ## Eric's decisions
 - Final list: all 58 awards. This includes the four from the handover (Waiver Wire Steal, Benchwarmer, Tinker Stinker, Goose Egg) and Back-to-Back (Legendary, +40).
 - Points: keep the current values (Sacko −40, Photo Finish +1, Heartbreaker −1, Ugly Win = a bottom-three score of the week).
-- Art: the illustrated marks, not the handover's simple badges.
+- Art: superseded on Nov 30, 2026 by the v2 cards and rings, which Eric approved.
 - Trophies are visible to everyone by default. Award points and Hardware Scores are hidden from read-only guests by default, and an admin setting can show them.
 - In the admin panel, each award can be:
   - enabled
