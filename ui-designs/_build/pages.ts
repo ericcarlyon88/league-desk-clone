@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AWARDS, TIER_LABEL, TIER_ORDER, ringStone, type TierKey } from "../../hardware-design/v2/art/hardware-art";
+import { AWARDS, TIER_LABEL, TIER_ORDER, ringStone, type TierKey } from "../../src/components/hardware/hardware-art";
 import {
   ARTICLES,
   AWARD_STATUS,

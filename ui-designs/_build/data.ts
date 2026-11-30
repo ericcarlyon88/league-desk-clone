@@ -4,7 +4,7 @@
  * consistent (standings add up from games, awards come from the same games), so the mockups show the site's real
  * rules without real data.
  */
-import { AWARDS, type Step, type TierKey } from "../../hardware-design/v2/art/hardware-art";
+import { AWARDS, type Step, type TierKey } from "../../src/components/hardware/hardware-art";
 
 // ---------------------------------------------------------------------------------------------------------------
 // Owners and teams (all fictional)

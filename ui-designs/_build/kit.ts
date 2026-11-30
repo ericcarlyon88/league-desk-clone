@@ -2,7 +2,7 @@
  * The shared look for every mockup: tokens, CSS, the site header and footer, the admin frame, and small HTML helpers.
  * design-system.html documents all of it. Every page is written as one standalone file with this CSS inlined.
  */
-import { AWARDS, TIER_LABEL, renderCard, renderRing, type MarkState, type Step, type TierKey } from "../../hardware-design/v2/art/hardware-art";
+import { AWARDS, TIER_LABEL, renderCard, renderRing, type MarkState, type Step, type TierKey } from "../../src/components/hardware/hardware-art";
 import { own } from "./data";
 
 export const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
