@@ -9,22 +9,22 @@ hardware catalog's look and wants it considered as the design for the full site.
 |---|---|---|
 | `HANDOFF.md` | Directions for Claude Code to design the full site UI | Ready |
 | `hardware-catalog/` | Hardware catalog: award grid, sort menu, Cards / Rings switch, Reveal Tiers, Player Rankings table | Liked by Eric, candidate for the site style |
-| `design-system.html` | Every colour (with contrast checks), type size and shared block: header, title, tiles, tabs, tables, matchups, bracket, hardware marks and states, empty / loading / error | For review |
-| `home/` | `/`: this week's live scores, standings, playoff chances, latest articles, new hardware | For review |
-| `seasons/` | `/seasons`: every season with champion, #1 seed, Sacko and its verified status | For review |
-| `season/` | `/seasons/[year]` (2015 shown): tabs for standings, results by week, playoff bracket, season and weekly awards; "lineup incomplete" marker | For review |
-| `owners/` | `/owners`: current and former owners, top hardware, sortable all-time table | For review |
-| `owner/` | `/owners/[id]`: career tiles, trophy cabinet by shelf (paused, retired, not-yet-earned), recent games, season by season, head-to-head | For review |
-| `hardware/` | `/hardware`: the catalog in the site frame, plus Player Rankings (This season / All-time) | For review |
-| `articles/` | `/articles`: publishing schedule, filter by type, articles by week | For review |
-| `article/` | `/articles/[slug]`: a weekly recap with every score and the fact-check box | For review |
-| `playoff-chances/` | `/playoff-chances`: playoffs, bye and title chances with a trend line (from week 8) | For review |
-| `admin/` | `/admin`: what needs you, overview, links | For review |
-| `admin-health/` | `/admin/health`: checks, season table, jobs | For review |
-| `admin-schedule/` | `/admin/articles`: held and scheduled articles, the publishing schedule | For review |
-| `admin-hardware/` | `/admin/hardware`: cards or rings, guest points, per-award enabled / disabled / archived | For review |
-| `admin-admins/` | `/admin/admins`: admins, roles, add an admin | For review |
-| `admin-audit/` | `/admin/audit`: filterable audit log | For review |
+| `design-system.html` | Every colour (with contrast checks), type size and shared block: header, title, tiles, tabs, tables, matchups, bracket, hardware marks and states, empty / loading / error | Built in the app (Nov 30) |
+| `home/` | `/`: this week's live scores, standings, playoff chances, latest articles, new hardware | Built in the app (Nov 30) |
+| `seasons/` | `/seasons`: every season with champion, #1 seed, Sacko and its verified status | Built in the app (Nov 30) |
+| `season/` | `/seasons/[year]` (2015 shown): tabs for standings, results by week, playoff bracket, season and weekly awards; "lineup incomplete" marker | Built in the app (Nov 30) |
+| `owners/` | `/owners`: current and former owners, top hardware, sortable all-time table | Built in the app (Nov 30) |
+| `owner/` | `/owners/[id]`: career tiles, trophy cabinet by shelf (paused, retired, not-yet-earned), recent games, season by season, head-to-head | Built in the app (Nov 30) |
+| `hardware/` | `/hardware`: the catalog in the site frame, plus Player Rankings (This season / All-time) | Built in the app (Nov 30) |
+| `articles/` | `/articles`: publishing schedule, filter by type, articles by week | Built in the app (Nov 30) |
+| `article/` | `/articles/[slug]`: a weekly recap with every score and the fact-check box | Built in the app (Nov 30) |
+| `playoff-chances/` | `/playoff-chances`: playoffs, bye and title chances with a trend line (from week 8) | Built in the app (Nov 30) |
+| `admin/` | `/admin`: what needs you, overview, links | Built in the app (Nov 30) |
+| `admin-health/` | `/admin/health`: checks, season table, jobs | Built in the app (Nov 30) |
+| `admin-schedule/` | `/admin/articles`: held and scheduled articles, the publishing schedule | Built in the app (Nov 30) |
+| `admin-hardware/` | `/admin/hardware`: cards or rings, guest points, per-award enabled / disabled / archived | Built in the app (Nov 30) |
+| `admin-admins/` | `/admin/admins`: admins, roles, add an admin | Built in the app (Nov 30) |
+| `admin-audit/` | `/admin/audit`: filterable audit log | Built in the app (Nov 30) |
 
 Each page folder has `{page}.html` (open it in a browser), `{page}-phone.png` (390 px) and `{page}-desktop.png`
 (1280 px). All numbers are **sample**: fictional owners (Owner A to Owner K) and teams (Team Alpha …) from a seeded

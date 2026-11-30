@@ -42,10 +42,10 @@ Related docs:
 | 1. Foundation | **Complete** (Nov 28) |
 | 2. Data backbone | **Built.** All 14 seasons verified; names, transactions, backups and replay all pass. Left: the Tuesday 2026 refresh staying verified (first one on the server is **Tue Dec 1**), Eric's 3-season spot check. The 2013 to 2016 hand lineup fill was skipped by Eric for now. |
 | 3. Platform backbone | **Complete on the test server** (Nov 30). All server checks passed (details below). Eric still ticks the boxes in the plan. |
-| 4. Analytics and playoff chances | **Next.** Analytics v1 is built and waiting for Eric's review on real data. |
-| 5. Articles on a schedule | Not started (tables exist, no writer yet) |
-| 6. Hardware | Catalog and art **approved and built** (PR #13). Award rules (who earned what) **not built**. |
-| 7. Launch | Not started. The front-end design work feeds this. |
+| 4. Analytics and playoff chances | **Built, waiting for Eric's review.** Analytics v1 on the season, owner, Records and Stats pages; the playoff chances page (a simulation) built Nov 30. Back-test not run yet. |
+| 5. Articles on a schedule | Not started (tables exist, no writer yet). The public and admin article pages are built, with empty states. |
+| 6. Hardware | Catalog and art **approved and built** (PR #13). **Award rules built** for all 58 awards (Nov 30); the ESPN cross-check passes for every finished season. See `hardware-design/RULES-HANDOVER.md`. |
+| 7. Launch | **Every page built in the round-1 look** (Nov 30, branch `design/ui-round-1`). Waiting for Eric's review on his phone, then a release. |
 
 Phase 3 results on the test server (Nov 30):
 - Sign-in works; a viewer account can look but not change anything.
@@ -99,23 +99,31 @@ Postgres on the server; same migrations.
 leagues/<slug>.json      everything league-specific (name, ESPN id, first season, colours, article schedule)
 src/config/league.ts     loads it (LEAGUE env picks the file)
 src/app/                 pages (public site, /admin, /api/health)
-src/app/globals.css      Tailwind theme tokens
-src/components/          table.tsx, hardware/ (HardwareMark + art)
+src/app/globals.css      design tokens and every shared block (from ui-designs/design-system.html)
+src/app/(site)/          public pages; the site header and footer are in (site)/layout.tsx
+src/components/site/     shared blocks: ui.tsx (server) and client.tsx (nav, tabs, sortable table)
+src/components/hardware/ HardwareMark + art
 src/lib/data/league.ts   the verified-data readers pages should use
 src/lib/analytics/       season stats (all-play, expected wins, luck), careers + head-to-head, lineup efficiency, draft value
-src/lib/hardware.ts, settings.ts   award list, cards/rings look, guest points on/off
+src/lib/site/            the league model every page reads (model.ts), derived views, formats, playoff chances, articles
+src/lib/hardware/        award list (index.ts), holdings and Player Rankings, the award rules (rules/) and engine.ts
+src/lib/settings.ts      cards/rings look, guest points on/off
 src/db/schema.ts         tables (owners, clubs, seasons, matchups, lineup_entries, draft_picks, transactions,
                          articles, article_schedules, jobs, awards, award_grants, admin_users, audit_log, site_settings)
 hardware-design/         approved hardware spec (HANDOFF.md, awards-spec.json) and v2 art (v2/HANDOFF.md)
 deploy/                  server kit
 ```
 
-Pages that exist today (plain, unstyled beyond basics):
-`/`, `/seasons`, `/seasons/[year]`, `/owners`, `/owners/[id]`, `/hardware`, `/admin`, `/admin/health`,
-`/admin/hardware`, `/admin/admins`, `/admin/audit`, `/admin/login`, `/admin/setup`.
+Pages (all in the round-1 look): `/`, `/seasons`, `/seasons/[year]`, `/owners`, `/owners/[id]`, `/records`,
+`/stats`, `/hardware`, `/articles`, `/articles/[slug]`, `/playoff-chances`, `/about`, and admin: `/admin`,
+`/admin/health`, `/admin/articles`, `/admin/hardware`, `/admin/admins`, `/admin/audit`, `/admin/login`,
+`/admin/setup`.
 
-Not built yet (their data arrives in later phases): `/articles`, `/articles/[slug]`, `/playoff-chances`,
-`/admin/articles` (schedule).
+The article pages show an empty state until the writer (phase 5) publishes; they only ever show published articles
+whose fact check passed.
+
+`npm run awards` runs the award rules (`npm run awards -- --check` runs only the ESPN cross-check). With PGlite, stop
+the site first.
 
 Run it:
 
@@ -136,9 +144,10 @@ A cloud session can't reach ESPN; real data lives on Eric's PC (`F:\Eric\league-
 
 ### What already exists
 
-A **first round of mockups for every page is done** (Nov 30) and waiting for Eric's review. It's on Eric's PC at
-`F:\Eric\league-desk-rebuild\ui-designs\` and is **not in git yet**. Its sources are backed up in the project
-files at `ui-designs/` (`README.md`, `HANDOFF.md`, `_build/`, `hardware-catalog/`).
+A **first round of mockups for every page** (Nov 30) is committed in `ui-designs/` on branch `design/ui-round-1`.
+Eric then asked (Nov 30) for the whole site to be built, so **every page is now built in the app** from that look,
+with the round-1 audit fixes applied (review page: <https://claude.ai/artifact/GJpPfmAekDsmbkvmmYJ2xX>). The mockups
+stay as the design reference; the app is now the source of truth for the look.
 
 ```
 ui-designs/
@@ -153,7 +162,7 @@ ui-designs/
 ```
 
 Regenerate with `npx tsx ui-designs/_build/build.ts` (add `--shots` for screenshots; needs Edge or Chrome, or
-`BROWSER_PATH`). `_build` imports the art from `hardware-design/v2/art/`, so it must sit in the repo root.
+`BROWSER_PATH`). `_build` imports the art from `src/components/hardware/hardware-art.ts`.
 
 ### The look
 
@@ -178,31 +187,28 @@ Taken from the hardware catalog, which Eric liked:
 - **Accessible:** contrast at least 4.5:1, real buttons and links, labels on inputs, visible focus, reduced motion.
 - **Admin is a tool:** plain and readable, same theme.
 
-### Things the mockups show that the app can't do yet
+### What the build decided
 
-Check these with Eric before building them as drawn:
-- **Live scores on the home page.** The server refreshes the current season on Tuesdays only; there's no live
-  scoring. Either design a "last verified week" version or plan a live-score job (a back-end change).
-- **Hardware won each week.** Award rules aren't built (phase 6), so `award_grants` is empty. Hardware sections
-  need an empty state until then.
-- **Articles, fact-check badges, playoff chances.** Phases 4 and 5. Build those pages when their data exists.
+- **Live scores.** There's no live scoring (the server refreshes Tuesdays). The home page shows the last verified
+  week, with a notice that the week in play appears after Tuesday's refresh. A live-score job remains a possible
+  back-end change.
+- **Hardware.** The award rules are built, so hardware sections show real trophies.
+- **Articles** are built with empty states until phase 5 publishes. **Playoff chances** are a seeded simulation
+  (same numbers on every load), shown from week 8 to the end of the regular season.
+- **Final places** come only from ESPN's final rank (the mockup data had a bug that called a #1 seed "Champion").
+- **Additional analytics:** `/records` (single-game, season, streak, close-game, champion and rivalry records) and
+  `/stats` (all-play, luck, form, schedule strength, lineup efficiency, projections, underdog record, where points
+  come from, best pickups, league scoring trends).
 
 ### Steps
 
-1. **Save the work.** On a branch, commit `ui-designs/` (sources, README, HANDOFF, design-system.html and the
-   mockups) so it's no longer only on Eric's PC. Add a `ui-designs/.gitignore` for the PNGs if the repo gets heavy.
-2. **Get Eric's review** of round 1: design-system first, then home, season, owner, hardware. Change mockups in
-   `_build/`, regenerate, and update the Status column in `ui-designs/README.md` ("Approved", "Changes asked").
-   Nothing changes in `src/` for a page until Eric approves it.
-3. **Build approved pages in the app**, one PR per page or small group:
-   - Put the tokens in `src/app/globals.css` (`@theme`). Note that `src/app/layout.tsx` overrides `--color-ink`,
-     `--color-paper` and `--color-accent` from `leagues/<slug>.json` `colors`; update `league-of-champs.json` (and
-     the config schema if more tokens should be per league) so the league file doesn't undo the new palette.
-   - Load Source Serif 4 and JetBrains Mono with `next/font` beside Barlow Condensed.
-   - Build shared pieces first (header and nav, page title, stat tile, table, tabs, empty/loading/error, SAMPLE
-     notice), then pages. Read data only through `src/lib/data` and `src/lib/analytics`.
-   - Keep `npm run typecheck`, `npm test` and `npm run build` green. Check each page at 390px and 1280px.
-4. Pages whose data isn't built (articles, playoff chances, article schedule) wait for their phase.
+1. **Eric reviews the built site** on his phone and a laptop (`npm run dev`, then <http://localhost:8080>), and the
+   trophies on the owner pages.
+2. Changes go straight into `src/` on the branch; keep `npm run typecheck`, `npm test` and `npm run build` green and
+   check each page at 390px and 1280px.
+3. Merge the pull request, then Eric publishes a release (`v0.1.5` or higher). On the server, run `npm run awards`
+   once after the release so the server sets its thresholds and grants (or wait for Tuesday's refresh, which runs
+   it).
 
 ### Design & Build Skills to Use
 
