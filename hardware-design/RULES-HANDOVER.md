@@ -155,7 +155,7 @@ For Eric to look at:
   Tune or pause them in Admin › Hardware if they feel too common.
 - **Card or ring style is owner-only** (Eric, Nov 30). The `site-look` permission; editors keep guest points.
 - **Owners with two ESPN accounts** are merged by `ownerMerges` in `leagues/league-of-champs.json` (Eric, Nov 30):
-  Jordan Koepke's two accounts, and Ryan Six into Ryan Sixwidit. The engine gives an owner each career milestone
+  Jordan Koepke's accounts (including "lil kekee", 2013), and Ryan Six into Ryan Sixwidit. The engine gives an owner each career milestone
   once (`career-*`, `playoff-regular`, `gameball-collector`, `landlord` per rival, `original`, `iron-man`). To add a
   merge, add a line there; it applies at the next start and in every import.
 - On the server, the first `npm run awards` sets the thresholds from the server's data (the same data, so the same

@@ -8,7 +8,7 @@
   "timezone": "America/Chicago",
   "colors": { "ink": "#0b0d12", "paper": "#f2efe7", "accent": "#fbbf24" },
   "ownerMerges": [
-    { "into": "{53E13990-A8D7-4B73-A139-90A8D7DB73AE}", "from": ["{E823AC87-6A35-4E06-A3AC-876A359E06D9}"], "note": "Jordan Koepke: joined, left and rejoined on a second ESPN account (Eric, Nov 30, 2026)" },
+    { "into": "{53E13990-A8D7-4B73-A139-90A8D7DB73AE}", "from": ["{E823AC87-6A35-4E06-A3AC-876A359E06D9}", "{9D64874C-1EBF-4493-A487-4C1EBFA49313}"], "name": "Jordan Koepke", "note": "Jordan Koepke: also 'lil kekee' (2013, team king kekee), joined, left and rejoined on other ESPN accounts (Eric, Nov 30, 2026)" },
     { "into": "{9F3BD1E0-70C7-44DB-BBD1-E070C704DB6D}", "from": ["{A59F2754-A844-4427-9F27-54A8442427D8}"], "note": "Ryan Six (2013) and Ryan Sixwidit (2014 on) are the same person (Eric, Nov 30, 2026)" }
   ],
   "schedules": [
