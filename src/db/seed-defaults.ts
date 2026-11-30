@@ -14,6 +14,9 @@ export async function seedDefaults(db: Db): Promise<void> {
       .onConflictDoNothing();
   }
   await seedAwards(db);
+  // People with more than one ESPN account (leagues/<slug>.json ownerMerges). Idempotent; audited when it moves rows.
+  const { applyOwnerMerges } = await import("@/lib/import/owner-merges");
+  await applyOwnerMerges(db, league().ownerMerges);
   // Chrome cards by default; points hidden from guests until an admin shows them.
   await db
     .insert(siteSettings)

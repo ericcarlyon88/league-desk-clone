@@ -173,7 +173,8 @@ export async function runAwardRules(db: Db, actor = "rules"): Promise<Report> {
 
   const isCareer = (id: string) => (byId.get(id)?.cadence ?? "").startsWith("Career");
   let skippedPaused = 0;
-  const drafts = computeDrafts(ctx, flagged).filter((d) => {
+  const existingKeys = new Set((await db.select({ k: awardGrants.naturalKey }).from(awardGrants)).map((r) => r.k).filter((k): k is string => k != null));
+  const candidates = computeDrafts(ctx, flagged).filter((d) => {
     const a = byId.get(d.awardId);
     if (!a) return false;
     if (a.status !== "enabled") {
@@ -182,6 +183,25 @@ export async function runAwardRules(db: Db, actor = "rules"): Promise<Report> {
     }
     return !locked.has(d.season) || isCareer(d.awardId);
   });
+
+  // Owner milestones are once per owner (per step, per rival), whichever club or ESPN account earned them: an owner
+  // merged from two accounts must not hold two "Career Wins · Bronze".
+  const PER_OWNER = new Set(["career-wins", "career-points", "playoff-regular", "gameball-collector", "landlord", "original", "iron-man"]);
+  const ownerKey = (g: { awardId: string; step: string | null; ownerId: number | null; rivalOwnerId: number | null }) => `${g.awardId}|${g.step ?? ""}|${g.ownerId}|${g.rivalOwnerId ?? ""}`;
+  const held = new Set(
+    (await db.select({ awardId: awardGrants.awardId, step: awardGrants.step, ownerId: awardGrants.ownerId, rivalOwnerId: awardGrants.rivalOwnerId, key: awardGrants.naturalKey }).from(awardGrants).where(inArray(awardGrants.awardId, [...PER_OWNER])))
+      .filter((g) => g.ownerId != null)
+      .map(ownerKey),
+  );
+  const drafts = candidates
+    .sort((a, b) => a.season - b.season || (a.week ?? 0) - (b.week ?? 0))
+    .filter((d) => {
+      if (!PER_OWNER.has(d.awardId) || d.ownerId == null) return true;
+      const k = ownerKey(d);
+      if (held.has(k) && !existingKeys.has(naturalKey(d))) return false;
+      held.add(k);
+      return true;
+    });
 
   // Open seasons: replace provisional season/weekly grants of enabled awards (career grants are never removed).
   let replacedOpen = 0;

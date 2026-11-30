@@ -18,6 +18,20 @@ export const LeagueConfig = z.object({
   firstSeason: z.number().int().min(2000),
   timezone: z.string().min(1),
   colors: z.object({ ink: z.string(), paper: z.string(), accent: z.string() }),
+  /**
+   * People with more than one ESPN account. Every team owned by a `from` member is shown under the `into` member,
+   * on every page and in every import. `name` (optional) fixes the display name.
+   */
+  ownerMerges: z
+    .array(
+      z.object({
+        into: z.string().regex(/^\{[0-9A-F-]{36}\}$/i, "an ESPN member id like {XXXXXXXX-...}"),
+        from: z.array(z.string().regex(/^\{[0-9A-F-]{36}\}$/i)).min(1),
+        name: z.string().min(1).optional(),
+        note: z.string().optional(),
+      }),
+    )
+    .default([]),
   schedules: z.array(
     z.object({
       type: z.string().min(1),

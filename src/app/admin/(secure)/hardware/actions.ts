@@ -17,23 +17,31 @@ function done(message: string): never {
   redirect(`/admin/hardware?ok=${encodeURIComponent(message)}`);
 }
 
-/** Cards or rings, and whether guests see points. Editors and owners only; every change is audited. */
-export async function saveHardwareDisplayAction(form: FormData) {
+/** Cards or rings for the whole site. Owners only (Eric, Nov 30, 2026); audited. */
+export async function saveArtStyleAction(form: FormData) {
+  const me = await requireAdmin("site-look");
+  const db = await getDb();
+  const raw = form.get("style");
+  if (raw !== "cards" && raw !== "rings") throw new Error("Pick Chrome cards or Halo rings.");
+  const before = await getHardwareStyle(db);
+  if (raw !== before) {
+    await setHardwareStyle(db, raw, me.username);
+    await audit(db, me.username, "hardware-style-changed", "hardware_style", { from: before, to: raw });
+  }
+  done(raw === "rings" ? "Art style saved: Halo rings." : "Art style saved: Chrome cards.");
+}
+
+/** Whether guests see award points and Hardware Scores. Owners and editors; audited. */
+export async function saveGuestPointsAction(form: FormData) {
   const me = await requireAdmin("edit-content");
   const db = await getDb();
-  const style = form.get("style") === "rings" ? "rings" : "cards";
   const show = form.get("showPoints") === "yes";
-  const beforeStyle = await getHardwareStyle(db);
-  const beforeShow = await getShowHardwarePoints(db);
-  if (style !== beforeStyle) {
-    await setHardwareStyle(db, style, me.username);
-    await audit(db, me.username, "hardware-style-changed", "hardware_style", { from: beforeStyle, to: style });
-  }
-  if (show !== beforeShow) {
+  const before = await getShowHardwarePoints(db);
+  if (show !== before) {
     await setShowHardwarePoints(db, show, me.username);
-    await audit(db, me.username, "hardware-points-visibility-changed", "hardware_show_points", { from: beforeShow, to: show });
+    await audit(db, me.username, "hardware-points-visibility-changed", "hardware_show_points", { from: before, to: show });
   }
-  done("Saved.");
+  done(show ? "Guest setting saved: points are shown." : "Guest setting saved: points are hidden.");
 }
 
 /** Runs the award rules now: recomputes the open season, adds career milestones. Owners and editors; audited. */

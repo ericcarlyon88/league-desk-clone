@@ -53,6 +53,21 @@ describe("award engine", () => {
     }
   });
 
+  it("gives an owner each career milestone once, even when two of their teams earn it", async () => {
+    const { db, close } = await openDb({ url: "", dir: "" });
+    try {
+      await seed(db);
+      // Owner 1 also ran club 2 (one person, two accounts, already merged).
+      await db.update(seasonTeams).set({ ownerId: 1 }).where(eq(seasonTeams.clubId, 2));
+      await runAwardRules(db, "test");
+      const original = await db.select().from(awardGrants).where(eq(awardGrants.awardId, "original"));
+      expect(original.filter((g) => g.ownerId === 1)).toHaveLength(1);
+      expect((await runAwardRules(db, "test")).inserted).toBe(0);
+    } finally {
+      await close();
+    }
+  });
+
   it("flags a season whose final disagrees with ESPN, grants nothing for it, and hides it", async () => {
     const { db, close } = await openDb({ url: "", dir: "" });
     try {

@@ -25,6 +25,8 @@ import { PLACEHOLDER_SQL } from "@/lib/import/player-names";
 import { verifyLineups } from "@/lib/verify/lineups";
 import { inferTrades, replayRosters, rosterCheck, type RosterSnapshot } from "@/lib/verify/roster-moves";
 import { verifySeason, type Problem } from "@/lib/verify/season";
+import { league } from "@/config/league";
+import { canonicalMember, ownerIdFor, type OwnerMerge } from "@/lib/import/owner-merges";
 
 /** Where raw ESPN data comes from: live (fetch + save) or a replay of saved files. */
 export type SeasonSource = {
@@ -69,6 +71,8 @@ function chunks<T>(rows: T[], size = 500): T[][] {
 export type ImportOptions = {
   /** Refreshes: if the new data fails verification, keep the season's last verified rows instead of replacing them. */
   keepVerified?: boolean;
+  /** People with more than one ESPN account (default: the league file). */
+  ownerMerges?: OwnerMerge[];
 };
 
 export async function importSeason(db: Db, source: SeasonSource, year: number, opts: ImportOptions = {}): Promise<ImportResult> {
@@ -263,6 +267,14 @@ export async function importSeason(db: Db, source: SeasonSource, year: number, o
       ? await tx.select({ id: owners.id, member: owners.espnMemberId }).from(owners).where(inArray(owners.espnMemberId, memberIds))
       : [];
     const ownerOf = new Map(ownerRows.map((o) => [o.member, o.id]));
+    // One person, several ESPN accounts: file the team under the merged owner (leagues/<slug>.json ownerMerges).
+    const merges = opts.ownerMerges ?? league().ownerMerges;
+    for (const m of parsed.members) {
+      const into = canonicalMember(m.espnMemberId, merges);
+      const rule = merges.find((x) => x.into === into);
+      if (into !== m.espnMemberId) ownerOf.set(m.espnMemberId, await ownerIdFor(tx, into, rule?.name ?? m.displayName));
+      if (rule?.name) await tx.update(owners).set({ displayName: rule.name }).where(eq(owners.espnMemberId, into));
+    }
 
     const clubIds = [...new Set([...parsed.teams.map((t) => t.clubId), ...parsed.matchups.flatMap((m) => [m.homeClubId, m.awayClubId ?? m.homeClubId])])];
     if (clubIds.length) await tx.insert(clubs).values(clubIds.map((id) => ({ id }))).onConflictDoNothing();
