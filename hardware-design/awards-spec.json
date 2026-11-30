@@ -1,0 +1,913 @@
+{
+ "tiers": {
+  "dynasty": {
+   "label": "Dynasty",
+   "rank": 1,
+   "accent": "#fbbf24",
+   "g1": "#fde047",
+   "g2": "#ca8a04",
+   "replaces": "Masters"
+  },
+  "allpro": {
+   "label": "All-Pro",
+   "rank": 2,
+   "accent": "#4ade80",
+   "g1": "#86efac",
+   "g2": "#16a34a",
+   "replaces": "Top Tier"
+  },
+  "legendary": {
+   "label": "Legendary",
+   "rank": 3,
+   "accent": "#f87171",
+   "g1": "#fca5a5",
+   "g2": "#dc2626",
+   "replaces": "Legendary"
+  },
+  "contender": {
+   "label": "Contender",
+   "rank": 4,
+   "accent": "#e879f9",
+   "g1": "#f0abfc",
+   "g2": "#c026d3",
+   "replaces": "Mythic"
+  },
+  "starter": {
+   "label": "Starter",
+   "rank": 5,
+   "accent": "#38bdf8",
+   "g1": "#7dd3fc",
+   "g2": "#0284c7",
+   "replaces": "Diamond"
+  },
+  "rookie": {
+   "label": "Rookie",
+   "rank": 6,
+   "accent": "#f59e0b",
+   "g1": "#fcd34d",
+   "g2": "#b45309",
+   "replaces": "Gold"
+  },
+  "bench": {
+   "label": "Bench",
+   "rank": 7,
+   "accent": "#e2e8f0",
+   "g1": "#f8fafc",
+   "g2": "#94a3b8",
+   "replaces": "Silver"
+  },
+  "practicesquad": {
+   "label": "Practice Squad",
+   "rank": 8,
+   "accent": "#d97706",
+   "g1": "#fdba74",
+   "g2": "#9a3412",
+   "replaces": "Bronze"
+  },
+  "waiverwire": {
+   "label": "Waiver Wire",
+   "rank": 9,
+   "accent": "#94a3b8",
+   "g1": "#64748b",
+   "g2": "#1e293b",
+   "replaces": "Scars"
+  }
+ },
+ "awards": [
+  {
+   "id": "the-champs-cup",
+   "name": "The Champs Cup",
+   "tier": "allpro",
+   "cadence": "Season · Once a season",
+   "desc": "Won the final: the last winners-bracket game of the season. Must match the champion ESPN records, or the season is flagged.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Crowns",
+   "pts": 100,
+   "ptsLabel": "+100"
+  },
+  {
+   "id": "runner-up",
+   "name": "Runner-up",
+   "tier": "legendary",
+   "cadence": "Season · Once a season",
+   "desc": "Lost the final.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Crowns",
+   "pts": 45,
+   "ptsLabel": "+45"
+  },
+  {
+   "id": "third-place",
+   "name": "Third Place",
+   "tier": "contender",
+   "cadence": "Season · Once a season",
+   "desc": "Won the third-place game, in seasons that played one. Must match ESPN's final rank of 3.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Crowns",
+   "pts": 20,
+   "ptsLabel": "+20"
+  },
+  {
+   "id": "regular-season-crown",
+   "name": "Regular Season Crown",
+   "tier": "legendary",
+   "cadence": "Season · Once a season",
+   "desc": "Best regular-season record (a tie counts as half a win). If records are level, ESPN's #1 seed takes it, since that is the league's own tiebreak. Our computed record must equal ESPN's.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Crowns",
+   "pts": 40,
+   "ptsLabel": "+40"
+  },
+  {
+   "id": "points-title",
+   "name": "Points Title",
+   "tier": "legendary",
+   "cadence": "Season · Once a season",
+   "desc": "Most points scored over the regular season.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Crowns",
+   "pts": 35,
+   "ptsLabel": "+35"
+  },
+  {
+   "id": "division-title",
+   "name": "Division Title",
+   "tier": "starter",
+   "cadence": "Season · Once per division",
+   "desc": "Best regular-season record in the division, ESPN's seeding breaking ties. Only for seasons whose division line-ups are imported (the old file had none before 2026).",
+   "data": [
+    "GAMES",
+    "DIVISIONS"
+   ],
+   "shelf": "Crowns",
+   "pts": 15,
+   "ptsLabel": "+15"
+  },
+  {
+   "id": "consolation-cup",
+   "name": "Consolation Cup",
+   "tier": "rookie",
+   "cadence": "Season · Once a season",
+   "desc": "Won the top game of the consolation bracket (the best finish outside the winners bracket). Must match ESPN's final rank. Only seasons that played one.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Crowns",
+   "pts": 5,
+   "ptsLabel": "+5"
+  },
+  {
+   "id": "perfect-season",
+   "name": "Perfect Season",
+   "tier": "dynasty",
+   "cadence": "Season · When it happens",
+   "desc": "Went unbeaten through the whole regular season, with no losses and no ties.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Crowns",
+   "pts": 125,
+   "ptsLabel": "+125"
+  },
+  {
+   "id": "all-play-king",
+   "name": "All-Play King",
+   "tier": "contender",
+   "cadence": "Season · Once a season",
+   "desc": "Best all-play record: each week your score is set against every other team's, as if you played them all.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Season honors",
+   "pts": 20,
+   "ptsLabel": "+20"
+  },
+  {
+   "id": "the-horseshoe",
+   "name": "The Horseshoe",
+   "tier": "bench",
+   "cadence": "Season · Once a season",
+   "desc": "Luckiest team: the biggest gap of real wins over all-play expected wins. Expected wins for a week = teams you outscored ÷ (teams − 1).",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Season honors",
+   "pts": 3,
+   "ptsLabel": "+3"
+  },
+  {
+   "id": "hard-luck-medal",
+   "name": "Hard Luck Medal",
+   "tier": "bench",
+   "cadence": "Season · Once a season",
+   "desc": "Unluckiest team: the biggest gap of expected wins over real wins. Same sum as the Horseshoe, other end.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Season honors",
+   "pts": 3,
+   "ptsLabel": "+3"
+  },
+  {
+   "id": "sharpest-manager",
+   "name": "Sharpest Manager",
+   "tier": "contender",
+   "cadence": "Season · Once a season",
+   "desc": "Highest lineup efficiency: points your starters scored ÷ points of the best legal lineup from your roster, summed over the season.",
+   "data": [
+    "LINEUPS",
+    "SLOTS"
+   ],
+   "shelf": "Season honors",
+   "pts": 20,
+   "ptsLabel": "+20"
+  },
+  {
+   "id": "draft-day-king",
+   "name": "Draft Day King",
+   "tier": "starter",
+   "cadence": "Season · Once a season",
+   "desc": "Most points scored by players you drafted, counted only in weeks they started for you.",
+   "data": [
+    "DRAFT",
+    "LINEUPS"
+   ],
+   "shelf": "Season honors",
+   "pts": 12,
+   "ptsLabel": "+12"
+  },
+  {
+   "id": "waiver-hawk",
+   "name": "Waiver Hawk",
+   "tier": "starter",
+   "cadence": "Season · Once a season",
+   "desc": "Most points scored by players you added from waivers or free agency, counted only in weeks they started for you.",
+   "data": [
+    "MOVES",
+    "LINEUPS"
+   ],
+   "shelf": "Season honors",
+   "pts": 12,
+   "ptsLabel": "+12"
+  },
+  {
+   "id": "most-improved",
+   "name": "Most Improved",
+   "tier": "rookie",
+   "cadence": "Season · Once a season",
+   "desc": "Biggest rise in regular-season wins over the same owner's previous season, at least +3.",
+   "data": [
+    "GAMES",
+    "OWNERS"
+   ],
+   "shelf": "Season honors",
+   "pts": 8,
+   "ptsLabel": "+8"
+  },
+  {
+   "id": "lazarus",
+   "name": "Lazarus",
+   "tier": "starter",
+   "cadence": "Season · When it happens",
+   "desc": "Made the playoffs after starting 0-3 or worse.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Season honors",
+   "pts": 15,
+   "ptsLabel": "+15"
+  },
+  {
+   "id": "season-high",
+   "name": "Season High",
+   "tier": "rookie",
+   "cadence": "Season · Once a season",
+   "desc": "Highest single-week score of the season, playoffs included.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Season honors",
+   "pts": 8,
+   "ptsLabel": "+8"
+  },
+  {
+   "id": "biggest-beatdown",
+   "name": "Biggest Beatdown",
+   "tier": "rookie",
+   "cadence": "Season · Once a season",
+   "desc": "Largest winning margin of the season, playoffs included.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Season honors",
+   "pts": 5,
+   "ptsLabel": "+5"
+  },
+  {
+   "id": "wire-to-wire",
+   "name": "Wire to Wire",
+   "tier": "legendary",
+   "cadence": "Season · When it happens",
+   "desc": "Had the best record outright (no one level with you) after every week of the regular season.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Season honors",
+   "pts": 30,
+   "ptsLabel": "+30"
+  },
+  {
+   "id": "cinderella",
+   "name": "Cinderella",
+   "tier": "contender",
+   "cadence": "Season · When it happens",
+   "desc": "Won the Champs Cup as the lowest seed in the playoff field.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Season honors",
+   "pts": 25,
+   "ptsLabel": "+25"
+  },
+  {
+   "id": "iron-wall",
+   "name": "Iron Wall",
+   "tier": "bench",
+   "cadence": "Season · Once a season",
+   "desc": "Fewest points scored against you over the regular season.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Season honors",
+   "pts": 3,
+   "ptsLabel": "+3"
+  },
+  {
+   "id": "mr-consistent",
+   "name": "Mr. Consistent",
+   "tier": "rookie",
+   "cadence": "Season · Once a season",
+   "desc": "Smallest gap between your best and worst weekly score in the regular season.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Season honors",
+   "pts": 5,
+   "ptsLabel": "+5"
+  },
+  {
+   "id": "trade-baron",
+   "name": "Trade Baron",
+   "tier": "bench",
+   "cadence": "Season · Once a season",
+   "desc": "Most completed trades in the season. Proposed or vetoed trades do not count.",
+   "data": [
+    "MOVES"
+   ],
+   "shelf": "Season honors",
+   "pts": 2,
+   "ptsLabel": "+2"
+  },
+  {
+   "id": "gameball",
+   "name": "Gameball",
+   "tier": "bench",
+   "cadence": "Weekly · Every week",
+   "desc": "Top score of the week, among every team that played that week.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Gameballs",
+   "pts": 2,
+   "ptsLabel": "+2"
+  },
+  {
+   "id": "photo-finish",
+   "name": "Photo Finish",
+   "tier": "practicesquad",
+   "cadence": "Weekly · Per game",
+   "desc": "Won by less than 1.00 point.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Gameballs",
+   "pts": 1,
+   "ptsLabel": "+1"
+  },
+  {
+   "id": "big-number",
+   "name": "Big Number",
+   "tier": "bench",
+   "cadence": "Weekly · Per game",
+   "desc": "Scored at or above the locked line (proposed: the top 5% of every weekly score in league history).",
+   "data": [
+    "GAMES",
+    "LOCK"
+   ],
+   "shelf": "Gameballs",
+   "pts": 3,
+   "ptsLabel": "+3"
+  },
+  {
+   "id": "giant-killer",
+   "name": "Giant Killer",
+   "tier": "bench",
+   "cadence": "Weekly · Per game",
+   "desc": "Beat the team that began the week alone in 1st place, while your own record was below .500.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Gameballs",
+   "pts": 4,
+   "ptsLabel": "+4"
+  },
+  {
+   "id": "monster-game",
+   "name": "Monster Game",
+   "tier": "bench",
+   "cadence": "Weekly · Per game",
+   "desc": "One of your starters scored at or above the locked line (proposed: 40 points, checked against history first).",
+   "data": [
+    "LINEUPS",
+    "LOCK"
+   ],
+   "shelf": "Gameballs",
+   "pts": 2,
+   "ptsLabel": "+2"
+  },
+  {
+   "id": "perfect-lineup",
+   "name": "Perfect Lineup",
+   "tier": "bench",
+   "cadence": "Weekly · Per game",
+   "desc": "Started the best legal lineup from your roster: nothing on the bench would have scored more.",
+   "data": [
+    "LINEUPS",
+    "SLOTS"
+   ],
+   "shelf": "Gameballs",
+   "pts": 4,
+   "ptsLabel": "+4"
+  },
+  {
+   "id": "shootout",
+   "name": "Shootout",
+   "tier": "practicesquad",
+   "cadence": "Weekly · Every week",
+   "desc": "Won the week's highest-scoring game, counting both teams' points together.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Gameballs",
+   "pts": 1,
+   "ptsLabel": "+1"
+  },
+  {
+   "id": "underdog",
+   "name": "Underdog",
+   "tier": "bench",
+   "cadence": "Weekly · Per game",
+   "desc": "Won when your starters' projected points added up to less than your opponent's. Only seasons where ESPN kept projections.",
+   "data": [
+    "LINEUPS",
+    "PROJECTIONS"
+   ],
+   "shelf": "Gameballs",
+   "pts": 2,
+   "ptsLabel": "+2"
+  },
+  {
+   "id": "ugly-win",
+   "name": "Ugly Win",
+   "tier": "practicesquad",
+   "cadence": "Weekly · Per game",
+   "desc": "Won with one of the three lowest scores of the week.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Gameballs",
+   "pts": 1,
+   "ptsLabel": "+1"
+  },
+  {
+   "id": "hot-streak",
+   "name": "Hot Streak",
+   "tier": "rookie",
+   "cadence": "Weekly · Per streak",
+   "desc": "Won five or more regular-season games in a row. One per streak, however long.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Gameballs",
+   "pts": 5,
+   "ptsLabel": "+5"
+  },
+  {
+   "id": "career-wins",
+   "name": "Career Wins",
+   "tier": "rookie",
+   "cadence": "Career · Once per step",
+   "desc": "Regular-season wins, so the totals match ESPN's records.",
+   "data": [
+    "GAMES",
+    "OWNERS"
+   ],
+   "shelf": "Milestones",
+   "pts": 35,
+   "ptsLabel": "+10 / +20 / +35",
+   "steps": [
+    {
+     "label": "Bronze 50",
+     "pts": 10
+    },
+    {
+     "label": "Silver 100",
+     "pts": 20
+    },
+    {
+     "label": "Gold 150",
+     "pts": 35
+    }
+   ]
+  },
+  {
+   "id": "career-points",
+   "name": "Career Points",
+   "tier": "rookie",
+   "cadence": "Career · Once per step",
+   "desc": "Regular-season points scored. Steps set from history after import.",
+   "data": [
+    "GAMES",
+    "OWNERS",
+    "LOCK"
+   ],
+   "shelf": "Milestones",
+   "pts": 35,
+   "ptsLabel": "+10 / +20 / +35",
+   "steps": [
+    {
+     "label": "Bronze",
+     "pts": 10
+    },
+    {
+     "label": "Silver",
+     "pts": 20
+    },
+    {
+     "label": "Gold",
+     "pts": 35
+    }
+   ]
+  },
+  {
+   "id": "playoff-regular",
+   "name": "Playoff Regular",
+   "tier": "rookie",
+   "cadence": "Career · Once per step",
+   "desc": "Seasons with a playoff spot.",
+   "data": [
+    "GAMES",
+    "OWNERS"
+   ],
+   "shelf": "Milestones",
+   "pts": 35,
+   "ptsLabel": "+10 / +20 / +35",
+   "steps": [
+    {
+     "label": "Bronze 5",
+     "pts": 10
+    },
+    {
+     "label": "Silver 8",
+     "pts": 20
+    },
+    {
+     "label": "Gold 11",
+     "pts": 35
+    }
+   ]
+  },
+  {
+   "id": "dynasty",
+   "name": "Dynasty",
+   "tier": "dynasty",
+   "cadence": "Career · When it happens",
+   "desc": "Won the Champs Cup three times in any five-season span.",
+   "data": [
+    "GAMES",
+    "OWNERS"
+   ],
+   "shelf": "Milestones",
+   "pts": 150,
+   "ptsLabel": "+150"
+  },
+  {
+   "id": "landlord",
+   "name": "Landlord",
+   "tier": "rookie",
+   "cadence": "Career · Once per rival",
+   "desc": "Ten career wins over the same owner, playoffs included.",
+   "data": [
+    "GAMES",
+    "OWNERS"
+   ],
+   "shelf": "Milestones",
+   "pts": 8,
+   "ptsLabel": "+8 per rival"
+  },
+  {
+   "id": "original",
+   "name": "Original",
+   "tier": "rookie",
+   "cadence": "Career · Once",
+   "desc": "Owned a team in the 2013 founding season.",
+   "data": [
+    "OWNERS"
+   ],
+   "shelf": "Milestones",
+   "pts": 5,
+   "ptsLabel": "+5"
+  },
+  {
+   "id": "iron-man",
+   "name": "Iron Man",
+   "tier": "starter",
+   "cadence": "Career · Once",
+   "desc": "Played ten or more seasons in a row without a gap.",
+   "data": [
+    "OWNERS"
+   ],
+   "shelf": "Milestones",
+   "pts": 10,
+   "ptsLabel": "+10"
+  },
+  {
+   "id": "gameball-collector",
+   "name": "Gameball Collector",
+   "tier": "rookie",
+   "cadence": "Career · Once per step",
+   "desc": "Career Gameballs (top score of the week).",
+   "data": [
+    "GAMES",
+    "OWNERS"
+   ],
+   "shelf": "Milestones",
+   "pts": 20,
+   "ptsLabel": "+5 / +10 / +20",
+   "steps": [
+    {
+     "label": "Bronze 10",
+     "pts": 5
+    },
+    {
+     "label": "Silver 25",
+     "pts": 10
+    },
+    {
+     "label": "Gold 50",
+     "pts": 20
+    }
+   ]
+  },
+  {
+   "id": "the-sacko",
+   "name": "The Sacko",
+   "tier": "waiverwire",
+   "cadence": "Season · Once a season",
+   "desc": "Finished last. Must match ESPN's final rank, including any losers-bracket games.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Scars",
+   "pts": -40,
+   "ptsLabel": "−40"
+  },
+  {
+   "id": "wooden-spoon",
+   "name": "Wooden Spoon",
+   "tier": "waiverwire",
+   "cadence": "Weekly · Every week",
+   "desc": "Lowest score of the week, among every team that played that week.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Scars",
+   "pts": -2,
+   "ptsLabel": "−2"
+  },
+  {
+   "id": "heartbreaker",
+   "name": "Heartbreaker",
+   "tier": "waiverwire",
+   "cadence": "Weekly · Per game",
+   "desc": "Lost while scoring the second-highest points in the league that week (formerly Robbed).",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Scars",
+   "pts": -1,
+   "ptsLabel": "−1"
+  },
+  {
+   "id": "bench-blunder",
+   "name": "Bench Blunder",
+   "tier": "waiverwire",
+   "cadence": "Weekly · Per game",
+   "desc": "Lost a game you would have won with your best legal lineup.",
+   "data": [
+    "LINEUPS",
+    "SLOTS"
+   ],
+   "shelf": "Scars",
+   "pts": -3,
+   "ptsLabel": "−3"
+  },
+  {
+   "id": "empty-seat",
+   "name": "Empty Seat",
+   "tier": "waiverwire",
+   "cadence": "Weekly · Per game",
+   "desc": "Played a week with a starting slot left empty.",
+   "data": [
+    "LINEUPS",
+    "SLOTS"
+   ],
+   "shelf": "Scars",
+   "pts": -5,
+   "ptsLabel": "−5"
+  },
+  {
+   "id": "top-seed-flop",
+   "name": "Top Seed Flop",
+   "tier": "waiverwire",
+   "cadence": "Season · Once a season",
+   "desc": "The #1 seed lost its first playoff game.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Scars",
+   "pts": -10,
+   "ptsLabel": "−10"
+  },
+  {
+   "id": "the-collapse",
+   "name": "The Collapse",
+   "tier": "waiverwire",
+   "cadence": "Season · When it happens",
+   "desc": "Started 5-0 or better and missed the playoffs.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Scars",
+   "pts": -15,
+   "ptsLabel": "−15"
+  },
+  {
+   "id": "cold-streak",
+   "name": "Cold Streak",
+   "tier": "waiverwire",
+   "cadence": "Weekly · Per streak",
+   "desc": "Lost five or more regular-season games in a row. One per streak, however long.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Scars",
+   "pts": -5,
+   "ptsLabel": "−5"
+  },
+  {
+   "id": "bad-beat",
+   "name": "Bad Beat",
+   "tier": "waiverwire",
+   "cadence": "Weekly · Per game",
+   "desc": "Lost by less than 1.00 point. The other side of a Photo Finish.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Scars",
+   "pts": -1,
+   "ptsLabel": "−1"
+  },
+  {
+   "id": "body-bag",
+   "name": "Body Bag",
+   "tier": "waiverwire",
+   "cadence": "Season · Once a season",
+   "desc": "Lost the season's most lopsided game. The other side of the Biggest Beatdown.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Scars",
+   "pts": -3,
+   "ptsLabel": "−3"
+  },
+  {
+   "id": "paper-tiger",
+   "name": "Paper Tiger",
+   "tier": "waiverwire",
+   "cadence": "Season · When it happens",
+   "desc": "Won the Points Title but missed the playoffs.",
+   "data": [
+    "GAMES"
+   ],
+   "shelf": "Scars",
+   "pts": -8,
+   "ptsLabel": "−8"
+  },
+  {
+   "id": "champ-hangover",
+   "name": "Champ Hangover",
+   "tier": "waiverwire",
+   "cadence": "Season · When it happens",
+   "desc": "Won the Champs Cup, then missed the playoffs the next season.",
+   "data": [
+    "GAMES",
+    "OWNERS"
+   ],
+   "shelf": "Scars",
+   "pts": -8,
+   "ptsLabel": "−8"
+  },
+  {
+   "id": "back-to-back",
+   "name": "Back-to-Back",
+   "tier": "legendary",
+   "pts": 40,
+   "cadence": "Season · When it happens",
+   "desc": "Won the Champs Cup two seasons in a row. Given again for each further title in the streak.",
+   "data": [
+    "GAMES",
+    "OWNERS"
+   ],
+   "ptsLabel": "+40",
+   "isNew": true
+  },
+  {
+   "id": "waiver-steal",
+   "name": "Waiver Wire Steal",
+   "tier": "practicesquad",
+   "pts": 2,
+   "cadence": "Weekly · Per game",
+   "desc": "A player you added from waivers or free agency scored 25.00 or more in his first start for you.",
+   "data": [
+    "MOVES",
+    "LINEUPS"
+   ],
+   "ptsLabel": "+2",
+   "isNew": true
+  },
+  {
+   "id": "benchwarmer",
+   "name": "Benchwarmer",
+   "tier": "practicesquad",
+   "pts": 1,
+   "cadence": "Weekly · Per game",
+   "desc": "A single bench player outscored your highest-scoring starter that week.",
+   "data": [
+    "LINEUPS",
+    "SLOTS"
+   ],
+   "ptsLabel": "+1",
+   "isNew": true
+  },
+  {
+   "id": "tinker-stinker",
+   "name": "Tinker Stinker",
+   "tier": "waiverwire",
+   "pts": -3,
+   "cadence": "Weekly · Per game",
+   "desc": "Lost by fewer points than a player scored on your bench, when he had been in your starting lineup the week before.",
+   "data": [
+    "LINEUPS",
+    "SLOTS"
+   ],
+   "note": "ESPN does not keep reliable lineup-change times back to 2013, so \"benched Sunday morning\" became \"started last week, benched this week\".",
+   "ptsLabel": "−3",
+   "isNew": true
+  },
+  {
+   "id": "goose-egg",
+   "name": "Goose Egg",
+   "tier": "waiverwire",
+   "pts": -2,
+   "cadence": "Weekly · Per game",
+   "desc": "Started a player who finished with 0.00 or fewer points. An empty slot is an Empty Seat instead.",
+   "data": [
+    "LINEUPS",
+    "SLOTS"
+   ],
+   "ptsLabel": "−2",
+   "isNew": true
+  }
+ ]
+}

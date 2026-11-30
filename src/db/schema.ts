@@ -312,17 +312,42 @@ export const jobs = pgTable(
 // Hardware (awards)
 // ---------------------------------------------------------------------------------------------------------------
 
-export const awardTier = pgEnum("award_tier", ["championship", "season", "weekly", "career", "shame"]);
+/** The nine hidden tiers, top to bottom (hardware-design/awards-spec.json). Waiver Wire holds the penalties. */
+export const hardwareTier = pgEnum("hardware_tier", [
+  "dynasty",
+  "allpro",
+  "legendary",
+  "contender",
+  "starter",
+  "rookie",
+  "bench",
+  "practicesquad",
+  "waiverwire",
+]);
+
+/**
+ * enabled: granted and shown. disabled: paused, no new grants, earned ones stay (drawn "paused").
+ * archived: retired from the catalog, earned ones stay in cabinets (drawn "retired"). Earned grants are never removed.
+ */
+export const awardStatus = pgEnum("award_status", ["enabled", "disabled", "archived"]);
 
 export const awards = pgTable("awards", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
-  tier: awardTier("tier").notNull(),
+  tier: hardwareTier("tier").notNull(),
+  /** The exact rule, in words. */
   description: text("description").notNull(),
+  /** Points for the Hardware Score (negative for Waiver Wire). For milestone ladders, the gold step. */
+  points: integer("points").notNull().default(0),
+  /** Milestone ladders only: each step's label and points, bronze to gold. Each step is its own grant. */
+  steps: jsonb("steps").$type<{ step: "bronze" | "silver" | "gold"; label: string; points: number }[]>(),
+  /** e.g. "Weekly · Per game". */
+  cadence: text("cadence").notNull().default(""),
   /** Key of the code rule that grants it automatically; null = granted by hand. */
   ruleKey: text("rule_key"),
+  /** Picks the icon in src/components/hardware/hardware-art.ts; the award id. */
   artKey: text("art_key"),
-  active: boolean("active").notNull().default(true),
+  status: awardStatus("status").notNull().default("enabled"),
   sortOrder: integer("sort_order").notNull().default(0),
 });
 
@@ -331,6 +356,8 @@ export const awardGrants = pgTable(
   {
     id: serial("id").primaryKey(),
     awardId: text("award_id").notNull().references(() => awards.id),
+    /** Milestone ladders: which step this grant is (each step is its own grant). Null for other awards. */
+    step: text("step"),
     season: integer("season").notNull(),
     week: integer("week"),
     clubId: integer("club_id").notNull().references(() => clubs.id),
@@ -384,3 +411,11 @@ export const auditLog = pgTable(
   },
   (t) => [index("audit_log_at").on(t.at)],
 );
+
+/** Site-wide settings an admin can change. One row per key (see src/lib/settings.ts). */
+export const siteSettings = pgTable("site_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: text("updated_by"),
+});
