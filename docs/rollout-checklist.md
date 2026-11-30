@@ -1,0 +1,63 @@
+# League Desk rollout: phase exit checks
+
+_Updated Nov 30, 2026. Copied from the [rebuild plan](https://claude.ai/artifact/PBC4UeMLTnbdLqAbCZfTAg) with
+today's status. Eric ticks the boxes in the plan himself; a phase starts only after the one before it is ticked.
+`[x]` = done and checked, `[ ]` = not yet. Notes in italics say what's known._
+
+## Phase 1. Foundation: complete (Nov 28)
+
+- [x] `npm run dev` starts on Eric's PC and `/api/health` says ok
+- [x] CI is green on the pull request
+- [x] PR #1 merged to `main`
+
+## Phase 2. Data backbone: built, two checks left
+
+- [x] All 14 seasons say VERIFIED _(Nov 28; still true after import run 3, Nov 29)_
+- [x] Running the import twice gives the same database
+- [x] An offline replay from saved files gives the same result as the live import _(check:replay PASS, Nov 29)_
+- [ ] Hand-filled lineups load, and any row that doesn't add up exactly is rejected
+  _(loader built and tested, PR #2; Eric skipped the 2013 to 2016 fill for now and doesn't count it as a blocker)_
+- [x] No player shows as "Player 12345" _(all 23 placeholder names resolved, Nov 29)_
+- [x] Transactions imported for every season ESPN has them _(2018 to 2026 match, proven against ESPN's weekly
+  rosters, PRs #6 to #10)_
+- [ ] 2026 refreshes after each week and stays verified _(first server refresh runs Tue Dec 1; check data health after)_
+- [x] A backup restores to an identical database
+- [ ] Spot check: Eric compares three seasons he remembers well against the site _(not recorded yet)_
+
+## Phase 3. Platform backbone: all server checks passed (Nov 30)
+
+- [x] Eric signs in to the test site; a viewer account can't change anything
+- [x] A deploy goes live, and a bad deploy rolls back by itself _(v0.1.4 rolled back to v0.1.3, alert sent)_
+- [x] A scheduled test job runs on time; a failing job retries and alerts _(jobs 721 and 722, Discord alerts)_
+- [x] Restoring last night's backup on the VM works _(restore check PASS on all 14 seasons)_
+- [x] The data health page matches the import results
+- [ ] A second league config (the family league) runs as its own site without code changes
+  _(not shown yet; the family league's config isn't in the repo. See `family-league-handover.md`)_
+
+Clean-up: disable the `testviewer` account on Admin › Admins.
+
+## Phase 4. Analytics and playoff chances: next
+
+- [ ] Eric has reviewed the season and owner pages and the numbers match what he knows _(analytics v1 is built)_
+- [ ] Back-test: teams given about 70% made it about 70% of the time
+- [ ] Clinched and eliminated flags are never wrong in any past season
+
+## Phase 5. Articles on a schedule
+
+- [ ] Every number and name in a test article is matched to the database
+- [ ] An article with a planted wrong number is held, not published
+- [ ] A full week of slots runs on the test site on time
+
+## Phase 6. Hardware
+
+- [x] Eric approves the catalog and the art direction _(58 awards in 9 tiers, Nov 29; v2 Chrome cards and Halo
+  rings, admin page and public page built in PR #13, Nov 30)_
+- [ ] Every automatic award matches the verified data for every season _(award rules not built; a decision is open
+  on starting them before phase 4 and 5)_
+
+## Phase 7. Launch
+
+- [ ] Phone layout reviewed on Eric's phone _(round-1 mockups for every page exist in `ui-designs/`, waiting for
+  Eric's review)_
+- [ ] Old and new sites run side by side for one week with no data differences
+- [ ] Eric switches the address over
