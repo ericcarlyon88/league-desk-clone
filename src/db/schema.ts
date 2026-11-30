@@ -312,8 +312,12 @@ export const jobs = pgTable(
 // Hardware (awards)
 // ---------------------------------------------------------------------------------------------------------------
 
-/** The nine hidden tiers, top to bottom (hardware-design/awards-spec.json). Waiver Wire holds the penalties. */
+/**
+ * The tiers, top to bottom (hardware-design/awards-spec.json). Founder sits above the nine ranked tiers: original
+ * members still playing, worth no points. Waiver Wire holds the penalties.
+ */
 export const hardwareTier = pgEnum("hardware_tier", [
+  "founder",
   "dynasty",
   "allpro",
   "legendary",

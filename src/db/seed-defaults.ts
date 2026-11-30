@@ -18,6 +18,9 @@ export async function seedDefaults(db: Db): Promise<void> {
   const { applyOwnerMerges, applyOwnerNames } = await import("@/lib/import/owner-merges");
   await applyOwnerMerges(db, league().ownerMerges);
   await applyOwnerNames(db, league().ownerNames);
+  // One-time award changes (e.g. Original → Founder tier), after merges so "still playing" sees merged owners.
+  const { applyAwardCorrections } = await import("@/lib/hardware/corrections");
+  await applyAwardCorrections(db);
   // Chrome cards by default; points hidden from guests until an admin shows them.
   await db
     .insert(siteSettings)

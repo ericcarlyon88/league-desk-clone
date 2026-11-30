@@ -6,8 +6,8 @@ import type { MarkState, TierKey } from "@/components/hardware/hardware-art";
 
 export type AwardRow = typeof awards.$inferSelect;
 
-/** Points as printed on a mark: "+100", "−40" (a real minus sign). */
-export const pointsLabel = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
+/** Points as printed on a mark: "+100", "−40" (a real minus sign). No points (Founder awards) prints nothing. */
+export const pointsLabel = (n: number) => (n === 0 ? "" : n < 0 ? `−${-n}` : `+${n}`);
 
 /** How an award a manager holds is drawn, from the award's admin status. Earned grants are never removed. */
 export function heldState(status: AwardRow["status"]): MarkState {
