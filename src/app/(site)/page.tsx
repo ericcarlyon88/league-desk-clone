@@ -1,19 +1,177 @@
-import { count } from "drizzle-orm";
-import { league } from "@/config/league";
+import Link from "next/link";
 import { getDb } from "@/db/client";
-import { seasons } from "@/db/schema";
+import { league as leagueCfg } from "@/config/league";
+import { getLeague } from "@/lib/site/model";
+import { standings, weekScores, finishLabel, playoffRounds } from "@/lib/site/derive";
+import { pts, record, pct, dateLabel, plural } from "@/lib/site/format";
+import { seasonOdds } from "@/lib/site/odds";
+import { publishedArticles, articleHref, TYPE_LABEL } from "@/lib/site/articles";
+import { loadHoldings } from "@/lib/hardware/holdings";
+import { getHardwareStyle, getShowHardwarePoints } from "@/lib/settings";
+import { HardwareMark } from "@/components/hardware/HardwareMark";
+import { asTier, heldState, pointsLabel } from "@/lib/hardware";
+import { EmptyState, Matchup, Notice, PageHead, Sec, TeamWho, Tile, Tiles } from "@/components/site/ui";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const db = await getDb();
-  const [row] = await db.select({ n: count() }).from(seasons);
+  const L = await getLeague();
+  const cfg = leagueCfg();
+  const s = L.current;
+  if (!s) {
+    return (
+      <PageHead title={cfg.leagueName} lede="No verified seasons yet. Once the import checks a season against ESPN, it appears here.">
+        <EmptyState title="Nothing to show yet">Run the import from the admin pages, then check Data health.</EmptyState>
+      </PageHead>
+    );
+  }
+  const [arts, held, style, showPts] = await Promise.all([publishedArticles(db, { limit: 4 }), loadHoldings(db), getHardwareStyle(db), getShowHardwarePoints(db)]);
+
+  const week = s.complete ? null : s.standingsThrough;
+  const inRegular = !s.complete && s.decidedThrough < s.regularWeeks;
+  const lastWeek = s.complete ? s.decidedThrough : s.decidedThrough;
+  const games = L.gamesOf(s.year).filter((g) => g.matchupPeriod === lastWeek && g.awayClubId !== null);
+  const scores = weekScores(games, lastWeek);
+  const high = scores[0];
+  const table = standings(L, s.year);
+  const odds = seasonOdds(L);
+  const nextWeek = s.decidedThrough + 1;
+  const upcoming = L.schedule.filter((g) => g.season === s.year && g.matchupPeriod === nextWeek);
+  const leaderPF = [...table].sort((a, b) => b.stats.pointsForCenti - a.stats.pointsForCenti)[0];
+  const prev = L.seasons.find((x) => x.complete);
+  const prevChamp = prev ? L.team(prev.year, prev.championClubId) : undefined;
+  const newest = held.holdings.slice(0, 8);
+  const today = new Date();
+
   return (
-    <section className="space-y-4">
-      <h1 className="font-display text-4xl font-bold uppercase">{league().leagueName}</h1>
-      <p className="font-serif text-lg text-white/80">
-        The new {league().siteName} is being built. Seasons on file: {row?.n ?? 0}.
-      </p>
-    </section>
+    <>
+      <PageHead
+        kicker={`${cfg.leagueName} · ${dateLabel(today, cfg.timezone)} · ${s.year} season`}
+        title={s.complete ? `${s.year} final` : `Week ${week} in the books`}
+        lede={
+          s.complete
+            ? `The ${s.year} season is over. ${prevChamp ? `${prevChamp.name} (${prevChamp.ownerName}) won the title.` : ""}`
+            : inRegular
+              ? `${plural(s.regularWeeks - s.decidedThrough, "regular-season week")} left, ${s.playoffTeams} playoff spots. Standings and chances below are through week ${s.decidedThrough}.`
+              : `The playoffs are under way. Results below are through week ${s.decidedThrough}.`
+        }
+      >
+        {!s.complete && upcoming.length > 0 && (
+          <Notice label="Week">
+            Week {nextWeek} is being played. Its scores appear here after the Tuesday refresh checks them against ESPN; until then they live on ESPN.
+          </Notice>
+        )}
+      </PageHead>
+
+      <Tiles>
+        {high && (
+          <Tile label={`Week ${lastWeek} high`} variant="m" value={pts(high.centi)} sub={L.team(s.year, high.clubId)?.name} />
+        )}
+        {inRegular && <Tile label="Playoff spots" value={s.playoffTeams} sub={`${plural(s.regularWeeks - s.decidedThrough, "week")} to play`} />}
+        {leaderPF && <Tile label="Points leader" variant="s" value={leaderPF.team.name} sub={`${pts(leaderPF.stats.pointsForCenti)} points for`} />}
+        {prevChamp && prev && <Tile hi label={`${prev.year} champion`} variant="s" value={prevChamp.name} sub={prevChamp.ownerName ?? ""} href={`/seasons/${prev.year}`} />}
+      </Tiles>
+
+      <Sec id="scores" title={`Week ${lastWeek} results`} more={{ href: `/seasons/${s.year}#results`, label: "Every week" }}>
+        {games.length ? (
+          <div className="grid" style={{ "--min": "300px" } as React.CSSProperties}>
+            {games.map((g) => (
+              <Matchup key={`${g.homeClubId}-${g.awayClubId}`} L={L} g={g} compact foot={<><span>{g.isPlayoff ? "Playoffs" : `Week ${g.matchupPeriod}`}</span><span>by {pts(Math.abs(g.homePointsCenti - g.awayPointsCenti))}</span></>} />
+            ))}
+          </div>
+        ) : (
+          <EmptyState title="No results yet">The first week's scores appear once they're checked.</EmptyState>
+        )}
+      </Sec>
+
+      <div className="cols c21">
+        <Sec id="standings" title="Standings" more={{ href: `/seasons/${s.year}`, label: "Full table" }} note={`Through week ${s.standingsThrough}. Top ${s.playoffTeams} make the playoffs (dashed line).`}>
+          <div className="tbl">
+            <table style={{ "--tmin": "340px" } as React.CSSProperties}>
+              <thead>
+                <tr><th scope="col">#</th><th scope="col">Team</th><th scope="col" className="num">W-L</th><th scope="col" className="num">PF</th></tr>
+              </thead>
+              <tbody>
+                {table.map((r, i) => (
+                  <tr key={r.team.clubId} className={i === s.playoffTeams - 1 && !s.complete ? "cut" : undefined}>
+                    <td className="rk">{r.rank}</td>
+                    <td><TeamWho L={L} season={s.year} clubId={r.team.clubId} /></td>
+                    <td className="num">{record(r.stats.wins, r.stats.losses, r.stats.ties)}</td>
+                    <td className="num">{pts(r.stats.pointsForCenti)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Sec>
+
+        {odds ? (
+          <Sec id="odds" title="Playoff chances" more={{ href: "/playoff-chances", label: "Every team" }} note={`After week ${odds.afterWeek}. A simulation, not a promise.`}>
+            <div className="stack" style={{ gap: 10 }}>
+              {[...odds.odds].sort((a, b) => b.playoffs - a.playoffs).map((o) => (
+                <div key={o.clubId} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 120px", gap: 10, alignItems: "center" }}>
+                  <TeamWho L={L} season={s.year} clubId={o.clubId} size={28} />
+                  <div className="pctcell"><span className="num" style={{ textAlign: "right", fontSize: 14 }}>{pct(o.playoffs, o.inEveryRun || o.outEveryRun)}</span><div className="bar"><i style={{ width: `${o.playoffs * 100}%` }} /></div></div>
+                </div>
+              ))}
+            </div>
+          </Sec>
+        ) : (
+          <Sec id="champs" title={s.complete ? "How it ended" : "Playoff picture"}>
+            {s.complete ? (
+              <div className="stack">
+                {L.teamsOf(s.year).filter((t) => (t.finalRank ?? 99) <= 3).sort((a, b) => a.finalRank! - b.finalRank!).map((t) => (
+                  <div key={t.clubId} className="panel"><TeamWho L={L} season={s.year} clubId={t.clubId} sub={finishLabel(t, s)} /></div>
+                ))}
+              </div>
+            ) : playoffRounds(L, s.year).length ? (
+              <p className="muted">The bracket is on the <Link href={`/seasons/${s.year}#playoffs`}>season page</Link>.</p>
+            ) : (
+              <EmptyState title="Chances start at week 8">Before then there isn't enough scoring to say much. The standings tell the story so far.</EmptyState>
+            )}
+          </Sec>
+        )}
+      </div>
+
+      <Sec id="articles" title="Latest articles" more={arts.length ? { href: "/articles", label: "All articles" } : undefined}>
+        {arts.length ? (
+          <div className="grid" style={{ "--min": "260px" } as React.CSSProperties}>
+            {arts.map((a) => (
+              <Link key={a.id} className="panel card story" href={articleHref(a)}>
+                <p className="kicker">{TYPE_LABEL[a.type] ?? a.type}{a.week ? ` · Week ${a.week}` : ""}</p>
+                <h3>{a.title}</h3>
+                {a.dek && <p>{a.dek}</p>}
+                <p className="byline">{dateLabel(a.publishedAt, cfg.timezone)} <span className="tag ok">Fact-checked</span></p>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <EmptyState title="No articles yet">Weekly recaps, power rankings and previews publish on a schedule once the article writer is switched on. Every one is fact-checked against the data first.</EmptyState>
+        )}
+      </Sec>
+
+      <Sec id="hardware" title="New hardware" more={{ href: "/hardware", label: "The catalog" }} note="Awarded automatically from verified results. Trophies are permanent.">
+        {newest.length ? (
+          <div className="shelf" style={{ "--w": "110px" } as React.CSSProperties}>
+            {newest.map((h) => {
+              const t = L.team(h.season, h.clubId);
+              return (
+                <figure key={h.id} className="hw">
+                  <HardwareMark style={style} award={{ id: h.award.id, name: h.award.name, tier: asTier(h.award.tier), pts: showPts ? pointsLabel(h.points) : "" }} step={(h.step as "bronze" | "silver" | "gold" | null) ?? null} state={heldState(h.award.status)} width={110} />
+                  <figcaption>
+                    <b>{h.award.name}</b>
+                    <span>{t?.name ?? L.owner(h.ownerId)?.name} · {h.week ? `${h.season} wk ${h.week}` : h.season}</span>
+                    {showPts && <span className={h.points < 0 ? "pts neg" : "pts"}>{pointsLabel(h.points)}</span>}
+                  </figcaption>
+                </figure>
+              );
+            })}
+          </div>
+        ) : (
+          <EmptyState title="No hardware awarded yet">Trophies appear here as soon as the award rules run on verified results.</EmptyState>
+        )}
+      </Sec>
+    </>
   );
 }

@@ -1,67 +1,208 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDb } from "@/db/client";
-import { careers } from "@/lib/analytics/careers";
-import { allVerified } from "@/lib/data/league";
-import { formatCenti, formatRecord } from "@/lib/points";
-import { TableWrap, Td, Th } from "@/components/table";
+import { getLeague } from "@/lib/site/model";
+import { ownerSummaries } from "@/lib/site/owners";
+import { finishLabel, madePlayoffs, oppOf, resultFor, scoreFor, standings } from "@/lib/site/derive";
+import { ordinal, plural, pts, record, winPct } from "@/lib/site/format";
+import { loadHoldings, rankings, type Holding } from "@/lib/hardware/holdings";
+import { shelfOf, SHELVES } from "@/lib/hardware/shelf";
+import { asTier, heldState, pointsLabel, type AwardRow } from "@/lib/hardware";
+import { getHardwareStyle, getShowHardwarePoints } from "@/lib/settings";
+import { HardwareMark } from "@/components/hardware/HardwareMark";
+import { SortTable } from "@/components/site/client";
+import { Chip, EmptyState, Matchup, OwnerWho, PageHead, Sec, Tile, Tiles } from "@/components/site/ui";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const L = await getLeague();
+  return { title: L.owner(Number((await params).id))?.name ?? "Owner" };
+}
+
 export default async function OwnerPage({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
-  const db = await getDb();
-  const { seasons, teams, games, owners } = await allVerified(db);
-  const owner = owners.find((o) => o.id === id);
+  const L = await getLeague();
+  const owner = L.owner(id);
   if (!owner) notFound();
-  const bySeason = new Map(seasons.map((s) => [s.year, s]));
-  const refs = teams.map((t) => {
-    const s = bySeason.get(t.season)!;
-    return { ...t, regularWeeks: s.regularSeasonWeeks ?? 0, playoffTeams: s.playoffTeams, championClubId: s.status === "complete" ? s.championClubId : null };
-  });
-  const { careers: list, h2h } = careers(refs, games);
-  const me = list.find((c) => c.ownerId === id);
-  const name = new Map(owners.map((o) => [o.id, o.displayName]));
-  const mine = h2h.filter((h) => h.ownerId === id).sort((a, b) => (name.get(a.opponentId) ?? "").localeCompare(name.get(b.opponentId) ?? ""));
-  const myTeams = teams.filter((t) => t.ownerId === id).sort((a, b) => b.season - a.season);
+  const db = await getDb();
+  const [held, style, showPts] = await Promise.all([loadHoldings(db), getHardwareStyle(db), getShowHardwarePoints(db)]);
+  const me = ownerSummaries(L).find((s) => s.ownerId === id)!;
+  const mine = held.holdings.filter((h) => h.ownerId === id);
+  const rank = rankings(held.holdings).find((r) => r.ownerId === id);
+
+  const myTeams = L.teams.filter((t) => t.ownerId === id);
+  const clubIn = new Map(myTeams.map((t) => [t.season, t.clubId]));
+  const myGames = L.games
+    .filter((g) => g.awayClubId !== null && clubIn.get(g.season) !== undefined && (g.homeClubId === clubIn.get(g.season) || g.awayClubId === clubIn.get(g.season)))
+    .sort((a, b) => b.season - a.season || b.matchupPeriod - a.matchupPeriod);
+  const recent = myGames.slice(0, 6);
+
+  // Head-to-head, with playoff meetings and the last meeting.
+  const vs = L.h2h.filter((h) => h.ownerId === id);
+  const meetings = (opp: number) =>
+    myGames.filter((g) => {
+      const c = clubIn.get(g.season)!;
+      return L.team(g.season, oppOf(g, c))?.ownerId === opp;
+    });
+
+  const grouped = new Map<string, { award: AwardRow; list: Holding[] }>();
+  for (const h of mine) {
+    const k = `${h.awardId}:${h.step ?? ""}`;
+    const e = grouped.get(k) ?? { award: h.award, list: [] };
+    e.list.push(h);
+    grouped.set(k, e);
+  }
+  const earnedIds = new Set(mine.map((h) => h.awardId));
+  const notYet = held.awards.filter((a) => a.status === "enabled" && !earnedIds.has(a.id));
+  const since = me.seasons[0];
 
   return (
-    <section className="space-y-8">
-      <div>
-        <Link href="/owners" className="text-sm text-white/60 hover:text-accent">All owners</Link>
-        <h1 className="font-display text-4xl font-bold uppercase">{owner.displayName}</h1>
-        {me && (
-          <p className="mt-1 text-white/70">
-            {me.seasons.length} seasons · {formatRecord(me.regular.wins, me.regular.losses, me.regular.ties)} regular season ·{" "}
-            {me.titles.length ? `Champion ${me.titles.join(", ")}` : "No titles yet"}
-          </p>
+    <>
+      <PageHead
+        crumbs={[{ href: "/owners", label: "Owners" }, { href: `/owners/${id}`, label: owner.name }]}
+        kicker={`Owner since ${since} · ${plural(me.seasons.length, "season")}${owner.current ? "" : " · former owner"}`}
+        title={
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 16 }}>
+            <Chip L={L} ownerId={id} size={56} />
+            {owner.name}
+          </span>
+        }
+        lede={<>Team names: {me.teamNames.map((n, i) => <span key={i}>{i > 0 && ", "}<b>{n.name}</b> ({n.from === n.to ? n.from : `${n.from} to ${n.to}`})</span>)}.</>}
+      />
+      <Tiles>
+        <Tile hi label="Regular season" value={record(me.reg.w, me.reg.l, me.reg.t)} sub={`${winPct(me.reg.w, me.reg.l, me.reg.t)} win %`} />
+        <Tile label="Titles" value={me.titles.length} sub={me.titles.length ? me.titles.join(", ") : me.bestFinish ? `Best finish ${ordinal(me.bestFinish)}` : "—"} />
+        <Tile label="Playoffs" value={me.playoffs} sub={`of ${plural(me.finished, "finished season")} · playoff record ${record(me.post.w, me.post.l, me.post.t)}`} />
+        <Tile label="Points for" variant="m" value={pts(me.reg.pf)} sub={me.reg.games ? `${pts(Math.round(me.reg.pf / me.reg.games))} a game` : ""} />
+        <Tile label="Trophies" value={mine.length} sub={showPts && rank ? `Hardware Score ${rank.score} · rank ${rank.rank}` : "awards held, all seasons"} />
+      </Tiles>
+
+      <Sec id="cabinet" title="Trophy cabinet" more={{ href: "/hardware", label: "How each is won" }} note="Every award follows the owner. Earned trophies are permanent; a paused award shows as paused, a retired one as retired.">
+        {grouped.size === 0 ? (
+          <EmptyState title="The cabinet is empty for now">Trophies appear here when the award rules run on verified seasons.</EmptyState>
+        ) : (
+          SHELVES.map((shelf) => {
+            const items = [...grouped.values()].filter((e) => shelfOf(e.award) === shelf).sort((a, b) => a.award.sortOrder - b.award.sortOrder);
+            if (!items.length) return null;
+            return (
+              <div key={shelf}>
+                <h3 className="subhead">{shelf}</h3>
+                <div className="shelf" style={{ "--w": "110px" } as React.CSSProperties}>
+                  {items.map(({ award, list }) => {
+                    const step = list[0]!.step as "bronze" | "silver" | "gold" | null;
+                    const total = list.reduce((a, h) => a + h.points, 0);
+                    const when = list.map((h) => (h.week ? `${h.season} wk ${h.week}` : String(h.season)));
+                    return (
+                      <figure key={award.id + (step ?? "")} className="hw">
+                        {list.length > 1 && <span className="ct">×{list.length}</span>}
+                        <HardwareMark style={style} award={{ id: award.id, name: award.name, tier: asTier(award.tier), pts: showPts ? pointsLabel(list[0]!.points) : "" }} step={step} state={heldState(award.status)} width={110} />
+                        <figcaption>
+                          <b>{award.name}{step ? ` · ${step}` : ""}</b>
+                          <span title={list.map((h) => h.reason).join("\n")}>{list.length > 3 ? `${list.length} times, ${list[list.length - 1]!.season}–${list[0]!.season}` : when.join(", ")}</span>
+                          {award.status !== "enabled" && <span className="tag">{award.status === "archived" ? "Retired" : "Paused"}</span>}
+                          {showPts && <span className={total < 0 ? "pts neg" : "pts"}>{pointsLabel(total)}</span>}
+                        </figcaption>
+                      </figure>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })
         )}
-      </div>
-      <div className="space-y-2">
-        <h2 className="font-display text-2xl uppercase text-accent">Teams</h2>
-        <ul className="text-sm">
-          {myTeams.map((t) => (
-            <li key={t.season}><Link className="hover:text-accent" href={`/seasons/${t.season}`}>{t.season}</Link>: {t.name}</li>
-          ))}
-        </ul>
-      </div>
-      <div className="space-y-2">
-        <h2 className="font-display text-2xl uppercase text-accent">Head to head</h2>
-        <TableWrap>
-          <thead className="text-white/60"><tr><Th>Opponent</Th><Th num>Regular season</Th><Th num>Playoffs</Th><Th num>Points for</Th><Th num>Points against</Th></tr></thead>
-          <tbody>
-            {mine.map((h) => (
-              <tr key={h.opponentId} className="border-t border-white/10">
-                <Td strong><Link className="hover:text-accent" href={`/owners/${h.opponentId}`}>{name.get(h.opponentId)}</Link></Td>
-                <Td num>{formatRecord(h.regular.wins, h.regular.losses, h.regular.ties)}</Td>
-                <Td num>{formatRecord(h.playoffs.wins, h.playoffs.losses, h.playoffs.ties)}</Td>
-                <Td num>{formatCenti(h.regular.pointsForCenti + h.playoffs.pointsForCenti)}</Td>
-                <Td num>{formatCenti(h.regular.pointsAgainstCenti + h.playoffs.pointsAgainstCenti)}</Td>
-              </tr>
-            ))}
-          </tbody>
-        </TableWrap>
-      </div>
-    </section>
+        {notYet.length > 0 && grouped.size > 0 && (
+          <details style={{ marginTop: 18 }}>
+            <summary className="btn sm">Show awards not yet earned ({notYet.length})</summary>
+            <ul className="tags" style={{ marginTop: 12, listStyle: "none", padding: 0 }}>
+              {notYet.map((a) => <li key={a.id}><Link className="tag" href={`/hardware#${a.id}`}>{a.name}</Link></li>)}
+            </ul>
+          </details>
+        )}
+      </Sec>
+
+      <Sec id="recent" title="Recent games">
+        {recent.length ? (
+          <div className="grid" style={{ "--min": "300px" } as React.CSSProperties}>
+            {recent.map((g) => {
+              const c = clubIn.get(g.season)!;
+              const r = resultFor(g, c);
+              return (
+                <Matchup key={`${g.season}-${g.matchupPeriod}-${g.homeClubId}`} L={L} g={g} first={c} compact
+                  foot={<><span>{g.season} · week {g.matchupPeriod}{g.isPlayoff ? " · playoffs" : ""}</span><span className={r === "W" ? "w" : r === "L" ? "l" : ""}>{r === "W" ? "Won" : r === "L" ? "Lost" : "Tied"} by {pts(Math.abs(g.homePointsCenti - g.awayPointsCenti))}</span></>} />
+              );
+            })}
+          </div>
+        ) : <EmptyState title="No games yet" />}
+      </Sec>
+
+      <Sec id="seasons" title="Season by season">
+        <SortTable
+          caption={`${owner.name}, season by season`}
+          cols={[
+            { key: "y", label: "Season", num: true },
+            { key: "t", label: "Team", type: "text" },
+            { key: "wl", label: "W-L", num: true },
+            { key: "pf", label: "PF", num: true },
+            { key: "seed", label: "Seed", num: true, firstAsc: true },
+            { key: "fin", label: "Finish", firstAsc: true },
+          ]}
+          initial="y"
+          minWidth={620}
+          rows={myTeams.sort((a, b) => b.season - a.season).map((t) => {
+            const s = L.season(t.season)!;
+            const st = standings(L, t.season).find((r) => r.team.clubId === t.clubId);
+            const label = finishLabel(t, s);
+            const inc = L.gamesOf(t.season).filter((g) => (g.homeClubId === t.clubId && g.homeLineupComplete === false) || (g.awayClubId === t.clubId && g.awayLineupComplete === false)).length;
+            return {
+              key: String(t.season),
+              values: [t.season, t.name, st ? st.stats.wins + st.stats.ties / 2 : 0, st?.stats.pointsForCenti ?? 0, t.playoffSeed ?? 99, s.complete ? (t.finalRank ?? 99) : 0],
+              cells: [
+                <Link key="y" href={`/seasons/${t.season}`}>{t.season}</Link>,
+                <span key="t">{t.name}{inc > 0 && <><br /><span className="inc">{plural(inc, "week")} with an incomplete lineup</span></>}</span>,
+                st ? record(st.stats.wins, st.stats.losses, st.stats.ties) : "—",
+                st ? pts(st.stats.pointsForCenti) : "—",
+                <span key="sd">{t.playoffSeed ?? "—"}{madePlayoffs(t, s) ? "" : ""}</span>,
+                label === "Champion" ? <span key="f" className="tag gold">Champion</span> : label === "Sacko" ? <span key="f" className="tag bad">Sacko</span> : label === "In progress" ? <span key="f" className="tag live">In progress</span> : label,
+              ],
+            };
+          })}
+        />
+        <p className="tnote">Finish is ESPN&rsquo;s final rank (playoffs and placement games included). Seed is ESPN&rsquo;s playoff seed after the regular season.</p>
+      </Sec>
+
+      <Sec id="h2h" title="Head-to-head" note="Every game, regular season and playoffs, against each owner. Former owners included.">
+        <SortTable
+          caption={`${owner.name}, head-to-head`}
+          cols={[
+            { key: "o", label: "Opponent", type: "text" },
+            { key: "wl", label: "W-L", num: true },
+            { key: "pf", label: "Points", num: true },
+            { key: "pm", label: "Playoff meetings", sortable: false },
+            { key: "last", label: "Last meeting", sortable: false },
+          ]}
+          initial="wl"
+          minWidth={760}
+          rows={vs.map((h) => {
+            const w = h.regular.wins + h.playoffs.wins, l = h.regular.losses + h.playoffs.losses, t = h.regular.ties + h.playoffs.ties;
+            const ms = meetings(h.opponentId);
+            const post = ms.filter((g) => g.isPlayoff && g.playoffTier === "WINNERS_BRACKET").reverse();
+            const last = ms[0];
+            const c = last ? clubIn.get(last.season)! : 0;
+            return {
+              key: String(h.opponentId),
+              values: [L.owner(h.opponentId)?.name ?? "", w - l, h.regular.pointsForCenti + h.playoffs.pointsForCenti, null, null],
+              cells: [
+                <OwnerWho key="o" L={L} ownerId={h.opponentId} sub={L.owner(h.opponentId)?.current ? undefined : "former owner"} />,
+                <span key="wl" className={w > l ? "w" : w < l ? "l" : ""}>{record(w, l, t)}</span>,
+                `${pts(h.regular.pointsForCenti + h.playoffs.pointsForCenti)} – ${pts(h.regular.pointsAgainstCenti + h.playoffs.pointsAgainstCenti)}`,
+                post.length ? <span key="pm">{post.map((g, i) => { const r = resultFor(g, clubIn.get(g.season)!); return <span key={i} className={`wl ${r}`} title={`${g.season} week ${g.matchupPeriod}`}>{r}</span>; })}</span> : <span key="pm" className="muted">—</span>,
+                last ? <span key="lm" className="mono" style={{ fontSize: 13 }}>{last.season} wk {last.matchupPeriod} · <span className={resultFor(last, c) === "W" ? "w" : "l"}>{resultFor(last, c)}</span> {pts(scoreFor(last, c))}–{pts(scoreFor(last, oppOf(last, c)!))}</span> : "—",
+              ],
+            };
+          })}
+        />
+      </Sec>
+    </>
   );
 }

@@ -1,0 +1,160 @@
+/**
+ * Playoff chances: the rest of the regular season and the playoff bracket played out many times.
+ *
+ * Model (stated on the page): each team's weekly score is drawn from a normal distribution with that team's mean and
+ * spread so far this season, each pulled toward the league average by four weeks' worth of "average" games (so two
+ * hot weeks don't make a team a lock). Standings rank by wins (ties count half), then points for, the league's ESPN
+ * seeding rule (TOTAL_POINTS_SCORED). The bracket is fixed (no reseeding), top seeds get the byes.
+ *
+ * A seeded random generator makes the numbers identical on every page load for the same verified data.
+ */
+import type { Game } from "./types";
+
+export type OddsInput = {
+  clubs: number[];
+  /** Decided regular-season games so far. */
+  played: Game[];
+  /** Remaining regular-season games (home/away club ids; scores ignored). */
+  remaining: { week: number; homeClubId: number; awayClubId: number }[];
+  playoffTeams: number;
+  sims?: number;
+  seed?: number;
+};
+
+export type TeamOdds = {
+  clubId: number;
+  playoffs: number;
+  bye: number;
+  title: number;
+  /** Share of runs for each final seed 1..n (index 0 = seed 1). */
+  seeds: number[];
+  /** True when every run put the team in (or out of) the field. Not the same as clinched. */
+  inEveryRun: boolean;
+  outEveryRun: boolean;
+  meanCenti: number;
+};
+
+export function mulberry32(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function normal(rand: () => number) {
+  let u = 0;
+  while (u === 0) u = rand();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand());
+}
+
+/** Seeds in bracket order for a bracket of size p (1 v p, …), standard fixed layout. */
+export function bracketOrder(p: number): number[] {
+  let order = [1];
+  while (order.length < p) {
+    const n = order.length * 2;
+    order = order.flatMap((s) => [s, n + 1 - s]);
+  }
+  return order;
+}
+
+export const byeCount = (playoffTeams: number) => {
+  let p = 1;
+  while (p < playoffTeams) p *= 2;
+  return p - playoffTeams;
+};
+
+export function playoffOdds(input: OddsInput): TeamOdds[] {
+  const { clubs, played, remaining, playoffTeams } = input;
+  const sims = input.sims ?? 10000;
+  const rand = mulberry32(input.seed ?? 1374431);
+
+  // Scoring model.
+  const scores = new Map<number, number[]>(clubs.map((c) => [c, []]));
+  const wins = new Map<number, number>(clubs.map((c) => [c, 0]));
+  const pf = new Map<number, number>(clubs.map((c) => [c, 0]));
+  for (const g of played) {
+    if (g.awayClubId === null) continue;
+    scores.get(g.homeClubId)?.push(g.homePointsCenti);
+    scores.get(g.awayClubId)?.push(g.awayPointsCenti);
+    pf.set(g.homeClubId, (pf.get(g.homeClubId) ?? 0) + g.homePointsCenti);
+    pf.set(g.awayClubId, (pf.get(g.awayClubId) ?? 0) + g.awayPointsCenti);
+    const hw = g.winner === "home" ? 1 : g.winner === "tie" ? 0.5 : 0;
+    const aw = g.winner === "away" ? 1 : g.winner === "tie" ? 0.5 : 0;
+    wins.set(g.homeClubId, (wins.get(g.homeClubId) ?? 0) + hw);
+    wins.set(g.awayClubId, (wins.get(g.awayClubId) ?? 0) + aw);
+  }
+  const all = [...scores.values()].flat();
+  const leagueMean = all.length ? all.reduce((a, b) => a + b, 0) / all.length : 10000;
+  const leagueVar = all.length ? all.reduce((a, b) => a + (b - leagueMean) ** 2, 0) / all.length : 2500 ** 2;
+  const PRIOR = 4;
+  const model = new Map<number, { mean: number; sd: number }>();
+  for (const c of clubs) {
+    const s = scores.get(c)!;
+    const n = s.length;
+    const m = n ? s.reduce((a, b) => a + b, 0) / n : leagueMean;
+    const v = n > 1 ? s.reduce((a, b) => a + (b - m) ** 2, 0) / n : leagueVar;
+    model.set(c, { mean: (m * n + leagueMean * PRIOR) / (n + PRIOR), sd: Math.sqrt((v * n + leagueVar * PRIOR) / (n + PRIOR)) });
+  }
+  const draw = (c: number) => {
+    const m = model.get(c)!;
+    return m.mean + m.sd * normal(rand);
+  };
+
+  const n = clubs.length;
+  const field = Math.min(playoffTeams, n);
+  const byes = byeCount(field);
+  let size = 1;
+  while (size < field) size *= 2;
+  const order = bracketOrder(size);
+
+  const madeCt = new Map<number, number>(clubs.map((c) => [c, 0]));
+  const byeCt = new Map<number, number>(clubs.map((c) => [c, 0]));
+  const titleCt = new Map<number, number>(clubs.map((c) => [c, 0]));
+  const seedCt = new Map<number, number[]>(clubs.map((c) => [c, Array(n).fill(0)]));
+
+  for (let s = 0; s < sims; s++) {
+    const w = new Map(wins);
+    const p = new Map(pf);
+    for (const g of remaining) {
+      const h = draw(g.homeClubId);
+      const a = draw(g.awayClubId);
+      p.set(g.homeClubId, p.get(g.homeClubId)! + h);
+      p.set(g.awayClubId, p.get(g.awayClubId)! + a);
+      if (h > a) w.set(g.homeClubId, w.get(g.homeClubId)! + 1);
+      else w.set(g.awayClubId, w.get(g.awayClubId)! + 1);
+    }
+    const ranked = [...clubs].sort((a, b) => w.get(b)! - w.get(a)! || p.get(b)! - p.get(a)! || a - b);
+    ranked.forEach((c, i) => {
+      seedCt.get(c)![i]!++;
+      if (i < field) madeCt.set(c, madeCt.get(c)! + 1);
+      if (i < byes) byeCt.set(c, byeCt.get(c)! + 1);
+    });
+    // Bracket: slots in bracket order; seeds beyond the field are empty (a bye for the opponent).
+    let alive: (number | null)[] = order.map((seed) => (seed <= field ? ranked[seed - 1]! : null));
+    while (alive.length > 1) {
+      const next: (number | null)[] = [];
+      for (let i = 0; i < alive.length; i += 2) {
+        const x = alive[i]!, y = alive[i + 1]!;
+        if (x === null || y === null) next.push(x ?? y);
+        else next.push(draw(x) >= draw(y) ? x : y);
+      }
+      alive = next;
+    }
+    if (alive[0] != null) titleCt.set(alive[0], titleCt.get(alive[0])! + 1);
+  }
+
+  return clubs.map((c) => ({
+    clubId: c,
+    playoffs: madeCt.get(c)! / sims,
+    bye: byeCt.get(c)! / sims,
+    title: titleCt.get(c)! / sims,
+    seeds: seedCt.get(c)!.map((x) => x / sims),
+    inEveryRun: madeCt.get(c)! === sims,
+    outEveryRun: madeCt.get(c)! === 0,
+    meanCenti: Math.round(model.get(c)!.mean),
+  }));
+}

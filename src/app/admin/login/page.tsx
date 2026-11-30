@@ -17,20 +17,18 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
   if (await currentAdmin()) redirect("/admin");
   const { error } = await searchParams;
   return (
-    <section className="mx-auto max-w-sm space-y-6">
-      <h1 className="font-display text-3xl font-bold uppercase">Admin sign-in</h1>
-      {error && MESSAGES[error] && <p className="rounded border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm">{MESSAGES[error]}</p>}
-      <form action={signInAction} className="space-y-4">
-        <label className="block text-sm">
-          <span className="text-white/70">Username</span>
-          <input name="username" autoComplete="username" required className="mt-1 w-full rounded border border-white/20 bg-transparent px-3 py-2" />
-        </label>
-        <label className="block text-sm">
-          <span className="text-white/70">Password</span>
-          <input name="password" type="password" autoComplete="current-password" required className="mt-1 w-full rounded border border-white/20 bg-transparent px-3 py-2" />
-        </label>
-        <button className="w-full rounded bg-accent px-4 py-2 font-semibold text-ink">Sign in</button>
+    <main id="main" className="wrap" style={{ maxWidth: 440 }}>
+      <header className="pagehead">
+        <p className="kicker">Admin</p>
+        <h1 style={{ fontSize: 44 }}>Sign in</h1>
+        <p className="lede">For league admins only. The public site needs no account.</p>
+      </header>
+      {error && MESSAGES[error] && <p className="flash bad" role="alert" style={{ marginTop: 18 }}>{MESSAGES[error]}</p>}
+      <form action={signInAction} className="stack" style={{ marginTop: 22 }}>
+        <label className="field"><span>Username</span><input type="text" name="username" autoComplete="username" required /></label>
+        <label className="field"><span>Password</span><input type="password" name="password" autoComplete="current-password" required /></label>
+        <button className="btn primary" type="submit">Sign in</button>
       </form>
-    </section>
+    </main>
   );
 }

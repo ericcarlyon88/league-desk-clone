@@ -6,6 +6,7 @@ import { getDb } from "@/db/client";
 import { awards } from "@/db/schema";
 import { audit } from "@/lib/auth/accounts";
 import { requireAdmin } from "@/lib/auth/web";
+import { runAwardRules } from "@/lib/hardware/engine";
 import { getHardwareStyle, getShowHardwarePoints, setHardwareStyle, setShowHardwarePoints } from "@/lib/settings";
 
 const STATUSES = ["enabled", "disabled", "archived"] as const;
@@ -33,6 +34,15 @@ export async function saveHardwareDisplayAction(form: FormData) {
     await audit(db, me.username, "hardware-points-visibility-changed", "hardware_show_points", { from: beforeShow, to: show });
   }
   done("Saved.");
+}
+
+/** Runs the award rules now: recomputes the open season, adds career milestones. Owners and editors; audited. */
+export async function runAwardRulesAction() {
+  const me = await requireAdmin("edit-content");
+  const db = await getDb();
+  const r = await runAwardRules(db, me.username);
+  await audit(db, me.username, "award-rules-run", "award_grants", { inserted: r.inserted, replacedOpen: r.replacedOpen, flagged: r.flagged });
+  done(`Award rules ran: ${r.inserted} added${r.replacedOpen ? `, ${r.replacedOpen} provisional replaced` : ""}${r.flagged.length ? `. Flagged: ${r.flagged.map((f) => f.season).join(", ")}` : ""}.`);
 }
 
 /** Enable, disable (pause) or archive (retire) one award. Earned grants are never touched. */
