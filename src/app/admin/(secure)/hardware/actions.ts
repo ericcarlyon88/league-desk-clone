@@ -7,6 +7,7 @@ import { awards } from "@/db/schema";
 import { audit } from "@/lib/auth/accounts";
 import { requireAdmin } from "@/lib/auth/web";
 import { runAwardRules } from "@/lib/hardware/engine";
+import { STYLES, isHardwareStyle } from "@/components/hardware/hardware-styles";
 import { getHardwareStyle, getShowHardwarePoints, setHardwareStyle, setShowHardwarePoints } from "@/lib/settings";
 
 const STATUSES = ["enabled", "disabled", "archived"] as const;
@@ -22,13 +23,13 @@ export async function saveArtStyleAction(form: FormData) {
   const me = await requireAdmin("site-look");
   const db = await getDb();
   const raw = form.get("style");
-  if (raw !== "cards" && raw !== "rings") throw new Error("Pick Chrome cards or Halo rings.");
+  if (!isHardwareStyle(raw)) throw new Error("Pick one of the art styles.");
   const before = await getHardwareStyle(db);
   if (raw !== before) {
     await setHardwareStyle(db, raw, me.username);
     await audit(db, me.username, "hardware-style-changed", "hardware_style", { from: before, to: raw });
   }
-  done(raw === "rings" ? "Art style saved: Halo rings." : "Art style saved: Chrome cards.");
+  done(`Art style saved: ${STYLES.find((x) => x.key === raw)?.label ?? raw}.`);
 }
 
 /** Whether guests see award points and Hardware Scores. Owners and editors; audited. */

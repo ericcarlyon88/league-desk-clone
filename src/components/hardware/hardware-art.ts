@@ -14,6 +14,7 @@
  */
 
 export type TierKey =
+  | "founder"
   | "dynasty"
   | "allpro"
   | "legendary"
@@ -25,7 +26,7 @@ export type TierKey =
   | "waiverwire";
 export type Step = "bronze" | "silver" | "gold";
 export type MarkState = "earned" | "locked" | "paused" | "retired";
-export type HardwareStyle = "cards" | "rings";
+export type HardwareStyle = "cards" | "rings" | "banners" | "medals" | "pins" | "plaques";
 
 export interface MarkOptions {
   /** Award id from awards-spec.json; picks the icon. */
@@ -55,6 +56,7 @@ export interface MarkOptions {
 // ---------------------------------------------------------------------------------------------------------------
 
 export const TIER_ORDER: readonly TierKey[] = [
+  "founder",
   "dynasty",
   "allpro",
   "legendary",
@@ -67,6 +69,7 @@ export const TIER_ORDER: readonly TierKey[] = [
 ];
 
 export const TIER_LABEL: Record<TierKey, string> = {
+  founder: "Founder",
   dynasty: "Dynasty",
   allpro: "All-Pro",
   legendary: "Legendary",
@@ -124,7 +127,7 @@ export const AWARDS: readonly AwardArt[] = [
   { id: "biggest-beatdown", name: "Biggest Beatdown", tier: "rookie", pts: "+5" },
   { id: "mr-consistent", name: "Mr. Consistent", tier: "rookie", pts: "+5" },
   { id: "hot-streak", name: "Hot Streak", tier: "rookie", pts: "+5" },
-  { id: "original", name: "Original", tier: "rookie", pts: "+5" },
+  { id: "original", name: "Original", tier: "founder", pts: "" },
   { id: "giant-killer", name: "Giant Killer", tier: "bench", pts: "+4" },
   { id: "perfect-lineup", name: "Perfect Lineup", tier: "bench", pts: "+4" },
   { id: "the-horseshoe", name: "The Horseshoe", tier: "bench", pts: "+3" },
@@ -219,10 +222,10 @@ export const GLYPHS: Record<string, string> = {
   "tinker-stinker": "M14.5 3a4.5 4.5 0 0 0-4 6.5L3 17l3 3 7.5-7.5A4.5 4.5 0 0 0 20 9l-3 1-2-2 1-3z M18 15c-1 1 1 2 0 3 M21 14c-1 1 1 2 0 3",
   "goose-egg": "M12 3c3.5 0 7 5 7 10a7 7 0 0 1-14 0c0-5 3.5-10 7-10z M12 10.5a2 2.5 0 1 1 0 5a2 2.5 0 1 1 0-5z",
 };
-const FALLBACK_GLYPH = "M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16z";
+export const FALLBACK_GLYPH = "M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16z";
 
-type Metal = readonly [string, string, string, string, string];
-const METAL: Record<"gold" | "emerald" | "brass" | "silver" | "bronze" | "black", Metal> = {
+export type Metal = readonly [string, string, string, string, string];
+export const METAL: Record<"gold" | "emerald" | "brass" | "silver" | "bronze" | "black", Metal> = {
   gold: ["#fff7cf", "#f2c65a", "#9c6a0e", "#f8de8f", "#7a4e00"],
   emerald: ["#eafff2", "#7fdca5", "#0f6a38", "#c9f6db", "#063a1d"],
   brass: ["#fff1c4", "#e3ab45", "#8e5a0c", "#f1cb7c", "#674004"],
@@ -230,7 +233,7 @@ const METAL: Record<"gold" | "emerald" | "brass" | "silver" | "bronze" | "black"
   bronze: ["#ffe2c8", "#d58d4f", "#7a3e16", "#f2bd8b", "#55270a"],
   black: ["#a3adbb", "#4b5563", "#0f1520", "#6b7484", "#070a10"],
 };
-type MetalKey = keyof typeof METAL;
+export type MetalKey = keyof typeof METAL;
 
 const HOLO: Record<"rainbow" | "gold" | "none", Metal> = {
   rainbow: ["#ff6ec7", "#ffd36e", "#7afcff", "#b28dff", "#6effa5"],
@@ -252,6 +255,8 @@ interface CardTier {
   hazard?: boolean;
 }
 const CARD_TIERS: Record<TierKey, CardTier> = {
+  // Above every ranked tier: original members still playing. Heritage navy and cream, no points.
+  founder: { rank: 0, label: "FOUNDER", frame: "gold", art: ["#1d3a8a", "#040a1f"], glyph: "#fef3c7", ray: "#fef3c7", rayOp: 0.1, accent: "#a5b4fc", holo: "gold" },
   dynasty: { rank: 1, label: "DYNASTY", frame: "gold", art: ["#3d2e0b", "#050301"], glyph: "#f6cf5c", ray: "#f6cf5c", rayOp: 0.14, accent: "#fbbf24", holo: "gold" },
   allpro: { rank: 2, label: "ALL-PRO", frame: "emerald", art: ["#2fd36d", "#03301a"], glyph: "#f0fdf4", ray: "#ffffff", rayOp: 0.09, accent: "#4ade80", holo: "rainbow" },
   legendary: { rank: 3, label: "LEGENDARY", frame: "silver", art: ["#ef4444", "#3b0606"], glyph: "#fff1f2", ray: "#ffffff", rayOp: 0.08, accent: "#f87171", holo: "rainbow" },
@@ -278,6 +283,7 @@ interface RingTier {
   bandText: string;
 }
 const RING_TIERS: Record<TierKey, RingTier> = {
+  founder: { gem: ["#e0e7ff", "#4f5fd8", "#0b1446"], cut: "round", metal: "gold", stone: "Tanzanite", band: ["#1e3a8a", "#0a1433"], bandText: "#fde68a" },
   dynasty: { gem: ["#fffbe0", "#f7cf3c", "#8a5c00"], cut: "round", metal: "gold", stone: "Canary diamond", band: ["#3a2c0c", "#0f0a03"], bandText: "#f6cf5c" },
   allpro: { gem: ["#c4f8d8", "#10a050", "#022d15"], cut: "emerald", metal: "gold", stone: "Emerald", band: ["#22b85a", "#065f2c"], bandText: "#ffffff" },
   legendary: { gem: ["#ffc2c2", "#d0142a", "#3f030c"], cut: "trillion", metal: "gold", stone: "Ruby", band: ["#e23434", "#7f1d1d"], bandText: "#ffffff" },
@@ -307,14 +313,14 @@ export const ringStone = (tier: TierKey) => RING_TIERS[tier].stone;
 // Helpers
 // ---------------------------------------------------------------------------------------------------------------
 
-const n = (x: number) => String(Math.round(x * 100) / 100);
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const cleanUid = (s: string | undefined) => (s ?? "x").replace(/[^A-Za-z0-9_-]/g, "");
-const FONT = "'Barlow Condensed','Arial Narrow',Arial,sans-serif";
+export const n = (x: number) => String(Math.round(x * 100) / 100);
+export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const cleanUid = (s: string | undefined) => (s ?? "x").replace(/[^A-Za-z0-9_-]/g, "");
+export const FONT = "'Barlow Condensed','Arial Narrow',Arial,sans-serif";
 
 type Pt = readonly [number, number];
 
-function spark(x: number, y: number, r: number) {
+export function spark(x: number, y: number, r: number) {
   const k = 0.2;
   return (
     `M${n(x)} ${n(y - r)} L${n(x + r * k)} ${n(y - r * k)} L${n(x + r)} ${n(y)} L${n(x + r * k)} ${n(y + r * k)} ` +
@@ -329,7 +335,7 @@ function rootStyle(state: MarkState, inline: boolean) {
   return `display:block;overflow:visible;${inline ? "width:100%;height:100%;" : ""}filter:${filter};opacity:${opacity}`;
 }
 
-function svgOpen(viewBox: [number, number, number, number], opts: MarkOptions, label: string) {
+export function svgOpen(viewBox: [number, number, number, number], opts: MarkOptions, label: string) {
   const [, , vw, vh] = viewBox;
   const size = opts.fileWidth ? ` width="${opts.fileWidth}" height="${n((opts.fileWidth * vh) / vw)}"` : "";
   return (
@@ -339,7 +345,7 @@ function svgOpen(viewBox: [number, number, number, number], opts: MarkOptions, l
 }
 
 /** Lock, pause and retired overlays, centred at (cx, cy). */
-function stateOverlay(state: MarkState, cx: number, cy: number, w: number) {
+export function stateOverlay(state: MarkState, cx: number, cy: number, w: number) {
   if (state === "locked")
     return (
       `<circle cx="${cx}" cy="${cy}" r="13" fill="rgba(10,12,16,0.85)" stroke="#9aa3b2" stroke-width="1.2"/>` +
@@ -358,7 +364,7 @@ function stateOverlay(state: MarkState, cx: number, cy: number, w: number) {
   return "";
 }
 
-const metalStops = (m: Metal) =>
+export const metalStops = (m: Metal) =>
   `<stop offset="0" stop-color="${m[0]}"/><stop offset="0.25" stop-color="${m[1]}"/><stop offset="0.5" stop-color="${m[2]}"/><stop offset="0.75" stop-color="${m[3]}"/><stop offset="1" stop-color="${m[4]}"/>`;
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -495,7 +501,7 @@ export function renderCard(opts: MarkOptions): string {
     `stroke="${darkFrame ? "rgba(0,0,0,0.7)" : "rgba(255,255,255,0.35)"}" stroke-width="${t.hazard && !step ? 1.4 : 0.5}" paint-order="stroke" transform="rotate(-6.84 50 101)" font-family="${FONT}">${esc(name)}</text>` +
     `<rect x="0" y="112" width="100" height="28" fill="rgba(0,0,0,0.55)"/>` +
     `<g transform="translate(-7.6 11.6)"><path d="${pipsOn || "M0 0"}" fill="${accent}"/><path d="${pipsOff || "M0 0"}" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="0.6"/></g>` +
-    `<text x="50" y="135.4" text-anchor="middle" font-size="3.8" letter-spacing="0.8" fill="#c7ccd6" font-family="${FONT}">TIER ${t.rank} OF 9 · LEAGUE DESK</text>` +
+    `<text x="50" y="135.4" text-anchor="middle" font-size="3.8" letter-spacing="0.8" fill="#c7ccd6" font-family="${FONT}">${t.rank ? `TIER ${t.rank} OF 9` : "FOUNDING MEMBER"} · LEAGUE DESK</text>` +
     `</g>` +
     `<text x="7" y="13" font-size="6" font-weight="800" letter-spacing="0.8" fill="#ffffff" stroke="rgba(0,0,0,0.6)" stroke-width="1.2" paint-order="stroke" font-family="${FONT}">${esc(tierLabel)}</text>` +
     // An empty points label drops the hex badge (points hidden from guests).
