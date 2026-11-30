@@ -263,6 +263,33 @@ tr.me td { background: color-mix(in srgb, var(--gold) 6%, transparent); }
 .inc { display: inline-flex; align-items: center; gap: 5px; font: 500 var(--fs-mono-s)/1.4 var(--mono); color: var(--gold); white-space: nowrap; }
 .inc::before { content: ""; width: 8px; height: 8px; border: 1.5px solid currentColor; transform: rotate(45deg); }
 
+/* Key playoff games: red border and stars. Key = solid border, three stars; Game to Watch = dashed, two stars. */
+.keygame { background: var(--ink-2); border: 2px solid var(--danger); border-radius: var(--r); padding: 14px; min-width: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 14%, transparent); }
+.keygame.watch { border-style: dashed; box-shadow: none; }
+.kg-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.kg-badge { display: inline-flex; align-items: center; gap: 6px; font: 800 var(--fs-label)/1 var(--display); text-transform: uppercase; letter-spacing: 0.1em; padding: 6px 10px; border-radius: 4px; background: var(--danger); color: var(--ink); }
+.kg-badge.watch { background: transparent; color: var(--loss); border: 1px solid var(--danger); }
+.kg-stars { color: var(--gold); letter-spacing: 0.05em; font-size: 15px; text-shadow: 0 0 1px var(--ink); }
+.kg-badge.key .kg-stars { color: var(--ink); }
+.kg-meta { font: 500 var(--fs-mono-s)/1.2 var(--mono); color: var(--muted); }
+.kg-teams { display: grid; gap: 8px; }
+.kg-team { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.kg-odds { text-align: right; }
+.kg-odds .num { font-size: 20px; font-weight: 700; }
+.kg-odds small { display: block; font-size: var(--fs-mono-s); color: var(--muted); }
+.kg-bar { height: 6px; background: color-mix(in srgb, var(--danger) 45%, var(--ink-3)); }
+.keygame tr.kg-side th, .keygame tr.kg-side td { background: color-mix(in srgb, var(--danger) 7%, transparent); }
+.keygame tbody th { font: 600 15px/1.2 var(--serif); text-transform: none; letter-spacing: 0; color: var(--paper); background: transparent; position: static; white-space: normal; }
+.kg-why { margin-top: 12px; }
+.kg-table th, .kg-table td { padding: 7px 8px; }
+.kg-table thead th { white-space: normal; line-height: 1.15; vertical-align: bottom; font-size: 12px; }
+.kg-table td.num { font-size: 13px; }
+/* On phones the green/red numbers already show who each team roots for. */
+@media (max-width: 480px) { .kg-table .kg-roots { display: none; } }
+.kg-why li::before { background: var(--danger); }
+.mu.flag { border: 2px solid var(--danger); }
+.mu.flag.watch { border-style: dashed; }
+
 /* Bracket */
 .bracket { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); padding: 14px; background: var(--ink); }
 .bracket .rounds { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: 18px; }

@@ -11,6 +11,7 @@ import { getHardwareStyle, getShowHardwarePoints } from "@/lib/settings";
 import { HardwareMark } from "@/components/hardware/HardwareMark";
 import { asTier, heldState, pointsLabel } from "@/lib/hardware";
 import { EmptyState, Matchup, Notice, PageHead, Sec, TeamWho, Tile, Tiles } from "@/components/site/ui";
+import { KeyGameCard } from "@/components/site/key-game";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,8 @@ export default async function Home() {
   const high = scores[0];
   const table = standings(L, s.year);
   const odds = seasonOdds(L);
+  const watchWeek = odds?.keys.length ? Math.min(...odds.keys.map((k) => k.week)) : 0;
+  const watchList = odds ? odds.keys.filter((k) => k.week === watchWeek && k.level) : [];
   const nextWeek = s.decidedThrough + 1;
   const upcoming = L.schedule.filter((g) => g.season === s.year && g.matchupPeriod === nextWeek);
   const leaderPF = [...table].sort((a, b) => b.stats.pointsForCenti - a.stats.pointsForCenti)[0];
@@ -84,6 +87,14 @@ export default async function Home() {
           <EmptyState title="No results yet">The first week's scores appear once they're checked.</EmptyState>
         )}
       </Sec>
+
+      {odds && watchList.length > 0 && (
+        <Sec id="games-to-watch" title={`Week ${watchWeek}: games to watch`} more={{ href: "/playoff-chances#key-games", label: "Every key game" }} note="The games that move the playoff race most, from the playoff chances simulation.">
+          <div className="grid" style={{ "--min": "min(100%, 340px)" } as React.CSSProperties}>
+            {watchList.map((k) => <KeyGameCard key={`${k.homeClubId}-${k.awayClubId}`} L={L} season={s.year} k={k} compact />)}
+          </div>
+        </Sec>
+      )}
 
       <div className="cols c21">
         <Sec id="standings" title="Standings" more={{ href: `/seasons/${s.year}`, label: "Full table" }} note={`Through week ${s.standingsThrough}. Top ${s.playoffTeams} make the playoffs (dashed line).`}>

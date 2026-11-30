@@ -1,5 +1,6 @@
 /** Playoff chances for the current season, from verified games only, memoised per (season, verified week). */
-import { playoffOdds, type TeamOdds } from "@/lib/analytics/playoff-odds";
+import { playoffOdds, simulate, type TeamOdds } from "@/lib/analytics/playoff-odds";
+import { keyGames, type KeyGame } from "@/lib/analytics/key-games";
 import type { League, SeasonInfo } from "./model";
 
 /** Chances are shown from week 8, i.e. once 7 weeks are verified. */
@@ -14,6 +15,8 @@ export type SeasonOdds = {
   /** Playoff chance after each week from 7 on, per club (oldest first). */
   trend: Map<number, number[]>;
   trendWeeks: number[];
+  /** Every remaining regular-season game with its stakes; level marks Key Playoff Games and Games to Watch. */
+  keys: KeyGame[];
 };
 
 const memo = new Map<string, SeasonOdds | null>();
@@ -38,7 +41,16 @@ export function seasonOdds(L: League): SeasonOdds | null {
       playoffTeams: s.playoffTeams,
       sims,
     });
-  const odds = run(s.standingsThrough, 20000);
+  const remainingNow = [...regular.filter((g) => g.matchupPeriod > s.standingsThrough), ...future].map((g) => ({ week: g.matchupPeriod, homeClubId: g.homeClubId, awayClubId: g.awayClubId! }));
+  const main = simulate({ clubs, played: regular.filter((g) => g.matchupPeriod <= s.standingsThrough), remaining: remainingNow, playoffTeams: s.playoffTeams, sims: 20000 });
+  const odds = main.teams;
+  const keys = keyGames({
+    games: main.games,
+    odds,
+    standings: L.stats(s.year).map((x) => ({ clubId: x.clubId, wins: x.wins, losses: x.losses, ties: x.ties, pfCenti: x.pointsForCenti })),
+    playoffTeams: s.playoffTeams,
+    nameOf: (c) => L.team(s.year, c)?.name ?? "A team",
+  });
   const trendWeeks: number[] = [];
   const trend = new Map<number, number[]>(clubs.map((c) => [c, []]));
   for (let w = ODDS_FROM_WEEK - 1; w <= s.standingsThrough; w++) {
@@ -46,7 +58,7 @@ export function seasonOdds(L: League): SeasonOdds | null {
     trendWeeks.push(w);
     for (const t of o) trend.get(t.clubId)!.push(t.playoffs);
   }
-  const out: SeasonOdds = { season: s, afterWeek: s.standingsThrough, weeksLeft: s.regularWeeks - s.standingsThrough, odds, trend, trendWeeks };
+  const out: SeasonOdds = { season: s, afterWeek: s.standingsThrough, weeksLeft: s.regularWeeks - s.standingsThrough, odds, trend, trendWeeks, keys };
   memo.clear();
   memo.set(key, out);
   return out;
