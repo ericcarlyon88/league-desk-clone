@@ -57,6 +57,13 @@
       "when": 1795965586886,
       "tag": "0007_player_last_season",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796059522522,
+      "tag": "0008_hardware_v2",
+      "breakpoints": true
     }
   ]
 }
