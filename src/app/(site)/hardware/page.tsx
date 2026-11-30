@@ -1,58 +1,66 @@
 import Link from "next/link";
-import { HardwareMark } from "@/components/hardware/HardwareMark";
 import { getDb } from "@/db/client";
-import { asTier, pointsLabel, type AwardRow } from "@/lib/hardware";
 import { loadHoldings, rankings, type Holding, type RankingRow } from "@/lib/hardware/holdings";
+import { SHELVES, shelfOf } from "@/lib/hardware/shelf";
+import { explorerItems } from "@/lib/hardware/explorer";
 import { getHardwareStyle, getShowHardwarePoints } from "@/lib/settings";
 import { getLeague, type League } from "@/lib/site/model";
+import { TIER_LABEL, TIER_ORDER } from "@/components/hardware/hardware-art";
+import { HardwareExplorer } from "@/components/hardware/HardwareExplorer";
 import { Tab, Tabs } from "@/components/site/client";
-import { EmptyState, OwnerWho, PageHead, Sec } from "@/components/site/ui";
-import type { HardwareStyle } from "@/components/hardware/hardware-art";
+import { EmptyState, OwnerWho, PageHead, Sec, Tile, Tiles } from "@/components/site/ui";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Hardware" };
 
-const TIER_NAME: Record<string, string> = { dynasty: "Dynasty", allpro: "All-Pro", legendary: "Legendary", contender: "Contender", starter: "Starter", rookie: "Rookie", bench: "Bench", practicesquad: "Practice Squad", waiverwire: "Waiver Wire" };
-
-/** The public catalog: every award that isn't archived, in the admin's chosen look, with who holds it. */
+/** The public catalog: explore every award, see who holds what, and the rankings. */
 export default async function Hardware() {
   const db = await getDb();
   const L = await getLeague();
   const [style, showPoints, { awards, holdings }] = await Promise.all([getHardwareStyle(db), getShowHardwarePoints(db), loadHoldings(db)]);
-  const list = awards.filter((a) => a.status !== "archived");
-  const holdersOf = (id: string) => [...new Set(holdings.filter((h) => h.awardId === id && h.ownerId != null).map((h) => h.ownerId!))];
-  const won = list.filter((a) => holdersOf(a.id).length > 0);
-  const notWon = list.filter((a) => holdersOf(a.id).length === 0);
+  const items = explorerItems(awards, holdings, L, showPoints);
   const current = L.current?.year;
+  const won = items.filter((i) => i.times > 0);
+  const rarest = [...won].sort((a, b) => a.times - b.times || a.order - b.order)[0];
+  const all = rankings(holdings);
+  const most = [...all].sort((a, b) => b.count - a.count)[0];
+  const ownersWithHw = L.owners.filter((o) => holdings.some((h) => h.ownerId === o.id)).sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <>
       <PageHead
-        kicker={`${list.length} awards · computed from verified ESPN data`}
+        kicker={`${items.length} awards · computed from verified ESPN data`}
         title="Hardware"
-        lede="Every trophy, honour, gameball and penalty in the league. Each has one exact rule, worked out by code from verified results, and recalculated from the full history whenever new scores arrive. Its tier sets its order and the colour on its left edge."
-      />
+        lede="Every trophy, honour, gameball and penalty in the league. Each has one exact rule, worked out by code from verified results. Its tier sets its order and colour."
+      >
+        <div className="yearnav">
+          <Link className="btn" href="/hardware/ledger">Every trophy awarded</Link>
+          <Link className="btn" href="#rules">Ground rules</Link>
+        </div>
+      </PageHead>
+      <Tiles>
+        <Tile label="Trophies awarded" value={holdings.length.toLocaleString("en-US")} sub={holdings.length ? `${won.length} of ${items.length} awards won at least once` : "Not awarded yet"} href="/hardware/ledger" />
+        {most && <Tile hi label="Most decorated" variant="s" value={L.owner(most.ownerId)?.name ?? "—"} sub={`${most.count} trophies`} href={`/owners/${most.ownerId}#cabinet`} />}
+        {rarest && <Tile label="Rarest won" variant="s" value={rarest.name} sub={`Won ${rarest.times}×`} href={`/hardware/${rarest.id}`} />}
+        {current && <Tile label={`${current} so far`} value={holdings.filter((h) => h.season === current).length} sub="trophies this season" href={`/hardware/ledger?season=${current}`} />}
+      </Tiles>
+
       <Tabs label="Hardware views">
-        <Tab id="catalog" title="All hardware">
-          {won.length > 0 && (
-            <>
-              <h3 className="subhead">Won in this league ({won.length})</h3>
-              <AwardGrid awards={won} holdings={holdings} L={L} style={style} showPoints={showPoints} />
-            </>
-          )}
-          {won.length === 0 && <EmptyState title="Nothing awarded yet">The award rules haven&rsquo;t run on the verified seasons yet. Every award below is ready to be won.</EmptyState>}
-          {notWon.length > 0 && (
-            <details style={{ marginTop: 24 }} open={won.length === 0}>
-              <summary className="btn">Not won yet ({notWon.length})</summary>
-              <div style={{ marginTop: 16 }}>
-                <AwardGrid awards={notWon} holdings={holdings} L={L} style={style} showPoints={showPoints} />
-              </div>
-            </details>
-          )}
+        <Tab id="catalog" title="Catalog">
+          <HardwareExplorer
+            items={items}
+            shelves={[...SHELVES]}
+            tiers={TIER_ORDER.filter((t) => items.some((i) => i.tier === t)).map((t) => ({ key: t, label: TIER_LABEL[t] }))}
+            owners={ownersWithHw.map((o) => ({ id: o.id, name: o.name }))}
+            style={style}
+          />
+        </Tab>
+        <Tab id="room" title="Trophy room">
+          <TrophyRoom L={L} holdings={holdings} />
         </Tab>
         <Tab id="rankings" title="Player Rankings">
           <Rankings L={L} rows={rankings(holdings, current)} title={`This season (${current ?? "—"})`} showPoints={showPoints} />
-          <Rankings L={L} rows={rankings(holdings)} title="All-time" showPoints={showPoints} />
+          <Rankings L={L} rows={all} title="All-time" showPoints={showPoints} />
         </Tab>
       </Tabs>
 
@@ -60,9 +68,10 @@ export default async function Hardware() {
         <ul className="rules">
           <li><span><b>Verified seasons only.</b> A season&rsquo;s awards appear only after its scores add up to ESPN&rsquo;s own totals. Lineup awards also need that week&rsquo;s lineups to add up to every game score.</span></li>
           <li><span><b>Computed, never typed.</b> One rule per award, run over the whole history. If a rule can&rsquo;t be worked out exactly from the data (for example, projections before 2018), it gives nothing.</span></li>
-          <li><span><b>Incomplete lineups are skipped.</b> Some 2013 to 2016 weeks are missing players in ESPN&rsquo;s history. Lineup awards skip those team-weeks; nothing totals player points for them.</span></li>
+          <li><span><b>Incomplete lineups are skipped.</b> Some 2013 to 2016 weeks are missing players in ESPN&rsquo;s history. Lineup awards skip those team-weeks.</span></li>
           <li><span><b>Trophies follow the owner, and they are permanent.</b> A paused award keeps every trophy already won; so does a retired one.</span></li>
           <li><span><b>Ties share.</b> Exact ties to the hundredth give the award to everyone tied.</span></li>
+          <li><span><b>Founder</b> sits above every ranked tier: the original members still playing. It carries no points.</span></li>
           {showPoints && <li><span><b>Hardware Score</b> adds up the points of every award held; each milestone step adds its own points and Waiver Wire awards subtract. Ties break by more Champs Cups, then more Runner-up finishes, then fewer Sackos.</span></li>}
         </ul>
       </Sec>
@@ -70,36 +79,45 @@ export default async function Hardware() {
   );
 }
 
-function AwardGrid({ awards, holdings, L, style, showPoints }: { awards: AwardRow[]; holdings: Holding[]; L: League; style: HardwareStyle; showPoints: boolean }) {
+/** Owners down the side, shelves across: how many trophies each holds on each shelf. */
+function TrophyRoom({ L, holdings }: { L: League; holdings: Holding[] }) {
+  const rows = L.owners
+    .map((o) => {
+      const mine = holdings.filter((h) => h.ownerId === o.id);
+      const by = new Map<string, number>();
+      for (const h of mine) by.set(shelfOf(h.award), (by.get(shelfOf(h.award)) ?? 0) + 1);
+      return { o, total: mine.length, by };
+    })
+    .filter((r) => r.total > 0)
+    .sort((a, b) => (b.by.get("Crowns") ?? 0) - (a.by.get("Crowns") ?? 0) || b.total - a.total);
+  if (!rows.length) return <EmptyState title="The trophy room is empty">Trophies appear when the award rules run on verified seasons.</EmptyState>;
+  const top = Object.fromEntries(SHELVES.map((s) => [s, Math.max(1, ...rows.map((r) => r.by.get(s) ?? 0))]));
   return (
-    <div className="grid" style={{ "--min": "320px" } as React.CSSProperties}>
-      {awards.map((a) => {
-        const hs = holdings.filter((h) => h.awardId === a.id);
-        const owners = new Map<number, number>();
-        for (const h of hs) if (h.ownerId != null) owners.set(h.ownerId, (owners.get(h.ownerId) ?? 0) + 1);
-        const top = [...owners.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3);
-        return (
-          <article key={a.id} id={a.id} className={`panel edge award tc-${a.tier}`}>
-            <HardwareMark style={style} award={{ id: a.id, name: a.name, tier: asTier(a.tier), pts: showPoints ? pointsLabel(a.points) : "" }} step={a.steps?.length ? "gold" : null} state={a.status === "disabled" ? "paused" : "earned"} width={style === "cards" ? 76 : 70} animate={false} />
-            <div style={{ minWidth: 0 }}>
-              <h3>{a.name}</h3>
-              <p className="cad">{TIER_NAME[a.tier]} · {a.cadence}</p>
-              <p>{a.description.replace(/\s*\((proposed|formerly)[^)]*\)/gi, "")}</p>
-              {showPoints && <p className="mono" style={{ fontSize: 13, marginTop: 6 }}>{a.steps?.length ? a.steps.map((s) => `${s.label} ${pointsLabel(s.points)}`).join(" · ") : `${pointsLabel(a.points)}${a.id === "landlord" ? " per rival" : ""}`}</p>}
-              <div className="tags">
-                {a.status === "disabled" && <span className="tag">Paused</span>}
-                {owners.size ? (
-                  <span className="tag">{owners.size === 1 ? "1 owner holds it" : `${owners.size} owners hold it`} · {hs.length}×</span>
-                ) : (
-                  <span className="tag">Not won yet</span>
-                )}
-                {top.map(([o, n]) => <Link key={o} className="tag" href={`/owners/${o}`}>{L.owner(o)?.name}{n > 1 ? ` ×${n}` : ""}</Link>)}
-              </div>
-            </div>
-          </article>
-        );
-      })}
-    </div>
+    <>
+      <div className="tbl">
+        <table style={{ "--tmin": "780px" } as React.CSSProperties}>
+          <caption className="sr">Trophies per owner by shelf</caption>
+          <thead><tr><th>Owner</th>{SHELVES.map((s) => <th key={s} className="num">{s}</th>)}<th className="num">Total</th></tr></thead>
+          <tbody>
+            {rows.map(({ o, total, by }) => (
+              <tr key={o.id}>
+                <td><OwnerWho L={L} ownerId={o.id} sub={`${o.seasons[0]}–${o.seasons[o.seasons.length - 1]}`} /></td>
+                {SHELVES.map((s) => {
+                  const v = by.get(s) ?? 0;
+                  return (
+                    <td key={s} className="num" style={{ background: v ? `color-mix(in srgb, var(--gold) ${Math.round((v / top[s]!) * 22)}%, transparent)` : undefined }}>
+                      {v ? <Link href={`/hardware/ledger?owner=${o.id}&shelf=${encodeURIComponent(s)}`}>{v}</Link> : <span className="muted">—</span>}
+                    </td>
+                  );
+                })}
+                <td className="num"><Link href={`/owners/${o.id}#cabinet`}><b>{total}</b></Link></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="tnote">Sorted by Crowns, then total. Shading shows who leads each shelf. Tap a number to see those trophies.</p>
+    </>
   );
 }
 
