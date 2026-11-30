@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { siteSettings } from "@/db/schema";
 import type { HardwareStyle } from "@/components/hardware/hardware-art";
+import { isHardwareStyle } from "@/components/hardware/hardware-styles";
 
 async function read(db: Db, key: string): Promise<unknown> {
   const [row] = await db.select().from(siteSettings).where(eq(siteSettings.key, key));
@@ -16,9 +17,10 @@ async function write(db: Db, key: string, value: unknown, actor: string) {
     .onConflictDoUpdate({ target: siteSettings.key, set: { value, updatedBy: actor, updatedAt: new Date() } });
 }
 
-/** How the whole site draws hardware: Chrome cards (default) or Halo rings. */
+/** How the whole site draws hardware: Chrome cards (default), Halo rings, or one of the newer looks. */
 export async function getHardwareStyle(db: Db): Promise<HardwareStyle> {
-  return (await read(db, "hardware_style")) === "rings" ? "rings" : "cards";
+  const v = await read(db, "hardware_style");
+  return isHardwareStyle(v) ? v : "cards";
 }
 
 export async function setHardwareStyle(db: Db, style: HardwareStyle, actor: string) {

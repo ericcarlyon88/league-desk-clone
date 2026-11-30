@@ -1,5 +1,6 @@
 import { HardwareMark } from "@/components/hardware/HardwareMark";
-import { TIER_LABEL, type HardwareStyle } from "@/components/hardware/hardware-art";
+import { TIER_LABEL } from "@/components/hardware/hardware-art";
+import { STYLES, isCompact } from "@/components/hardware/hardware-styles";
 import { getDb } from "@/db/client";
 import { can } from "@/lib/auth/roles";
 import { requireAdmin } from "@/lib/auth/web";
@@ -13,10 +14,6 @@ import { runAwardRulesAction, saveArtStyleAction, saveGuestPointsAction, setAwar
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Hardware" };
 
-const STYLES: { key: HardwareStyle; label: string; help: string }[] = [
-  { key: "cards", label: "Chrome cards", help: "Trading cards. Best on trophy shelves and award pages. Default." },
-  { key: "rings", label: "Halo rings", help: "Ring tops. Stay readable small, in tables and lists." },
-];
 
 export default async function HardwareAdmin({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
   const me = await requireAdmin();
@@ -67,17 +64,17 @@ export default async function HardwareAdmin({ searchParams }: { searchParams: Pr
       </Sec>
 
       <form action={saveArtStyleAction}>
-        <Sec title="Art style" note={look ? "The whole site uses one. Visitors can't switch it." : "The whole site uses one. Only an owner can change it."}>
+        <Sec title="Art style" more={{ href: "/admin/hardware/styles", label: "Compare every style" }} note={look ? "The whole site uses one. Visitors can't switch it. Draft styles are new; compare them before choosing." : "The whole site uses one. Only an owner can change it."}>
           <fieldset disabled={!look} style={{ border: 0, padding: 0, margin: 0 }}>
             <legend className="sr">Art style</legend>
             <div className="radio-cards">
               {STYLES.map((s) => (
                 <label key={s.key}>
-                  <span className="top"><input type="radio" name="style" value={s.key} defaultChecked={style === s.key} /> {s.label}</span>
+                  <span className="top"><input type="radio" name="style" value={s.key} defaultChecked={style === s.key} /> {s.label}{s.draft && <span className="tag warn" style={{ marginLeft: 6 }}>Draft</span>}</span>
                   <span className="muted" style={{ fontSize: 14 }}>{s.help}</span>
                   <span style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
                     {sample.map((a) => (
-                      <HardwareMark key={a.id} style={s.key} award={{ id: a.id, name: a.name, tier: asTier(a.tier), pts: pointsLabel(a.points) }} width={s.key === "cards" ? 96 : 88} animate={false} />
+                      <HardwareMark key={a.id} style={s.key} award={{ id: a.id, name: a.name, tier: asTier(a.tier), pts: pointsLabel(a.points) }} width={isCompact(s.key) ? 84 : 92} animate={false} />
                     ))}
                   </span>
                 </label>

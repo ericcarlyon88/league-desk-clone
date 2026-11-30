@@ -30,6 +30,7 @@ export const COLORS = {
 } as const;
 
 export const TIER_COLOR: Record<TierKey, string> = {
+  founder: "#a5b4fc",
   dynasty: "#fbbf24",
   allpro: "#4ade80",
   legendary: "#f87171",

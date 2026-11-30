@@ -104,9 +104,15 @@ export const landlord: Rule = (ctx) => {
   return out;
 };
 
+/** Founder tier, no points: owned a team in the founding season and still owns one in the newest season. */
 export const original: Rule = (ctx) => {
   const s = ctx.seasons.find((x) => x.year === ctx.firstSeason);
-  return s ? s.teams.filter((t) => t.ownerId != null).map((t) => grant(s, "original", t.clubId, `Owned a team in the ${s.year} founding season`)) : [];
+  const now = ctx.seasons[ctx.seasons.length - 1];
+  if (!s || !now) return [];
+  const playing = new Set(now.teams.map((t) => t.ownerId).filter((o) => o != null));
+  return s.teams
+    .filter((t) => t.ownerId != null && playing.has(t.ownerId))
+    .map((t) => grant(s, "original", t.clubId, `Founding member: played in ${s.year} and still playing in ${now.year}`));
 };
 
 export const ironMan: Rule = (ctx) => {

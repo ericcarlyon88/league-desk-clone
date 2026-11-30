@@ -9,10 +9,8 @@
  *   <HardwareMark style={hardwareStyle} award={{ id, name, tier, pts }} step="gold" state="earned" width={160} />
  */
 import { useEffect, useId, useMemo, useState, type CSSProperties, type PointerEvent } from "react";
+import { renderStyled, viewBoxOf } from "./hardware-styles";
 import {
-  CARD_VIEWBOX,
-  RING_VIEWBOX,
-  renderMark,
   type HardwareStyle,
   type MarkState,
   type Step,
@@ -47,12 +45,12 @@ export function HardwareMark({ style, award, step = null, state = "earned", widt
   const uid = useId().replace(/[^A-Za-z0-9_-]/g, "");
   const reduced = usePrefersReducedMotion();
   const motion = animate && !reduced && state === "earned";
-  const vb = style === "rings" ? RING_VIEWBOX : CARD_VIEWBOX;
+  const vb = viewBoxOf(style);
   const height = Math.round((width * vb[3]) / vb[2]);
 
   const svg = useMemo(
     () =>
-      renderMark(style, {
+      renderStyled(style, {
         awardId: award.id,
         tier: award.tier,
         name: award.name,
@@ -84,7 +82,7 @@ export function HardwareMark({ style, award, step = null, state = "earned", widt
     display: "inline-block",
     lineHeight: 0,
     transform: tilt
-      ? `perspective(700px) rotateX(${((0.5 - y) * (style === "rings" ? 12 : 16)).toFixed(2)}deg) rotateY(${((x - 0.5) * (style === "rings" ? 12 : 18)).toFixed(2)}deg) scale(1.04)`
+      ? `perspective(700px) rotateX(${((0.5 - y) * (style === "cards" ? 16 : 12)).toFixed(2)}deg) rotateY(${((x - 0.5) * (style === "cards" ? 18 : 12)).toFixed(2)}deg) scale(1.04)`
       : "perspective(700px) rotateX(0deg) rotateY(0deg) scale(1)",
     transition: tilt ? "transform 80ms linear" : "transform 450ms ease-out",
     willChange: canTilt ? "transform" : undefined,

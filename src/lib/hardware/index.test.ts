@@ -12,7 +12,10 @@ describe("hardware catalog", () => {
       await seedDefaults(db); // idempotent
       const list = await listAwards(db);
       expect(list).toHaveLength(58);
-      expect(list[0]?.id).toBe("dynasty");
+      expect(list[0]?.id).toBe("original");
+      expect(list[0]?.tier).toBe("founder");
+      expect(list[0]?.points).toBe(0);
+      expect(list[1]?.id).toBe("dynasty");
       expect(list.at(-1)?.tier).toBe("waiverwire");
       const sacko = list.find((a) => a.id === "the-sacko");
       expect(sacko?.points).toBe(-40);
@@ -35,6 +38,7 @@ describe("hardware catalog", () => {
   it("labels points with a real minus sign and maps admin status to the drawn state", () => {
     expect(pointsLabel(100)).toBe("+100");
     expect(pointsLabel(-40)).toBe("−40");
+    expect(pointsLabel(0)).toBe("");
     expect(heldState("enabled")).toBe("earned");
     expect(heldState("disabled")).toBe("paused");
     expect(heldState("archived")).toBe("retired");

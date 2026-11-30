@@ -117,8 +117,11 @@ describe("career awards", () => {
     expect(d.filter((x) => x.ownerId === 10).map((x) => [x.step, x.week])).toEqual([["bronze", 2]]);
   });
 
-  it("Original goes to every 2013-style founding owner", () => {
+  it("Original (Founder tier) goes to founding owners still playing", () => {
     expect(clubs("original")).toEqual([1, 2, 3, 4]);
+    // Only founders still playing in the newest season.
+    const later = season({ year: 2021, teams: [1, 3].map((c) => ({ clubId: c, ownerId: c * 10, seed: c, finalRank: c, divisionId: null })) });
+    expect(run("original", ctxOf([basicSeason(), later])).map((d) => d.clubId).sort()).toEqual([1, 3]);
   });
 
   it("Landlord is per rival", () => {
