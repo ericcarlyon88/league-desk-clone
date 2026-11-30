@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>League Desk Hardware Catalog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* One grid of hardware sorted by hidden tier rank, then points. Tier shows only as a left accent unless Reveal Tiers is on. Dark by design to match the site. */
+:root{
+  color-scheme:dark;
+  --ink:#0b0d12;--ink-2:#13161d;--ink-3:#1b1f28;--line:#2a2f3a;--paper:#f2efe7;--muted:#a19d93;--gold:#fbbf24;
+%%TIERCSS%%
+  --display:"Barlow Condensed","Arial Narrow",ui-sans-serif,system-ui,sans-serif;--serif:"Source Serif 4",Georgia,ui-serif,serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+%%TIERCLS%%
+*{box-sizing:border-box}
+html,body{background:var(--ink)}
+body{margin:0;color:var(--paper);font-family:var(--serif);font-size:16px;line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-left,0px)) 64px}
+h1,h2,h3{font-family:var(--display);text-transform:uppercase;letter-spacing:.02em;margin:0;text-wrap:balance}
+.kicker{font-family:var(--display);text-transform:uppercase;letter-spacing:.14em;font-size:13px;color:var(--gold);font-weight:600}
+.ver{display:inline-block;margin-top:8px;font-family:var(--mono);font-size:11.5px;color:var(--ink);background:var(--gold);padding:2px 8px;border-radius:2px}
+h1{font-size:clamp(36px,8vw,58px);line-height:.95;font-weight:800;margin-top:8px}
+.lede{color:var(--muted);margin:12px 0 0;max-width:64ch}
+.hero{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}.hero img{width:72px;height:auto}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--ink) 92%,transparent);backdrop-filter:blur(6px);margin:22px -16px 0;padding:10px 16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.views{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.views button{font:600 15px/1 var(--display);text-transform:uppercase;letter-spacing:.06em;background:transparent;color:var(--muted);border:0;padding:9px 14px;cursor:pointer;min-height:40px}
+.views button[aria-pressed="true"]{background:var(--paper);color:var(--ink)}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,.reveal{font:500 14px/1 var(--display);text-transform:uppercase;letter-spacing:.05em;background:var(--ink-2);color:var(--paper);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-height:40px}
+.reveal{cursor:pointer;color:var(--muted)} .reveal[aria-pressed="true"]{color:var(--gold);border-color:var(--gold)}
+button:focus-visible,select:focus-visible,th button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.legend{display:none;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font:600 13px/1.2 var(--display);text-transform:uppercase;letter-spacing:.06em}
+body.reveal-on .legend{display:flex}
+.lg{display:flex;align-items:center;gap:6px;color:var(--tc)} .lg i{width:10px;height:10px;background:var(--tc);border-radius:2px} .lg em{font-style:normal;color:var(--muted);font-weight:500;letter-spacing:.03em;text-transform:none;font-family:var(--serif);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px;margin-top:18px}
+.card{position:relative;display:grid;grid-template-columns:84px 1fr;gap:12px;background:var(--ink-2);border:1px solid var(--line);border-left:3px solid var(--tc);border-radius:8px;padding:14px 14px 13px 12px}
+.card img.m{width:84px;height:auto;display:block}
+.card .b{min-width:0}
+.card .hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.card h3{font-size:21px;font-weight:700;line-height:1.05}
+.pts{font-family:var(--mono);font-size:13px;white-space:nowrap;color:var(--paper)} .pts.neg{color:#f87171}
+.cad{font:600 12.5px/1.2 var(--display);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-top:4px}
+.desc{margin:6px 0 0;font-size:15px}
+.note{margin:6px 0 0;font-size:13px;color:var(--gold)}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.tag{font-family:var(--mono);font-size:10.5px;padding:2px 6px;background:var(--ink-3);border:1px solid var(--line);color:var(--muted);border-radius:2px}
+.tag.new{color:var(--ink);background:var(--gold);border-color:var(--gold)}
+.tierlbl{display:none;font:700 11.5px/1 var(--display);text-transform:uppercase;letter-spacing:.1em;color:var(--tc);border:1px solid var(--tc);border-radius:3px;padding:3px 6px 2px;margin-top:8px;width:max-content}
+body.reveal-on .tierlbl{display:block}
+.steps{display:flex;gap:10px;margin-top:9px}.steps figure{margin:0;display:grid;justify-items:center;gap:1px}.steps img{width:40px;height:auto}.steps figcaption{font:600 11px/1.1 var(--display);text-transform:uppercase;color:var(--muted);letter-spacing:.04em}
+.sample{display:flex;gap:10px;align-items:flex-start;margin-top:18px;padding:10px 12px;border:1px dashed #f87171;color:#fca5a5;font-size:14px;border-radius:6px}
+.sample b{font-family:var(--mono);font-size:11px;letter-spacing:.06em;border:1px solid currentColor;padding:1px 5px;white-space:nowrap}
+.tblwrap{margin-top:14px;overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{background:var(--ink-2);font:600 13px/1 var(--display);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+th button{all:unset;cursor:pointer;display:inline-flex;gap:4px;align-items:center}
+th[aria-sort="ascending"] button::after{content:"▲";font-size:9px;color:var(--gold)} th[aria-sort="descending"] button::after{content:"▼";font-size:9px;color:var(--gold)}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+td.rk{font:800 22px/1 var(--display);width:56px}
+td.mgr{white-space:nowrap;font:700 18px/1.1 var(--display);text-transform:uppercase;letter-spacing:.03em}
+.sig{display:flex;gap:6px;align-items:center}.sig img{width:34px;height:34px}.sig span{font-size:13px;color:var(--muted)}
+.scorebar{height:6px;background:var(--ink-3);border-radius:3px;margin-top:5px;overflow:hidden}.scorebar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#f87171)}
+section.info{margin-top:40px}
+.sec-head{border-bottom:2px solid var(--paper);padding-bottom:6px}.sec-head h2{font-size:26px;font-weight:800}
+.rules{display:grid;gap:9px;margin-top:12px;padding:0;list-style:none;max-width:80ch}
+.rules li{display:grid;grid-template-columns:20px 1fr;gap:8px}
+.rules li::before{content:"";width:9px;height:9px;margin-top:8px;background:var(--gold);transform:rotate(45deg);justify-self:center}
+footer{margin-top:36px;color:var(--muted);font-size:12.5px;font-family:var(--mono)}
+[hidden]{display:none!important}
+@media (max-width:420px){.card{grid-template-columns:72px 1fr}.card img.m{width:72px}.views button{padding:9px 10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">League of Champs!! · Gridiron Progression · Nov 28, 2026</div>
+  <span class="ver">%%VERSION%%</span>
+  <h1>The Hardware Catalog</h1>
+  <p class="lede">Every trophy, honour, gameball and penalty on League Desk in one grid. Each award has one exact rule that code computes from verified ESPN data. Its hidden tier sets the order and the colour on its left edge. Switch between the two art sets, Chrome cards and Halo rings, with the buttons above the grid; the site admin picks which one the league sees.</p>
+  <div class="hero">%%HERO%%</div>
+
+  <div class="bar">
+    <div class="views" role="group" aria-label="View">
+      <button type="button" data-view="catalog" aria-pressed="true">All Hardware</button>
+      <button type="button" data-view="rank" aria-pressed="false">Player Rankings</button>
+    </div>
+    <div class="tools" id="catTools">
+      <label><span class="sr" hidden>Sort</span>
+        <select id="sort" aria-label="Sort hardware">
+          <option value="prestige">Prestige</option>
+          <option value="high">Highest Points</option>
+          <option value="low">Lowest / Penalties</option>
+          <option value="alpha">Alphabetical</option>
+        </select></label>
+      <div class="views" role="group" aria-label="Art set"><button type="button" data-art="cards" aria-pressed="true">Cards</button><button type="button" data-art="rings" aria-pressed="false">Rings</button></div>
+      <button type="button" class="reveal" id="reveal" aria-pressed="false">Reveal Tiers</button>
+    </div>
+  </div>
+  <div class="legend" aria-label="Tier key">%%LEGEND%%</div>
+
+  <main id="catalog"><div class="grid" id="grid"></div></main>
+
+  <main id="rank" hidden>
+    <div class="sample"><b>SAMPLE</b><span>These managers and counts are made up to show the layout. The table fills from the league's computed awards once the site imports and verifies every season.</span></div>
+    <div class="tblwrap"><table>
+      <thead><tr>
+        <th data-k="rank" aria-sort="ascending"><button type="button">Rank</button></th>
+        <th data-k="manager"><button type="button">Manager</button></th>
+        <th data-k="score"><button type="button">Hardware Score</button></th>
+        <th data-k="total"><button type="button">Total Trophies</button></th>
+        <th data-k="sig"><button type="button">Signature Hardware</button></th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </main>
+
+  <section class="info"><div class="sec-head"><h2>Ground rules</h2></div>
+    <ul class="rules">
+      <li><span><b>Verified seasons only.</b> Awards are computed for a season only after its scores add up to ESPN's own totals. Lineup awards also need that season's lineups to add up to every game score.</span></li>
+      <li><span><b>Computed, never typed.</b> One rule per award, rerun over the whole history after each import. Any change is logged.</span></li>
+      <li><span><b>Cross-checked with ESPN.</b> Where ESPN states the answer (champion, final rank, seed, record), our result must agree or that season's awards stay hidden.</span></li>
+      <li><span><b>Trophies follow the owner.</b> A cabinet moves with the person. Team pages still list what was won under their name.</span></li>
+      <li><span><b>Ties share.</b> Exact ties to the hundredth give the award to everyone tied. Ranking ties break by more Champs Cups, then more Runner-up finishes, then fewer Sackos.</span></li>
+      <li><span><b>Admin controls.</b> Admin › Hardware picks the art set the whole site shows (Chrome cards by default, or Halo rings), whether guests see points (hidden by default), and each award's status: enabled, disabled (paused, earned ones kept) or archived (retired, earned ones kept). Every change is in the audit log.</span></li>
+      <li><span><b>Hardware Score.</b> The sum of every award's points an owner holds. Each milestone step adds its own points. Waiver Wire awards subtract.</span></li>
+    </ul>
+  </section>
+  <footer>Proposal only. Nothing here is computed yet. %%COUNT%% awards.</footer>
+</div>
+<script type="application/json" id="rankings-data"></script>
+<script>
+const TIERS=%%TIERS%%;
+const TROPHIES=%%DATA%%;
+const SAMPLE=%%SAMPLE%%;
+const byId=Object.fromEntries(TROPHIES.map(t=>[t.id,t]));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let ART="cards";const pic=o=>ART==="rings"&&o.ring?o.ring:o.img;
+const SORTS={
+  prestige:(a,b)=>TIERS[a.tier].rank-TIERS[b.tier].rank||b.pts-a.pts||a.name.localeCompare(b.name),
+  high:(a,b)=>b.pts-a.pts||TIERS[a.tier].rank-TIERS[b.tier].rank,
+  low:(a,b)=>a.pts-b.pts||TIERS[a.tier].rank-TIERS[b.tier].rank,
+  alpha:(a,b)=>a.name.localeCompare(b.name)
+};
+function card(t){
+  const steps=t.steps?`<div class="steps">${t.steps.map(s=>`<figure><img src="${pic(s)}" alt=""><figcaption>${esc(s.label)}</figcaption></figure>`).join('')}</div>`:'';
+  const tags=(t.data||[]).map(d=>`<span class="tag">${esc(d)}</span>`).join('')+(t.isNew?'<span class="tag new">NEW</span>':'');
+  return `<article class="card tc-${t.tier}" data-tier="${t.tier}"><img class="m" src="${pic(t)}" alt="${esc(t.name)}"><div class="b">
+<div class="hd"><h3>${esc(t.name)}</h3><span class="pts${t.pts<0?' neg':''}">${esc(t.ptsLabel)}</span></div>
+<div class="cad">${esc(t.cadence)}</div><p class="desc">${esc(t.desc)}</p>${t.note?`<p class="note">${esc(t.note)}</p>`:''}${steps}
+<div class="tags">${tags}</div><div class="tierlbl">${esc(TIERS[t.tier].label)}</div></div></article>`;
+}
+const grid=document.getElementById('grid'),sortSel=document.getElementById('sort');
+function renderGrid(){grid.innerHTML=[...TROPHIES].sort(SORTS[sortSel.value]).map(card).join('');}
+sortSel.addEventListener('change',renderGrid);
+const rev=document.getElementById('reveal');
+rev.addEventListener('click',()=>{const on=rev.getAttribute('aria-pressed')!=='true';rev.setAttribute('aria-pressed',on);document.body.classList.toggle('reveal-on',on);});
+
+/* Rankings: real data goes in #rankings-data as [{manager, counts:{awardId:n}}]; milestone counts are the highest step reached (1-3). */
+let rankData;try{const raw=document.getElementById('rankings-data').textContent.trim();rankData=raw?JSON.parse(raw):null;}catch(e){rankData=null}
+const isSample=!rankData;rankData=rankData||SAMPLE;
+if(!isSample)document.querySelector('.sample').hidden=true;
+function score(c){let s=0,n=0;for(const[id,k]of Object.entries(c)){const t=byId[id];if(!t)continue;if(t.steps){for(let i=0;i<k;i++)s+=t.steps[i].pts;n+=k}else{s+=t.pts*k;if(t.pts>0)n+=k}}return[s,n]}
+function signature(c){const held=Object.keys(c).map(id=>byId[id]).filter(t=>t&&t.pts>0);held.sort(SORTS.prestige);return held[0]||null}
+let ROWS=rankData.map(r=>{const[s,n]=score(r.counts);const sig=signature(r.counts);return{manager:r.manager,score:s,total:n,sig,sigRank:sig?TIERS[sig.tier].rank*1000-sig.pts:99999,counts:r.counts}});
+ROWS.sort((a,b)=>b.score-a.score||(b.counts['the-champs-cup']||0)-(a.counts['the-champs-cup']||0)||(b.counts['runner-up']||0)-(a.counts['runner-up']||0)||(a.counts['the-sacko']||0)-(b.counts['the-sacko']||0));
+ROWS.forEach((r,i)=>r.rank=i+1);
+const maxS=Math.max(...ROWS.map(r=>r.score),1);
+let sortK='rank',dir=1;
+const keyFn={rank:r=>r.rank,manager:r=>r.manager,score:r=>r.score,total:r=>r.total,sig:r=>r.sigRank};
+function renderRows(){
+  const rs=[...ROWS].sort((a,b)=>{const x=keyFn[sortK](a),y=keyFn[sortK](b);return(typeof x==='string'?x.localeCompare(y):x-y)*dir});
+  document.getElementById('rows').innerHTML=rs.map(r=>`<tr><td class="rk">${r.rank}</td><td class="mgr">${esc(r.manager)}</td>
+<td class="num">${r.score}<div class="scorebar"><i style="width:${Math.max(0,r.score/maxS*100).toFixed(1)}%"></i></div></td><td class="num">${r.total}</td>
+<td>${r.sig?`<div class="sig"><img src="${r.sig.ring||r.sig.img}" alt=""><span>${esc(r.sig.name)}</span></div>`:'—'}</td></tr>`).join('');
+  document.querySelectorAll('th[data-k]').forEach(th=>th.setAttribute('aria-sort',th.dataset.k===sortK?(dir===1?'ascending':'descending'):'none'));
+}
+document.querySelectorAll('th[data-k] button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;if(k===sortK)dir=-dir;else{sortK=k;dir=(k==='score'||k==='total')?-1:1}renderRows();}));
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{
+  const v=b.dataset.view;document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  document.getElementById('catalog').hidden=v!=='catalog';document.getElementById('rank').hidden=v!=='rank';
+  document.getElementById('catTools').style.visibility=v==='catalog'?'visible':'hidden';
+  document.querySelector('.legend').style.display=v==='catalog'?'':'none';
+}));
+document.querySelectorAll('[data-art]').forEach(b=>b.addEventListener('click',()=>{ART=b.dataset.art;document.querySelectorAll('[data-art]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderGrid();}));
+renderGrid();renderRows();
+</script>
+</body>
+</html>
