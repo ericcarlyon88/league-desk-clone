@@ -67,7 +67,29 @@ export const byeCount = (playoffTeams: number) => {
   return p - playoffTeams;
 };
 
+/** Chances for one club in one scenario. */
+export type Scenario = { clubId: number; playoffs: number; bye: number; title: number };
+
+/** What one remaining game decides: every club's chances if the home side wins, and if the away side wins. */
+export type GameImpact = {
+  week: number;
+  homeClubId: number;
+  awayClubId: number;
+  /** Share of runs the home side won (the model's win probability). */
+  homeWinProb: number;
+  ifHome: Scenario[];
+  ifAway: Scenario[];
+};
+
 export function playoffOdds(input: OddsInput): TeamOdds[] {
+  return simulate(input).teams;
+}
+
+/**
+ * The simulation. Besides each club's chances, it splits the runs by the result of every remaining game, so the
+ * effect of each game on every club comes from the same runs (no extra simulation).
+ */
+export function simulate(input: OddsInput): { teams: TeamOdds[]; games: GameImpact[] } {
   const { clubs, played, remaining, playoffTeams } = input;
   const sims = input.sims ?? 10000;
   const rand = mulberry32(input.seed ?? 1374431);
@@ -115,23 +137,45 @@ export function playoffOdds(input: OddsInput): TeamOdds[] {
   const byeCt = new Map<number, number>(clubs.map((c) => [c, 0]));
   const titleCt = new Map<number, number>(clubs.map((c) => [c, 0]));
   const seedCt = new Map<number, number[]>(clubs.map((c) => [c, Array(n).fill(0)]));
+  const idx = new Map(clubs.map((c, i) => [c, i]));
+  const G = remaining.length;
+  const homeWon = new Uint8Array(G);
+  const hCount = new Uint32Array(G);
+  // [game][club] counts of made / bye / title, split by the game's result.
+  const hMade = Array.from({ length: G }, () => new Uint32Array(n));
+  const aMade = Array.from({ length: G }, () => new Uint32Array(n));
+  const hBye = Array.from({ length: G }, () => new Uint32Array(n));
+  const aBye = Array.from({ length: G }, () => new Uint32Array(n));
+  const hTitle = Array.from({ length: G }, () => new Uint32Array(n));
+  const aTitle = Array.from({ length: G }, () => new Uint32Array(n));
+  const made = new Uint8Array(n);
+  const bye = new Uint8Array(n);
 
   for (let s = 0; s < sims; s++) {
     const w = new Map(wins);
     const p = new Map(pf);
-    for (const g of remaining) {
+    remaining.forEach((g, gi) => {
       const h = draw(g.homeClubId);
       const a = draw(g.awayClubId);
       p.set(g.homeClubId, p.get(g.homeClubId)! + h);
       p.set(g.awayClubId, p.get(g.awayClubId)! + a);
+      homeWon[gi] = h > a ? 1 : 0;
       if (h > a) w.set(g.homeClubId, w.get(g.homeClubId)! + 1);
       else w.set(g.awayClubId, w.get(g.awayClubId)! + 1);
-    }
+    });
+    made.fill(0);
+    bye.fill(0);
     const ranked = [...clubs].sort((a, b) => w.get(b)! - w.get(a)! || p.get(b)! - p.get(a)! || a - b);
     ranked.forEach((c, i) => {
       seedCt.get(c)![i]!++;
-      if (i < field) madeCt.set(c, madeCt.get(c)! + 1);
-      if (i < byes) byeCt.set(c, byeCt.get(c)! + 1);
+      if (i < field) {
+        madeCt.set(c, madeCt.get(c)! + 1);
+        made[idx.get(c)!] = 1;
+      }
+      if (i < byes) {
+        byeCt.set(c, byeCt.get(c)! + 1);
+        bye[idx.get(c)!] = 1;
+      }
     });
     // Bracket: slots in bracket order; seeds beyond the field are empty (a bye for the opponent).
     let alive: (number | null)[] = order.map((seed) => (seed <= field ? ranked[seed - 1]! : null));
@@ -145,9 +189,21 @@ export function playoffOdds(input: OddsInput): TeamOdds[] {
       alive = next;
     }
     if (alive[0] != null) titleCt.set(alive[0], titleCt.get(alive[0])! + 1);
+    const champ = alive[0] != null ? idx.get(alive[0])! : -1;
+    for (let gi = 0; gi < G; gi++) {
+      const home = homeWon[gi] === 1;
+      if (home) hCount[gi]!++;
+      const M = home ? hMade[gi]! : aMade[gi]!;
+      const B = home ? hBye[gi]! : aBye[gi]!;
+      for (let ci = 0; ci < n; ci++) {
+        if (made[ci]) M[ci]!++;
+        if (bye[ci]) B[ci]!++;
+      }
+      if (champ >= 0) (home ? hTitle[gi]! : aTitle[gi]!)[champ]!++;
+    }
   }
 
-  return clubs.map((c) => ({
+  const teams = clubs.map((c) => ({
     clubId: c,
     playoffs: madeCt.get(c)! / sims,
     bye: byeCt.get(c)! / sims,
@@ -157,4 +213,19 @@ export function playoffOdds(input: OddsInput): TeamOdds[] {
     outEveryRun: madeCt.get(c)! === 0,
     meanCenti: Math.round(model.get(c)!.mean),
   }));
+  const games: GameImpact[] = remaining.map((g, gi) => {
+    const hn = hCount[gi]!;
+    const an = sims - hn;
+    const scen = (made: Uint32Array, bye: Uint32Array, title: Uint32Array, d: number): Scenario[] =>
+      clubs.map((c, ci) => ({ clubId: c, playoffs: d ? made[ci]! / d : 0, bye: d ? bye[ci]! / d : 0, title: d ? title[ci]! / d : 0 }));
+    return {
+      week: g.week,
+      homeClubId: g.homeClubId,
+      awayClubId: g.awayClubId,
+      homeWinProb: hn / sims,
+      ifHome: scen(hMade[gi]!, hBye[gi]!, hTitle[gi]!, hn),
+      ifAway: scen(aMade[gi]!, aBye[gi]!, aTitle[gi]!, an),
+    };
+  });
+  return { teams, games };
 }

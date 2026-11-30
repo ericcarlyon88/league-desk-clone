@@ -6,6 +6,10 @@ import { ODDS_FROM_WEEK, seasonOdds } from "@/lib/site/odds";
 import { byeCount } from "@/lib/analytics/playoff-odds";
 import { SortTable } from "@/components/site/client";
 import { EmptyState, LineChart, PageHead, Sec, Spark, TeamWho, Tile, Tiles } from "@/components/site/ui";
+import { KeyGameCard } from "@/components/site/key-game";
+import { KEY_ANY_MIN, KEY_TOP_MIN, WATCH_MIN } from "@/lib/analytics/key-games";
+import type { League } from "@/lib/site/model";
+import type { SeasonOdds } from "@/lib/site/odds";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Playoff chances" };
@@ -52,6 +56,8 @@ export default async function PlayoffChances() {
         <Tile label="Out in every run" value={out} sub={out === 1 ? "team" : "teams"} />
         <Tile hi label="Title favourite" variant="s" value={L.team(s.year, fav.clubId)?.name ?? "—"} sub={`${pct(fav.title)} of runs`} />
       </Tiles>
+
+      <KeyGames L={L} odds={odds} />
 
       <Sec title="Every team" note={`Sorted by current seed. Tap a column to sort. Trend: playoff chance after each week from week ${ODDS_FROM_WEEK - 1}.`}>
         <SortTable
@@ -122,5 +128,47 @@ export default async function PlayoffChances() {
         </ul>
       </Sec>
     </>
+  );
+}
+
+/** The remaining games that move the race most: next week in full, then every flagged game after it. */
+function KeyGames({ L, odds }: { L: League; odds: SeasonOdds }) {
+  const year = odds.season.year;
+  const weeks = [...new Set(odds.keys.map((k) => k.week))].sort((a, b) => a - b);
+  const next = weeks[0];
+  const flagged = odds.keys.filter((k) => k.level);
+  const name = (c: number) => L.team(year, c)?.name ?? "A team";
+  return (
+    <Sec
+      id="key-games"
+      title="Key games"
+      note={`The games that move the playoff race most. Swing: how many percentage points of playoff chances change between the two results, added up across the league. ★★★ Key Playoff Game: the week's biggest swing, if at least ${Math.round(KEY_TOP_MIN * 100)}, or any game of ${Math.round(KEY_ANY_MIN * 100)} or more. ★★ Game to Watch: the week's second-biggest swing, if also ${Math.round(WATCH_MIN * 100)} or more.`}
+    >
+      {!flagged.length ? (
+        <EmptyState title="No game left moves the race much">The playoff field is close to settled: no remaining game swings {Math.round(WATCH_MIN * 100)} or more points of playoff chances.</EmptyState>
+      ) : (
+        weeks.map((w) => {
+          const wk = odds.keys.filter((k) => k.week === w);
+          const marked = wk.filter((k) => k.level);
+          const rest = wk.filter((k) => !k.level);
+          if (!marked.length && w !== next) return null;
+          return (
+            <div key={w}>
+              <h3 className="subhead">Week {w}{w === next ? " · next up" : ""}</h3>
+              {marked.length ? (
+                <div className="grid" style={{ "--min": "min(100%, 440px)" } as React.CSSProperties}>
+                  {marked.map((k) => <KeyGameCard key={`${k.homeClubId}-${k.awayClubId}`} L={L} season={year} k={k} />)}
+                </div>
+              ) : (
+                <p className="muted">No game this week moves the race much.</p>
+              )}
+              {w === next && rest.length > 0 && (
+                <p className="tnote">Also in week {w}: {rest.map((k) => `${name(k.homeClubId)} vs ${name(k.awayClubId)} (swing ${Math.round(k.swing * 100)})`).join("; ")}.</p>
+              )}
+            </div>
+          );
+        })
+      )}
+    </Sec>
   );
 }
