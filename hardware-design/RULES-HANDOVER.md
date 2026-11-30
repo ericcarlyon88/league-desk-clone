@@ -153,9 +153,11 @@ For Eric to look at:
 - **Goose Egg (787) and Benchwarmer (377) are frequent.** Both follow the approved rules: most Goose Eggs are
   defences with negative scores and players started on a bye or while hurt; Benchwarmer often fires on a backup QB.
   Tune or pause them in Admin › Hardware if they feel too common.
-- **Card or ring style owner-only:** still open. Today owners and editors can both change it.
-- **Duplicate owner record:** owners 11 and 44 are both "Jordan Koepke"; 44 has no teams, so it's ignored. Owners
-  "Ryan Six" and "Ryan Sixwidit" are separate records; if they're one person, merge them in the data, not in code.
+- **Card or ring style is owner-only** (Eric, Nov 30). The `site-look` permission; editors keep guest points.
+- **Owners with two ESPN accounts** are merged by `ownerMerges` in `leagues/league-of-champs.json` (Eric, Nov 30):
+  Jordan Koepke's two accounts, and Ryan Six into Ryan Sixwidit. The engine gives an owner each career milestone
+  once (`career-*`, `playoff-regular`, `gameball-collector`, `landlord` per rival, `original`, `iron-man`). To add a
+  merge, add a line there; it applies at the next start and in every import.
 - On the server, the first `npm run awards` sets the thresholds from the server's data (the same data, so the same
   values).
 

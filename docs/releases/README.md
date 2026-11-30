@@ -12,6 +12,26 @@ publishing; the first line is the release title.
 | [v0.1.1_rollback_test](v0.1.1_rollback_test.md) | Nov 30, 2026 | Deploy scripts keep Unix line endings |
 | [v0.1.0](v0.1.0.md) | Nov 29, 2026 | The backbone: verified import, admin, jobs, server kit |
 
+## How to publish a release (step by step)
+
+**Always release from `main`. Never pick a `claude/...` or other work branch.** Work branches are where changes wait
+for review; once their pull request is merged, the changes are on `main`.
+
+1. **Merge the pull requests first.** On GitHub, open **Pull requests**. For each one you want in the release, open it,
+   then click **Merge pull request** → **Confirm merge**. If GitHub offers **Delete branch** afterwards, that's safe.
+   If two pull requests build on each other, merge the older one first.
+2. **Start the release.** Go to the repo's main page → **Releases** (right-hand side) → **Draft a new release**.
+3. **Tag:** click **Choose a tag**, type the new version, e.g. `v0.1.5`, and pick **Create new tag on publish**.
+   - Exactly `v` + three numbers: `v0.1.5`. Not `v.0.1.5`, not `0.1.5`, nothing after it. The server only deploys
+     tags in that exact form, and only one higher than what it's running.
+4. **Target:** leave it on **`main`**.
+5. **Title:** the first line of `docs/releases/vX.Y.Z.md`, without the `#` (e.g. `v0.1.5: the whole site, and
+   trophies`).
+6. **Description:** paste the rest of that file.
+7. Leave **Set as a pre-release** unticked and click **Publish release**.
+8. **Within about 5 minutes** the server builds and switches to it. If its health check fails, it goes back to the
+   previous release by itself and posts to Discord. Then check the site and Admin › Data health.
+
 ## For every new release
 
 1. Before publishing, copy [TEMPLATE.md](TEMPLATE.md) to `vX.Y.Z.md` (higher than every tag so far, plain
