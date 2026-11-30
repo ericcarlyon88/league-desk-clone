@@ -39,7 +39,8 @@ Clean-up: disable the `testviewer` account on Admin › Admins.
 ## Phase 4. Analytics and playoff chances: next
 
 - [ ] Eric has reviewed the season and owner pages and the numbers match what he knows _(analytics v1 is built)_
-- [ ] Back-test: teams given about 70% made it about 70% of the time
+- [ ] Back-test: teams given about 70% made it about 70% of the time _(playoff chances page built Nov 30; the
+  back-test over past seasons isn't run yet)_
 - [ ] Clinched and eliminated flags are never wrong in any past season
 
 ## Phase 5. Articles on a schedule
@@ -52,12 +53,13 @@ Clean-up: disable the `testviewer` account on Admin › Admins.
 
 - [x] Eric approves the catalog and the art direction _(58 awards in 9 tiers, Nov 29; v2 Chrome cards and Halo
   rings, admin page and public page built in PR #13, Nov 30)_
-- [ ] Every automatic award matches the verified data for every season _(award rules not built; a decision is open
-  on starting them before phase 4 and 5)_
+- [x] Every automatic award matches the verified data for every season _(award rules built for all 58 awards,
+  Nov 30; `npm run awards -- --check` shows the computed champion, runner-up and last place equal ESPN's in all 13
+  finished seasons, 2013 to 2025. Eric still to review the grants on the owner pages.)_
 
 ## Phase 7. Launch
 
-- [ ] Phone layout reviewed on Eric's phone _(round-1 mockups for every page exist in `ui-designs/`, waiting for
-  Eric's review)_
+- [ ] Phone layout reviewed on Eric's phone _(every page is built in the app in the round-1 look, Nov 30; checked at
+  390 px wide with no sideways scrolling. Waiting for Eric's review on his phone.)_
 - [ ] Old and new sites run side by side for one week with no data differences
 - [ ] Eric switches the address over

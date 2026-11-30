@@ -1,27 +1,35 @@
 import { requireAdmin } from "@/lib/auth/web";
+import { AdminNav } from "@/components/site/client";
 import { signOutAction } from "../login/actions";
 
 export const dynamic = "force-dynamic";
+
+const ITEMS = [
+  { href: "/admin", label: "Admin home" },
+  { href: "/admin/health", label: "Data health" },
+  { href: "/admin/articles", label: "Articles" },
+  { href: "/admin/hardware", label: "Hardware" },
+  { href: "/admin/admins", label: "Admins" },
+  { href: "/admin/audit", label: "Audit log" },
+];
 
 /** Every page under /admin except sign-in needs a signed-in admin. */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const me = await requireAdmin();
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/10 pb-3 text-sm">
-        <a href="/admin" className="hover:text-accent">Admin home</a>
-        <a href="/admin/health" className="hover:text-accent">Data health</a>
-        <a href="/admin/hardware" className="hover:text-accent">Hardware</a>
-        <a href="/admin/admins" className="hover:text-accent">Admins</a>
-        <a href="/admin/audit" className="hover:text-accent">Audit log</a>
-        <span className="ml-auto text-white/60">
-          {me.username} · {me.role}
-        </span>
-        <form action={signOutAction}>
-          <button className="text-white/70 hover:text-accent">Sign out</button>
-        </form>
-      </div>
-      {children}
-    </div>
+    <>
+      <nav className="adminnav" aria-label="Admin">
+        <div className="wrap">
+          <AdminNav items={ITEMS} />
+          <span className="admin-me">
+            {me.username} · {me.role}
+            <form action={signOutAction}>
+              <button className="btn sm" type="submit">Sign out</button>
+            </form>
+          </span>
+        </div>
+      </nav>
+      <main id="main" className="wrap">{children}</main>
+    </>
   );
 }

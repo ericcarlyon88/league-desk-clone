@@ -364,12 +364,19 @@ export const awardGrants = pgTable(
     ownerId: integer("owner_id").references(() => owners.id),
     /** The fact behind it, in words, e.g. "Scored 187.42 in week 6". */
     reason: text("reason").notNull(),
+    /** Per-rival awards (Landlord): the owner beaten. Null otherwise. */
+    rivalOwnerId: integer("rival_owner_id"),
+    /**
+     * One grant per award, step, season, week, club and rival: "award|step|season|week|club|rival". Unique, so running
+     * the rules twice can never duplicate a trophy. Null only for grants made by hand before this column existed.
+     */
+    naturalKey: text("natural_key"),
     grantedBy: text("granted_by").notNull().default("rule"),
     grantedAt: timestamp("granted_at", { withTimezone: true }).notNull().defaultNow(),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
     revokedReason: text("revoked_reason"),
   },
-  (t) => [index("award_grants_club").on(t.clubId), index("award_grants_season").on(t.season)],
+  (t) => [index("award_grants_club").on(t.clubId), index("award_grants_season").on(t.season), uniqueIndex("award_grants_natural_key").on(t.naturalKey)],
 );
 
 // ---------------------------------------------------------------------------------------------------------------

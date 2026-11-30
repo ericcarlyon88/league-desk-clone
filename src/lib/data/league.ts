@@ -76,6 +76,28 @@ export async function lineupsOf(db: Db, year: number): Promise<Lineup[]> {
     .where(eq(lineupEntries.season, year));
 }
 
+/** One verified season's lineup lines with player names, optionally for one scoring period. */
+export async function namedLineupsOf(db: Db, year: number, scoringPeriod?: number) {
+  const [season] = await db.select({ verifiedAt: seasons.verifiedAt }).from(seasons).where(eq(seasons.year, year));
+  if (!season?.verifiedAt) throw new SeasonNotVerified(year);
+  const where = scoringPeriod === undefined ? eq(lineupEntries.season, year) : and(eq(lineupEntries.season, year), eq(lineupEntries.scoringPeriod, scoringPeriod));
+  return db
+    .select({
+      scoringPeriod: lineupEntries.scoringPeriod,
+      clubId: lineupEntries.clubId,
+      playerId: lineupEntries.playerId,
+      slot: lineupEntries.slot,
+      started: lineupEntries.started,
+      pointsCenti: lineupEntries.pointsCenti,
+      projectedCenti: lineupEntries.projectedCenti,
+      position: players.position,
+      name: players.fullName,
+    })
+    .from(lineupEntries)
+    .innerJoin(players, eq(players.id, lineupEntries.playerId))
+    .where(where);
+}
+
 export async function picksOf(db: Db, year: number) {
   return db
     .select({

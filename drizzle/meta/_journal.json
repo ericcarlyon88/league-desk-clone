@@ -64,6 +64,13 @@
       "when": 1796059522522,
       "tag": "0008_hardware_v2",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796071523154,
+      "tag": "0009_hardware_grant_keys",
+      "breakpoints": true
     }
   ]
 }

@@ -6,7 +6,7 @@
   "espnLeagueId": "1374431",
   "firstSeason": 2013,
   "timezone": "America/Chicago",
-  "colors": { "ink": "#0b0d10", "paper": "#f5f3ee", "accent": "#d4a017" },
+  "colors": { "ink": "#0b0d12", "paper": "#f2efe7", "accent": "#fbbf24" },
   "schedules": [
     { "type": "recap", "label": "Weekly Recap", "draftDay": 2, "draftTime": "06:00", "publishDay": 2, "publishTime": "09:00", "firstWeek": 1, "lastWeek": null },
     { "type": "power-rankings", "label": "Power Rankings", "draftDay": 2, "draftTime": "06:00", "publishDay": 3, "publishTime": "09:00", "firstWeek": 1, "lastWeek": 14 },

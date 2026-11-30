@@ -1,0 +1,52 @@
+import Link from "next/link";
+import { league } from "@/config/league";
+import { SiteNav } from "@/components/site/client";
+
+const NAV = [
+  { href: "/", label: "Home" },
+  { href: "/seasons", label: "Seasons" },
+  { href: "/owners", label: "Owners" },
+  { href: "/records", label: "Records" },
+  { href: "/stats", label: "Stats" },
+  { href: "/hardware", label: "Hardware" },
+  { href: "/articles", label: "Articles" },
+  { href: "/playoff-chances", label: "Playoff Chances" },
+];
+
+export default function SiteLayout({ children }: { children: React.ReactNode }) {
+  const cfg = league();
+  return (
+    <>
+      <a className="skip" href="#main">Skip to content</a>
+      <header className="site-hd">
+        <div className="wrap">
+          <Link className="brand" href="/">
+            <i aria-hidden />
+            <span>
+              <b>{cfg.siteName}</b>
+              <span>{cfg.leagueName}</span>
+            </span>
+          </Link>
+          <SiteNav items={NAV} />
+        </div>
+      </header>
+      <main id="main" className="wrap">
+        {children}
+      </main>
+      <footer className="site-ft">
+        <div className="wrap">
+          <p>
+            {cfg.siteName} · {cfg.leagueName} · since {cfg.firstSeason}
+            <br />
+            Results are checked against ESPN league {cfg.espnLeagueId} before they appear here.
+          </p>
+          <nav aria-label="Footer">
+            <Link href="/hardware#rules">Rules &amp; scoring</Link>
+            <Link href="/about">About the numbers</Link>
+            <Link href="/admin/login">Admin sign-in</Link>
+          </nav>
+        </div>
+      </footer>
+    </>
+  );
+}
