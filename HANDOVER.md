@@ -220,9 +220,11 @@ Invoke these installed skills at their corresponding stages:
 
 ### Prompt to paste into Claude Code
 
-> Read `HANDOVER.md`, then `ui-designs/README.md` and `ui-designs/HANDOFF.md`. Commit `ui-designs/` on a branch
-> first. Then review the round-1 mockups with the design skills (design-system audit, critique, accessibility
-> review), list what you'd change, and wait for my review. Don't change anything in `src/` until I approve a page.
+> Read HANDOVER.md, then ui-designs/README.md and ui-designs/HANDOFF.md. Commit ui-designs/ on a new branch first.
+> Then immediately invoke `frontend-design` along with `design:design-system`, `design:design-critique`, and
+> `design:accessibility-review` to audit `design-system.html` and review the round-1 mockups (also note any
+> `espn-fantasy` data requirements or `design:ux-copy` improvements you spot). List everything you'd change and wait
+> for my review—do not change anything in `src/` until I approve a page.
 
 ---
 
