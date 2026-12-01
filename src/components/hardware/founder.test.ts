@@ -3,7 +3,7 @@ import { STYLES, renderStyled } from "./hardware-styles";
 
 const founder = (style: (typeof STYLES)[number]["key"], seasons?: number, state: "earned" | "locked" = "earned") =>
   renderStyled(style, { awardId: "original", tier: "founder", name: "Original", pts: "", animate: true, uid: "t", state, founder: seasons === undefined ? undefined : { since: 2013, seasons } });
-const stars = (svg: string) => (svg.match(/<g id="fot-stars">([\s\S]*?)<\/g>/)?.[1].match(/<path /g) ?? []).length;
+const stars = (svg: string) => (svg.match(/<g id="fot-stars">([\s\S]*?)<\/g>/)?.[1]?.match(/<path /g) ?? []).length;
 
 describe("Founder art", () => {
   it("draws one star per season in every style, and the laurel", () => {

@@ -1,5 +1,5 @@
 /** Catalog rows for the hardware explorer: each award with who holds it and how often. */
-import { asTier, pointsLabel, type AwardRow } from "./index";
+import { asTier, pointsLabel, publicDescription, type AwardRow } from "./index";
 import type { Holding } from "./holdings";
 import { shelfOf } from "./shelf";
 import type { League } from "@/lib/site/model";
@@ -22,7 +22,7 @@ export function explorerItems(awards: AwardRow[], holdings: Holding[], L: League
         tierLabel: TIER_LABEL[asTier(a.tier)],
         shelf: shelfOf(a),
         cadence: a.cadence,
-        desc: a.description.replace(/\s*\((proposed|formerly)[^)]*\)/gi, ""),
+        desc: publicDescription(a.description),
         pts: showPoints ? pointsLabel(a.points) : "",
         ptsLine: !showPoints ? "" : ladder ? a.steps!.map((s) => `${s.label} ${pointsLabel(s.points)}`).join(" · ") : a.points ? `${pointsLabel(a.points)}${a.id === "landlord" ? " per rival" : ""}` : "No points",
         ladder,

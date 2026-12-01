@@ -13,7 +13,7 @@ Give this file to a new Claude Code session. It is written so that session can p
 League Desk is the website for the **League of Champs!!** fantasy football league (ESPN league `1374431`, seasons
 2013 to 2026). Eric (GitHub `ericcarlyon88`) is rebuilding it from scratch in `ericcarlyon88/League-desk-test`:
 every season re-imported from ESPN and verified, better analytics, AI articles on a schedule, playoff chances from
-week 8, a reworked hardware (trophies) system, and better admin tools. The work runs in 7 gated phases. Phases 1 to
+week 8, a reworked hardware (trophies) system, and better admin tools. The work runs in 8 gated phases (phase 5, Players and live game day, was added Dec 1). Phases 1 to
 3 (the backbone) are done; the site's back end works on a test server. **The front end is still bare**, and that is
 the job this handover sets up.
 
@@ -35,17 +35,18 @@ Related docs:
   for those sides; show a "lineup incomplete" marker instead (`matchups.*_lineup_complete = false`).
 - Mockups use clearly labelled **sample** data only, never numbers that could pass for the league's real history.
 
-## 3. Where things stand (Nov 30, 2026)
+## 3. Where things stand (Dec 1, 2026)
 
 | Phase | Status |
 |---|---|
 | 1. Foundation | **Complete** (Nov 28) |
-| 2. Data backbone | **Built.** All 14 seasons verified; names, transactions, backups and replay all pass. Left: the Tuesday 2026 refresh staying verified (first one on the server is **Tue Dec 1**), Eric's 3-season spot check. The 2013 to 2016 hand lineup fill was skipped by Eric for now. |
+| 2. Data backbone | **Complete** (Dec 1). The first server refresh (Tue Dec 1) stayed verified; Eric's 3-season spot check passed. The 2013 to 2016 hand lineup fill is skipped by choice. |
 | 3. Platform backbone | **Complete on the test server** (Nov 30). All server checks passed (details below). Eric still ticks the boxes in the plan. |
-| 4. Analytics and playoff chances | **Built, waiting for Eric's review.** Analytics v1 on the season, owner, Records and Stats pages; the playoff chances page (a simulation) built Nov 30. Back-test passed Nov 30 (`docs/backtest-playoff-odds.md`, also on the page); clinch flags proven. Only Eric's review is left. |
-| 5. Articles on a schedule | Not started (tables exist, no writer yet). The public and admin article pages are built, with empty states. |
-| 6. Hardware | Catalog and art **approved and built** (PR #13). **Award rules built** for all 58 awards (Nov 30); the ESPN cross-check passes for every finished season. See `hardware-design/RULES-HANDOVER.md`. |
-| 7. Launch | **Every page built in the round-1 look** (Nov 30, branch `design/ui-round-1`). Waiting for Eric's review on his phone, then a release. |
+| 4. Analytics and playoff chances | **Complete** (Dec 1). Back-test passed (`docs/backtest-playoff-odds.md`), clinch flags proven, Eric reviewed the pages. |
+| 5. Players and live game day | **Built** (v0.1.12 Players, v0.1.13 game-day refreshes). Checks open: Eric's review of Players, and a full NFL week of refreshes on the server (Dec 3 to 8). |
+| 6. Articles on a schedule | Not started (tables exist, no writer yet). The public and admin article pages are built, with empty states. |
+| 7. Hardware | Catalog and art **approved and built** (PR #13). **Award rules built** for all 58 awards (Nov 30); the ESPN cross-check passes for every finished season. See `hardware-design/RULES-HANDOVER.md`. |
+| 8. Launch | **Every page built in the round-1 look** (Nov 30, branch `design/ui-round-1`). Waiting for Eric's review on his phone, then a release. |
 
 Phase 3 results on the test server (Nov 30):
 - Sign-in works; a viewer account can look but not change anything.
@@ -119,7 +120,7 @@ Pages (all in the round-1 look): `/`, `/seasons`, `/seasons/[year]`, `/owners`, 
 `/admin/health`, `/admin/articles`, `/admin/hardware`, `/admin/admins`, `/admin/audit`, `/admin/login`,
 `/admin/setup`.
 
-The article pages show an empty state until the writer (phase 5) publishes; they only ever show published articles
+The article pages show an empty state until the writer (phase 6) publishes; they only ever show published articles
 whose fact check passed.
 
 `npm run awards` runs the award rules (`npm run awards -- --check` runs only the ESPN cross-check). With PGlite, stop
@@ -195,7 +196,7 @@ Taken from the hardware catalog, which Eric liked:
   verified once ESPN finalises it (Tuesday 5:00 stays as the backstop). Live scores show on Home and This Week,
   labelled "Live · unofficial"; standings and stats still use verified weeks only.
 - **Hardware.** The award rules are built, so hardware sections show real trophies.
-- **Articles** are built with empty states until phase 5 publishes. **Playoff chances** are a seeded simulation
+- **Articles** are built with empty states until phase 6 publishes. **Playoff chances** are a seeded simulation
   (same numbers on every load), shown from week 8 to the end of the regular season.
 - **Final places** come only from ESPN's final rank (the mockup data had a bug that called a #1 seed "Champion").
 - **Additional analytics:** `/records` (single-game, season, streak, close-game, champion and rivalry records) and

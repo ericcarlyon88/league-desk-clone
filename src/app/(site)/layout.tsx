@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { league } from "@/config/league";
 import { SiteNav } from "@/components/site/client";
+import { appVersion } from "@/lib/version";
 
 const NAV = [
   { href: "/", label: "Home" },
@@ -17,6 +18,7 @@ const NAV = [
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   const cfg = league();
+  const version = appVersion();
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
@@ -41,6 +43,8 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
             {cfg.siteName} · {cfg.leagueName} · since {cfg.firstSeason}
             <br />
             Results are checked against ESPN league {cfg.espnLeagueId} before they appear here.
+            <br />
+            <span className="ver">{version === "dev" ? "Development build" : `Update ${version}`}</span>
           </p>
           <nav aria-label="Footer">
             <Link href="/hardware#rules">Rules &amp; scoring</Link>
