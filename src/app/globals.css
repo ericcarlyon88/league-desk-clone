@@ -286,7 +286,7 @@ tr.me td { background: color-mix(in srgb, var(--gold) 6%, transparent); }
 .kg-table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 14px; }
 .kg-table col.kg-n { width: 3.9em; }
 .kg-table th, .kg-table td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-.kg-table thead th { font: 600 11px/1.15 var(--display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); text-align: left; vertical-align: bottom; white-space: normal; }
+.kg-table thead th { font: 600 12px/1.15 var(--display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); text-align: left; vertical-align: bottom; white-space: normal; }
 .kg-table thead th.num { text-align: right; }
 .kg-table td.num { font: 500 14px/1.2 var(--mono); text-align: right; white-space: nowrap; }
 .kg-table tbody th { text-align: left; font-weight: 400; white-space: normal; text-transform: none; letter-spacing: 0; position: static; background: transparent; }
@@ -294,7 +294,7 @@ tr.me td { background: color-mix(in srgb, var(--gold) 6%, transparent); }
 .kg-name.playing { font-weight: 800; }
 .kg-table tbody th small { display: block; font-size: 12px; margin-top: 2px; }
 .kg-if { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 3px; }
-.kg-if small { font-size: 10px; letter-spacing: 0.08em; }
+.kg-if small { font-size: var(--fs-mono-s); letter-spacing: 0.06em; }
 .kg-table tbody tr:last-child > * { border-bottom: 0; }
 .kg-key { margin-top: 8px; font-size: 13px; color: var(--muted); }
 .kg-why li::before { background: var(--danger); }
@@ -382,14 +382,14 @@ dl.facts dd { margin: 0; }
 .pname a:hover b, .pname a:focus-visible b { color: var(--gold); }
 .pname small { display: block; font-size: 12px; margin-top: 2px; }
 .tsearch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; font: 600 var(--fs-label)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-.tsearch input { flex: 1 1 220px; min-height: 40px; max-width: 360px; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--ink-2); color: var(--paper); font: 500 15px/1.2 var(--mono); text-transform: none; letter-spacing: 0; }
+.tsearch input { flex: 1 1 220px; min-height: 40px; max-width: 360px; padding: 6px 12px; border: 1px solid var(--ctl); border-radius: 8px; background: var(--ink-2); color: var(--paper); font: 500 15px/1.2 var(--mono); text-transform: none; letter-spacing: 0; }
 .tsearch input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .tsearch small { font: 500 12px var(--mono); text-transform: none; letter-spacing: 0; }
 .teampick { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; font: 600 var(--fs-label)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-.teampick select { min-height: 40px; max-width: 100%; padding: 6px 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--ink-2, #14171f); color: var(--paper); font: 500 15px/1.2 var(--mono); text-transform: none; letter-spacing: 0; }
+.teampick select { min-height: 40px; max-width: 100%; padding: 6px 10px; border: 1px solid var(--ctl); border-radius: 8px; background: var(--ink-2, #14171f); color: var(--paper); font: 500 15px/1.2 var(--mono); text-transform: none; letter-spacing: 0; }
 .focusbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--gold); border-radius: 10px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 12px; }
-.legend button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--paper); font-size: 13px; font-weight: 500; line-height: 1.2; cursor: pointer; }
+.legend button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 10px; border: 1px solid var(--ctl); border-radius: 999px; background: transparent; color: var(--paper); font-size: 13px; font-weight: 500; line-height: 1.2; cursor: pointer; }
 .legend button i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .legend button[aria-pressed="true"] { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, transparent); }
 .legend button.dim { opacity: 0.55; }

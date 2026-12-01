@@ -95,7 +95,7 @@ function Matchups({ L, live, games, projOf }: { L: League; live: LiveWeek; games
                     <ClinchTag label={clinchLabel(clinch.get(c))} />
                     {hurt.length > 0 && <div className="top wrap-ok"><span className="tag bad">{hurt.length} injured starter{hurt.length === 1 ? "" : "s"}</span> {hurt.map((p) => `${p.name} (${INJURY_LABEL[p.injury!]})`).join(", ")}</div>}
                   </div>
-                  <div className="sc" title="ESPN projection for the starting lineup">{pts(projOf.get(c) ?? 0)}<small style={{ display: "block", fontSize: 11, color: "var(--muted)", fontFamily: "var(--mono)" }}>projected</small></div>
+                  <div className="sc" title="ESPN projection for the starting lineup">{pts(projOf.get(c) ?? 0)}<small style={{ display: "block", fontSize: 12, color: "var(--muted)", fontFamily: "var(--mono)" }}>projected</small></div>
                 </div>
               );
             })}

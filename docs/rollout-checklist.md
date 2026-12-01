@@ -1,6 +1,6 @@
 # League Desk rollout: phase exit checks
 
-_Updated Nov 30, 2026. Copied from the [rebuild plan](https://claude.ai/artifact/PBC4UeMLTnbdLqAbCZfTAg) with
+_Updated Dec 1, 2026. Copied from the [rebuild plan](https://claude.ai/artifact/PBC4UeMLTnbdLqAbCZfTAg) with
 today's status. Eric ticks the boxes in the plan himself; a phase starts only after the one before it is ticked.
 `[x]` = done and checked, `[ ]` = not yet. Notes in italics say what's known._
 
@@ -10,7 +10,7 @@ today's status. Eric ticks the boxes in the plan himself; a phase starts only af
 - [x] CI is green on the pull request
 - [x] PR #1 merged to `main`
 
-## Phase 2. Data backbone: built, two checks left
+## Phase 2. Data backbone: built; Eric's spot check left (the hand fill is skipped by choice)
 
 - [x] All 14 seasons say VERIFIED _(Nov 28; still true after import run 3, Nov 29)_
 - [x] Running the import twice gives the same database
@@ -20,7 +20,8 @@ today's status. Eric ticks the boxes in the plan himself; a phase starts only af
 - [x] No player shows as "Player 12345" _(all 23 placeholder names resolved, Nov 29)_
 - [x] Transactions imported for every season ESPN has them _(2018 to 2026 match, proven against ESPN's weekly
   rosters, PRs #6 to #10)_
-- [ ] 2026 refreshes after each week and stays verified _(first server refresh runs Tue Dec 1; check data health after)_
+- [x] 2026 refreshes after each week and stays verified _(Dec 1: the server's first automatic refresh, Tue 5:00, imported
+  and verified; confirmed by Eric on Data health. From v0.1.13 the week is also refreshed after each set of games.)_
 - [x] A backup restores to an identical database
 - [ ] Spot check: Eric compares three seasons he remembers well against the site _(not recorded yet)_
 
