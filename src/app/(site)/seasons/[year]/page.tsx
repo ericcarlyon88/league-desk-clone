@@ -247,6 +247,10 @@ function StandingsTable({ L, s, rows, bench, fullData }: { L: League; s: SeasonI
         initial="rk"
         dir="asc"
         minWidth={(fullData ? 1260 : 1080) + (hasDivisions(s) ? 70 : 0)}
+        views={[
+          { id: "std", label: "Standings", keys: ["rk", "team", "div", "wl", "pf", "pa", "avg", "fin"], minWidth: 780 },
+          { id: "adv", label: "Advanced", keys: ["rk", "team", "ap", "xw", "luck", "hi", "lo", "sw", "eff", "bl"], minWidth: fullData ? 1040 : 880 },
+        ]}
         cutAfter={s.playoffTeams}
         rows={rows.map((r) => {
           const b = bench.get(r.team.clubId);

@@ -9,6 +9,8 @@ import { milli, pts, record, signedPts } from "@/lib/site/format";
 import { SortTable, Tab, Tabs, TeamPicker } from "@/components/site/client";
 import { Bars, EmptyState, LineChart, PageHead, Sec, TeamWho } from "@/components/site/ui";
 import type { Game } from "@/lib/analytics/types";
+import { perfectStandings, powerHistory, scheduleSwap, swapWeeks } from "@/lib/analytics/insights";
+import { PerfectLineups, ScheduleSwap, type Person, type SwapCell } from "@/components/site/insights";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Stats" };
@@ -57,6 +59,8 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
       )}
       <Tabs label={`${s.year} stats`}>
         <Tab id="power" title="Power & luck"><Power L={L} s={s} regular={regular} f={f} /></Tab>
+        <Tab id="swap" title="Schedule swap"><SwapTab L={L} s={s} regular={regular} /></Tab>
+        <Tab id="perfect" title="Perfect lineups"><PerfectTab L={L} s={s} regular={regular} lines={usable} slotCounts={slotCounts} /></Tab>
         <Tab id="scoring" title="Scoring"><Scoring L={L} s={s} regular={regular} lines={usable} f={f} /></Tab>
         <Tab id="lineups" title="Lineups"><Lineups L={L} s={s} lines={usable} slotCounts={slotCounts} regular={regular} f={f} /></Tab>
         <Tab id="pickups" title="Pickups"><Pickups L={L} s={s} lines={usable} moves={moves} f={f} /></Tab>
@@ -126,7 +130,76 @@ function Power({ L, s, regular, f }: { L: League; s: SeasonInfo; regular: Game[]
         })}
       />
       <p className="tnote">Sorted by all-play %, the best single measure of how good a team has been regardless of schedule. Luck: wins minus expected wins. Last 3 in green or red when above or below the team&rsquo;s season average. Opp. avg: how much the opponents you faced score on average, so a high number means a hard schedule.</p>
+      <PowerHistory L={L} s={s} regular={regular} f={f} />
     </>
+  );
+}
+
+/** Power rankings after every week (all-play to date), one line per team; tap teams to compare. */
+function PowerHistory({ L, s, regular, f }: { L: League; s: SeasonInfo; regular: Game[]; f: Focus }) {
+  const clubs = L.teamsOf(s.year).map((t) => t.clubId);
+  const p = powerHistory(regular, s.standingsThrough, clubs);
+  if (p.weeks.length < 2) return null;
+  return (
+    <Sec title="Power rankings by week" note="Each team's rank after every week by all-play record to date (its record if it had played every team every week). The top three are picked to start; tap teams below the chart to add or remove them.">
+      <div className="panel">
+        <LineChart
+          label={`${s.year} power rankings by week`}
+          xLabels={p.weeks.map((w) => `Wk ${w}`)}
+          yFormat="rank"
+          invert
+          multi
+          height={340}
+          focus={f ? [f.name] : standings(L, s.year).slice(0, 3).map((r) => r.team.name)}
+          series={clubs.map((c) => ({ name: L.team(s.year, c)?.name ?? String(c), color: L.ownerColor(L.team(s.year, c)?.ownerId), values: p.ranks.get(c) ?? [] }))}
+        />
+      </div>
+    </Sec>
+  );
+}
+
+const personOf = (L: League, year: number, clubId: number): Person => {
+  const t = L.team(year, clubId);
+  return { id: t?.ownerId ?? clubId, name: t?.ownerName ?? t?.name ?? "", short: L.ownerInitials(t?.ownerId), color: L.ownerColor(t?.ownerId) };
+};
+
+function SwapTab({ L, s, regular }: { L: League; s: SeasonInfo; regular: Game[] }) {
+  const order = standings(L, s.year).map((r) => r.team.clubId);
+  if (!regular.length) return <EmptyState title="No games yet" />;
+  const m = scheduleSwap(regular, s.standingsThrough, order);
+  const name = (c: number) => L.team(s.year, c)?.name ?? "A team";
+  const cells: Record<string, SwapCell> = {};
+  for (const a of order) for (const b of order) {
+    const r = m.get(a)!.get(b)!;
+    cells[`${a}:${b}`] = { ...r, weeks: swapWeeks(regular, s.standingsThrough, a, b).map((w) => ({ week: w.week, foe: name(w.foe), us: w.us, them: w.them })) };
+  }
+  return (
+    <>
+      <p className="muted" style={{ marginTop: 0, maxWidth: "70ch" }}>What each team&rsquo;s record would be with every other team&rsquo;s schedule{s.complete ? "" : `, through week ${s.standingsThrough}`}: its own scores each week against the opponent that schedule had.</p>
+      <ScheduleSwap teams={order.map((c) => ({ clubId: c, name: name(c), person: personOf(L, s.year, c) }))} cells={cells} />
+    </>
+  );
+}
+
+function PerfectTab({ L, s, regular, lines, slotCounts }: { L: League; s: SeasonInfo; regular: Game[]; lines: Line[]; slotCounts: Record<string, number> }) {
+  if (s.lineupCoverage !== "full") return <EmptyState title="Bench data starts in 2018">ESPN&rsquo;s history before 2018 has starters only, so the best possible lineup can&rsquo;t be worked out for {s.year}.</EmptyState>;
+  const best = new Map(lineupEfficiency(lines.map((l) => ({ ...l, position: l.position })), slotCounts).map((e) => [`${e.scoringPeriod}:${e.clubId}`, e.optimalCenti]));
+  const clubs = L.teamsOf(s.year).map((t) => t.clubId);
+  const rows = perfectStandings(regular, s.standingsThrough, clubs, (w, c) => best.get(`${w}:${c}`) ?? null);
+  const name = (c: number) => L.team(s.year, c)?.name ?? "A team";
+  return (
+    <PerfectLineups
+      teams={rows.map((r) => ({
+        clubId: r.clubId,
+        name: name(r.clubId),
+        person: personOf(L, s.year, r.clubId),
+        asPlayed: r.asPlayed,
+        youPerfect: r.youPerfect,
+        allPerfect: r.allPerfect,
+        benchLost: r.benchLost,
+        costly: r.costly.map((c) => ({ ...c, opp: name(c.opp) })),
+      }))}
+    />
   );
 }
 

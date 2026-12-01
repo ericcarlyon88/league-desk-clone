@@ -10,9 +10,11 @@
 import { useState } from "react";
 
 export type Series = { name: string; values: (number | null)[]; color?: string };
-export type YFormat = "pct" | "int" | "dec1";
+export type YFormat = "pct" | "int" | "dec1" | "rank";
 
-const fmt = (kind: YFormat, v: number) => (kind === "pct" ? `${Math.round(v * 100)}%` : kind === "dec1" ? v.toFixed(1) : v.toFixed(0));
+const ordinal = (k: number) => { const s = ["th", "st", "nd", "rd"], v = k % 100; return `${k}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`; };
+
+const fmt = (kind: YFormat, v: number) => (kind === "pct" ? `${Math.round(v * 100)}%` : kind === "dec1" ? v.toFixed(1) : kind === "rank" ? ordinal(Math.round(v)) : v.toFixed(0));
 
 /** Spread label positions so neighbours are at least `gap` apart, staying inside [lo, hi]. Keeps the input order. */
 export function spreadLabels(ys: number[], gap: number, lo: number, hi: number): number[] {
@@ -37,6 +39,8 @@ export function LineChart({
   focus: initialFocus,
   yDomain,
   legend,
+  multi,
+  invert,
 }: {
   series: Series[];
   xLabels: string[];
@@ -45,14 +49,19 @@ export function LineChart({
   label: string;
   /** Draw only this series strongly (the rest stay quiet, unlabelled). */
   highlight?: string;
-  /** Series focused at first; the reader can change it with the legend. */
-  focus?: string;
+  /** Series focused at first (one, or several with `multi`); the reader can change it with the legend. */
+  focus?: string | string[];
   /** Fixed y range, e.g. [0, 1] for chances. */
   yDomain?: [number, number];
   /** Show the legend (default: when there are two or more coloured series). */
   legend?: boolean;
+  /** Let the reader pick several lines to compare, not just one. */
+  multi?: boolean;
+  /** Smaller is better and drawn at the top (ranks). */
+  invert?: boolean;
 }) {
-  const [focus, setFocus] = useState<string | undefined>(initialFocus);
+  const [sel, setSel] = useState<string[]>(Array.isArray(initialFocus) ? initialFocus : initialFocus ? [initialFocus] : []);
+  const focus = sel[0];
   const W = 720, H = height, L = 56, R = 150, T = 12, B = 28, GAP = 15;
   const all = series.flatMap((s) => s.values.filter((v): v is number => v !== null));
   if (!all.length) return null;
@@ -68,11 +77,12 @@ export function LineChart({
   }
   const n = xLabels.length;
   const x = (i: number) => L + (n <= 1 ? 0 : (i * (W - L - R)) / (n - 1));
-  const y = (v: number) => T + (1 - (v - min) / (max - min)) * (H - T - B);
-  const ticks = Array.from({ length: 5 }, (_, i) => min + ((max - min) * i) / 4);
+  if (yFormat === "rank") { min = Math.min(...all); max = Math.max(...all); if (min === max) max = min + 1; }
+  const y = (v: number) => T + (invert ? (v - min) / (max - min) : 1 - (v - min) / (max - min)) * (H - T - B);
+  const ticks = yFormat === "rank" ? Array.from({ length: max - min + 1 }, (_, i) => min + i).filter((v, i, a) => a.length <= 8 || i % Math.ceil(a.length / 8) === 0 || v === max) : Array.from({ length: 5 }, (_, i) => min + ((max - min) * i) / 4);
   const every = Math.ceil(n / 10);
-  const strong = focus ?? highlight;
-  const isQuiet = (s: Series) => strong !== undefined && s.name !== strong;
+  const isQuiet = (s: Series) => (sel.length ? !sel.includes(s.name) : highlight !== undefined && s.name !== highlight);
+  const pick = (name: string) => setSel((cur) => (cur.includes(name) ? cur.filter((x) => x !== name) : multi ? [...cur, name] : [name]));
 
   const drawn = series.map((s) => {
     const p = s.values.map((v, i) => (v === null ? null : ([x(i), y(v)] as const)));
@@ -115,21 +125,21 @@ export function LineChart({
         })}
       </svg>
       {showLegend && (
-        <figcaption className="legend" aria-label="Focus one line">
+        <figcaption className="legend" aria-label={multi ? "Pick lines to compare" : "Focus one line"}>
           {series.map((s) => (
             <button
               key={s.name}
               type="button"
-              aria-pressed={focus === s.name}
-              className={focus && focus !== s.name ? "dim" : undefined}
-              onClick={() => setFocus(focus === s.name ? undefined : s.name)}
+              aria-pressed={sel.includes(s.name)}
+              className={sel.length && !sel.includes(s.name) ? "dim" : undefined}
+              onClick={() => pick(s.name)}
             >
               <i style={{ background: s.color ?? "var(--gold)" }} />
               {s.name}
             </button>
           ))}
           {focus && (
-            <button type="button" className="clear" onClick={() => setFocus(undefined)}>
+            <button type="button" className="clear" onClick={() => setSel([])}>
               Show all
             </button>
           )}

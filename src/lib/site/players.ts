@@ -7,6 +7,7 @@ import { cache } from "react";
 import { getDb } from "@/db/client";
 import { allPicks, allPlayerLines, playerDirectory, transactionsOf } from "@/lib/data/league";
 import { playerSeasons, positionRanks, totals, type GameKind, type PlayerLine, type PlayerSeason, type PlayerTotal, type SideKind } from "@/lib/analytics/players";
+import type { DropIn, TradeIn } from "@/lib/analytics/insights";
 import type { League } from "./model";
 
 export const POSITIONS = ["QB", "RB", "WR", "TE", "D/ST", "K"] as const;
@@ -27,6 +28,9 @@ export type PlayersData = {
   moveSeasons: number[];
   /** Sides left out because their lineup is incomplete. */
   incompleteSides: number;
+  /** Trades and drops, from the seasons whose moves match ESPN's counts. */
+  trades: TradeIn[];
+  drops: DropIn[];
 };
 
 let memo: { key: string; data: PlayersData } | null = null;
@@ -55,10 +59,20 @@ async function build(L: League): Promise<PlayersData> {
 
   const moves = new Map<number, Move[]>();
   const moveSeasons: number[] = [];
+  const trades: TradeIn[] = [];
+  const drops: DropIn[] = [];
   for (const s of L.seasons) {
     const ts = await transactionsOf(db, s.year);
     if (!ts) continue;
     moveSeasons.push(s.year);
+    for (const t of ts) {
+      const traded = t.items.filter((i) => i.action === "trade");
+      if (traded.length) trades.push({ id: t.id, season: s.year, week: t.scoringPeriod, items: traded.map((i) => ({ playerId: i.playerId, fromClubId: i.fromClubId, toClubId: i.toClubId })) });
+      for (const i of t.items) {
+        const from = i.fromClubId ?? t.clubId;
+        if (i.action === "drop" && from != null) drops.push({ season: s.year, week: t.scoringPeriod, playerId: i.playerId, fromClubId: from });
+      }
+    }
     for (const t of ts)
       for (const i of t.items)
         moves.set(i.playerId, [
@@ -76,6 +90,8 @@ async function build(L: League): Promise<PlayersData> {
     moves,
     moveSeasons: moveSeasons.sort((a, b) => a - b),
     incompleteSides,
+    trades,
+    drops,
   };
 }
 

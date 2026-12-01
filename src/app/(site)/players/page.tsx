@@ -2,7 +2,8 @@ import Link from "next/link";
 import { getLeague, type League } from "@/lib/site/model";
 import { getPlayers, playerRows, POSITIONS, type PlayerFilter, type PlayerRow, type WeeksFilter } from "@/lib/site/players";
 import { plural, pts, signedPts } from "@/lib/site/format";
-import { SortTable, TeamPicker } from "@/components/site/client";
+import { SortTable, Tab, Tabs, TeamPicker } from "@/components/site/client";
+import { GotAwayTab, LoyalTab, TradesTab } from "@/components/site/player-insights";
 import { EmptyState, PageHead, Sec, Tile, Tiles } from "@/components/site/ui";
 
 export const dynamic = "force-dynamic";
@@ -45,9 +46,12 @@ export default async function Players({ searchParams }: { searchParams: Promise<
       <PageHead
         title="Players"
         kicker={`${plural(new Set(D.lines.map((l) => l.playerId)).size, "player")} on league rosters since ${L.seasons[L.seasons.length - 1]?.year}`}
-        lede="Every player who has been on a league roster: what they scored for the league's teams, who drafted, added and started them, and their best games. Pick a season, a position or an owner to narrow it down."
-      >
-        <div className="stack" style={{ gap: 10, marginTop: 16 }}>
+        lede="Every player who has been on a league roster: what they scored for the league's teams, who drafted, added and started them, and their best games. Pick a season, a position or an owner to narrow it down, or see every trade graded, the drops that got away and the most loyal players."
+      />
+
+      <Tabs label="Players">
+        <Tab id="all" title="Players">
+        <div className="stack" style={{ gap: 10, marginBottom: 24 }}>
           <nav className="chips" aria-label="Pick a season">
             <Link href={href({ season: undefined })} aria-current={!season ? "page" : undefined}>All-time</Link>
             {L.seasons.map((s) => <Link key={s.year} href={href({ season: String(s.year) })} aria-current={season === s.year ? "page" : undefined}>{s.year}</Link>)}
@@ -61,8 +65,6 @@ export default async function Players({ searchParams }: { searchParams: Promise<
           </nav>
           <TeamPicker label="Played for" teams={[...ownersInScope].sort((a, b) => a.name.localeCompare(b.name))} value={owner?.id} />
         </div>
-      </PageHead>
-
       {!rows.length ? (
         <div className="sec"><EmptyState title="No players for this choice">Try another season, position or owner.</EmptyState></div>
       ) : (
@@ -101,6 +103,11 @@ export default async function Players({ searchParams }: { searchParams: Promise<
           </Sec>
         </>
       )}
+        </Tab>
+        <Tab id="trades" title="Trades"><TradesTab L={L} D={D} /></Tab>
+        <Tab id="got-away" title="Got away"><GotAwayTab L={L} D={D} /></Tab>
+        <Tab id="loyal" title="Loyal"><LoyalTab L={L} D={D} /></Tab>
+      </Tabs>
     </>
   );
 }
