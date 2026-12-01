@@ -2,7 +2,7 @@
  * ESPN fantasy API client. Every good response is saved to disk (see raw-store) so the import can be replayed
  * offline and audited later. Cookies are read from the environment and never written anywhere.
  */
-const BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
+export const BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
 
 export type EspnAuth = { espnS2?: string; swid?: string };
 

@@ -15,6 +15,8 @@ import { KeyGameCard } from "@/components/site/key-game";
 import { ClinchTag } from "@/components/site/ui";
 import { clinchLabel, seasonClinch } from "@/lib/site/clinch";
 import { divisionLabel, hasDivisions } from "@/components/site/divisions";
+import { LiveScores } from "@/components/site/live-scores";
+import { liveScores } from "@/lib/site/live";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +32,7 @@ export default async function Home() {
       </PageHead>
     );
   }
-  const [arts, held, style, showPts] = await Promise.all([publishedArticles(db, { limit: 4 }), loadHoldings(db), getHardwareStyle(db), getShowHardwarePoints(db)]);
+  const [arts, held, style, showPts, ls] = await Promise.all([publishedArticles(db, { limit: 4 }), loadHoldings(db), getHardwareStyle(db), getShowHardwarePoints(db), liveScores(db, L)]);
 
   const week = s.complete ? null : s.standingsThrough;
   const inRegular = !s.complete && s.decidedThrough < s.regularWeeks;
@@ -67,7 +69,7 @@ export default async function Home() {
       >
         {!s.complete && upcoming.length > 0 && (
           <Notice label="Week">
-            Week {nextWeek} is being played. Its scores appear here after the Tuesday refresh checks them against ESPN; until then they live on ESPN.
+            Week {nextWeek} is being played. {ls ? "Live scores below update after each set of NFL games; they" : "Its scores"} count in the standings once ESPN finalises the week and the site checks it.
           </Notice>
         )}
       </PageHead>
@@ -81,6 +83,8 @@ export default async function Home() {
         {leaderPF && <Tile label="Points leader" variant="s" value={leaderPF.team.name} sub={`${pts(leaderPF.stats.pointsForCenti)} points for`} />}
         {prevChamp && prev && <Tile hi label={`${prev.year} champion`} variant="s" value={prevChamp.name} sub={prevChamp.ownerName ?? ""} href={`/seasons/${prev.year}`} />}
       </Tiles>
+
+      {ls && <LiveScores L={L} live={ls} />}
 
       <Sec id="scores" title={`Week ${lastWeek} results`} more={{ href: `/seasons/${s.year}#results`, label: "Every week" }}>
         {games.length ? (

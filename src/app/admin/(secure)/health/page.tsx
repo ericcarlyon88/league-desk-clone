@@ -78,11 +78,13 @@ export default async function Health() {
         </div>
       </Sec>
 
-      <Sec title="Jobs" note="Jobs run within a minute of being due. A failing job is retried after 2 and 4 minutes, then marked failed and sent as an alert.">
+      <Sec title="Jobs" note="Jobs run within a minute of being due. Live scores refresh an hour before and about four hours after each set of NFL games (planned from ESPN's NFL schedule at 4:00 and 16:00), and the week is verified after its last game, with Tuesday 5:00 as the backstop. A failing job is retried after 2 and 4 minutes, then marked failed and sent as an alert.">
         {can(me.role, "run-jobs") && (
           <div className="form-row" style={{ marginBottom: 14 }}>
             <RunButton kind="refresh-season" label="Refresh this season now" />
             <RunButton kind="refresh-live" label="Refresh live week" />
+            <RunButton kind="refresh-scores" label="Refresh live scores" />
+            <RunButton kind="plan-game-windows" label="Plan game-day refreshes" />
             <RunButton kind="award-rules" label="Run award rules" />
             {can(me.role, "backup") && <RunButton kind="backup" label="Back up now" />}
             <RunButton kind="test-job" label="Run a test job" />

@@ -189,9 +189,11 @@ Taken from the hardware catalog, which Eric liked:
 
 ### What the build decided
 
-- **Live scores.** There's no live scoring (the server refreshes Tuesdays). The home page shows the last verified
-  week, with a notice that the week in play appears after Tuesday's refresh. A live-score job remains a possible
-  back-end change.
+- **Live scores (Dec 1).** `plan-game-windows` (4:00 and 16:00, and on worker start) reads ESPN's NFL schedule and
+  queues `refresh-live` an hour before each set of games and `refresh-scores` about four hours after its last
+  kickoff, on whatever day the games are; after the week's last set it also queues `refresh-season`, so the week is
+  verified once ESPN finalises it (Tuesday 5:00 stays as the backstop). Live scores show on Home and This Week,
+  labelled "Live · unofficial"; standings and stats still use verified weeks only.
 - **Hardware.** The award rules are built, so hardware sections show real trophies.
 - **Articles** are built with empty states until phase 5 publishes. **Playoff chances** are a seeded simulation
   (same numbers on every load), shown from week 8 to the end of the regular season.

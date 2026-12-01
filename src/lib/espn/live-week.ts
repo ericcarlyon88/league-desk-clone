@@ -119,7 +119,43 @@ async function saveSnapshot(db: Db, kind: string, season: number, scoringPeriod:
   await db.insert(liveSnapshots).values(row).onConflictDoUpdate({ target: liveSnapshots.kind, set: row });
 }
 
-export async function loadSnapshot<T>(db: Db, kind: "rosters" | "free-agents"): Promise<{ fetchedAt: Date; scoringPeriod: number; season: number; data: T } | null> {
+export async function loadSnapshot<T>(db: Db, kind: "rosters" | "free-agents" | "scores"): Promise<{ fetchedAt: Date; scoringPeriod: number; season: number; data: T } | null> {
   const [row] = await db.select().from(liveSnapshots).where(eq(liveSnapshots.kind, kind));
   return row ? { fetchedAt: row.fetchedAt, scoringPeriod: row.scoringPeriod, season: row.season, data: row.data as T } : null;
+}
+
+/** One matchup's live (unofficial) score: ESPN's running total and its projection for the rest of the week. */
+export type LiveGame = { homeClubId: number; awayClubId: number; homeCenti: number; awayCenti: number; homeProjCenti: number | null; awayProjCenti: number | null };
+export type LiveScores = { season: number; matchupPeriod: number; games: LiveGame[] };
+
+/** The current matchup period's scores from view=mScoreboard (totalPointsLive / totalProjectedPointsLive). */
+export function parseLiveScores(raw: unknown, season: number): LiveScores {
+  const r = asObj(raw) ?? {};
+  const period = num(asObj(r.status)?.currentMatchupPeriod);
+  if (period === null) throw new Error("ESPN didn't say which matchup period is current");
+  const games: LiveGame[] = [];
+  for (const m of asArr(r.schedule)) {
+    const o = asObj(m);
+    if (!o || num(o.matchupPeriodId) !== period) continue;
+    const h = asObj(o.home), a = asObj(o.away);
+    const hc = num(h?.teamId), ac = num(a?.teamId);
+    if (hc === null || ac === null) continue; // a bye has no away side
+    games.push({
+      homeClubId: hc,
+      awayClubId: ac,
+      homeCenti: centi(num(h?.totalPointsLive) ?? num(h?.totalPoints) ?? 0)!,
+      awayCenti: centi(num(a?.totalPointsLive) ?? num(a?.totalPoints) ?? 0)!,
+      homeProjCenti: centi(num(h?.totalProjectedPointsLive)),
+      awayProjCenti: centi(num(a?.totalProjectedPointsLive)),
+    });
+  }
+  return { season, matchupPeriod: period, games };
+}
+
+/** Saves the live scores of the matchups being played. Read-only on ESPN; never touches verified data. */
+export async function refreshScores(db: Db, leagueId: string, auth: EspnAuth, season: number): Promise<{ matchupPeriod: number; games: number }> {
+  const scores = parseLiveScores((await fetchEspn(leagueId, season, "view=mScoreboard&view=mStatus", auth)).json, season);
+  if (!scores.games.length) throw new Error("ESPN returned no matchups for the current week");
+  await saveSnapshot(db, "scores", season, scores.matchupPeriod, scores);
+  return { matchupPeriod: scores.matchupPeriod, games: scores.games.length };
 }
