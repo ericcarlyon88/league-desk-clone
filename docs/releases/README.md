@@ -5,7 +5,8 @@ publishing; the first line is the release title.
 
 | Release | Date | What |
 |---|---|---|
-| [v0.1.10](v0.1.10.md) | draft | Playoff chances back-test, one-team stats, divisions in the standings, clearer charts |
+| [v0.1.11](v0.1.11.md) | draft | Key game cards fit without sideways scrolling |
+| [v0.1.10](v0.1.10.md) | Nov 30, 2026 | Playoff chances back-test, one-team stats, divisions in the standings, clearer charts |
 | [v0.1.9](v0.1.9.md) | Nov 30, 2026 | Clinched & eliminated, This Week (live), waiver wire, draft & manager history; division-winner seeding fix |
 | [v0.1.8](v0.1.8.md) | Nov 30, 2026 | Key Playoff Games and Games to Watch, with the stakes for every team |
 | [v0.1.7](v0.1.7.md) | Nov 30, 2026 | Browse all the hardware, four new draft styles, the Founder tier |
