@@ -137,8 +137,8 @@ export function renderBanner(b: BannerData, opts: { uid?: string; motion?: boole
   const generic = b.year === undefined;
   const team = plain(b.team ?? "").toUpperCase();
   const owner = plain(b.owner ?? "").toUpperCase();
-  const word = b.kind === "champion" ? "CHAMPIONS" : b.kind === "founder" ? "ORIGINAL" : plain(b.division ?? "").toUpperCase();
-  const ribbon = b.kind === "champion" ? "LEAGUE CHAMPIONS" : b.kind === "founder" ? "FOUNDING MEMBER" : "DIVISION CHAMPIONS";
+  const word = b.kind === "champion" ? "CHAMPION" : b.kind === "founder" ? "ORIGINAL" : plain(b.division ?? "").toUpperCase();
+  const ribbon = b.kind === "champion" ? "LEAGUE CHAMPION" : b.kind === "founder" ? "FOUNDING MEMBER" : "DIVISION CHAMPION";
   const tier = (b.kind === "champion" || b.kind === "division") && !generic ? championTier(b.titleNo ?? 1) : 1;
   const accent = p.accent ?? "#f2c14e";
   const ink = p.ink ?? "#fff";
@@ -162,7 +162,7 @@ export function renderBanner(b: BannerData, opts: { uid?: string; motion?: boole
   }).join("");
   const below = 222 + (rows - 1) * 12;
   const size = opts.width ? ` width="${opts.width}" height="${Math.round((opts.width * 350) / 200)}"` : "";
-  const what = b.kind === "champion" ? "League Champions" : b.kind === "founder" ? "Founding member" : `${b.division} Division Champions`;
+  const what = b.kind === "champion" ? "League Champion" : b.kind === "founder" ? "Founding member" : `${b.division} Division Champion`;
   const label = generic
     ? `${what} banner`
     : b.kind === "founder"

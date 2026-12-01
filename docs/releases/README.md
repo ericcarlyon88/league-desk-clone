@@ -5,7 +5,7 @@ publishing; the first line is the release title.
 
 | Release | Date | What |
 |---|---|---|
-| [v0.1.19](v0.1.19.md) | draft | Division banners step up at titles 3 and 5 |
+| [v0.1.19](v0.1.19.md) | draft | Division banners step up at titles 3 and 5; banners say CHAMPION |
 | [v0.1.18](v0.1.18.md) | Dec 1, 2026 | Champion, division and founding-member banners; champion banners step up at titles 3 and 5; short card backs; owner names Ryan Six and Brandon Martinson |
 | [v0.1.17](v0.1.17.md) | Dec 1, 2026 | Rivalries, close games, schedule swap, perfect lineups, power history, trades, got away, loyal, career arcs; no sideways scrolling |
 | [v0.1.16](v0.1.16.md) | Dec 1, 2026 | Founder hardware gets its own look; list views match the chosen art |
