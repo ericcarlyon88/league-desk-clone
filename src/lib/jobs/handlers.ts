@@ -7,15 +7,24 @@ import { resolvePlayerNames } from "@/lib/import/player-names";
 import { importSeason } from "@/lib/import/season";
 import { verifyBackup, writeBackup } from "@/lib/integrity/backup";
 import { runAwardRules } from "@/lib/hardware/engine";
-import { refreshLive } from "@/lib/espn/live-week";
+import { refreshLive, refreshScores } from "@/lib/espn/live-week";
+import { fetchEspn } from "@/lib/espn/client";
+import { fetchProSchedule, parseProSchedule } from "@/lib/espn/game-windows";
+import type { Db } from "@/db/client";
+import { planJobs, windowLabel } from "./game-plan";
+import { enqueue } from "./runner";
 import type { JobHandler, Recurring } from "./runner";
 
 export const RECURRING: Recurring[] = [
-  // After Monday night's game, before the Tuesday recap is drafted (6:00).
+  // Backstop: after Monday night's game, before the Tuesday recap is drafted (6:00). The week is usually verified
+  // earlier, by the refresh-season planned after the week's last game (see plan-game-windows).
   { kind: "refresh-season", time: "05:00", days: [2] },
-  // Live rosters, injuries and free agents for the week in play (unverified; shown on the live pages only).
+  // Before and after every set of NFL games, whatever the day: planned from ESPN's NFL schedule twice a day, so
+  // flexed games and newly set Saturday kickoffs are picked up.
+  { kind: "plan-game-windows", time: "04:00" },
+  { kind: "plan-game-windows", time: "16:00" },
+  // Live rosters, injuries and free agents each morning too (unverified; shown on the live pages only).
   { kind: "refresh-live", time: "07:00" },
-  { kind: "refresh-live", time: "11:30", days: [0] },
   { kind: "backup", time: "03:00" },
   { kind: "prune-sessions", time: "03:30" },
 ];
@@ -54,6 +63,19 @@ export const HANDLERS: Record<string, JobHandler> = {
     return refreshLive(db, process.env.ESPN_LEAGUE_ID || cfg.espnLeagueId, espnAuthFromEnv(), year);
   },
 
+  /** Live scores after a set of games, with rosters and injuries. Unverified: shown labelled live, never in standings. */
+  "refresh-scores": async ({ db, payload }) => {
+    const cfg = league();
+    const leagueId = process.env.ESPN_LEAGUE_ID || cfg.espnLeagueId;
+    const year = (payload as { season?: number } | null)?.season ?? currentSeason();
+    const scores = await refreshScores(db, leagueId, espnAuthFromEnv(), year);
+    const live = await refreshLive(db, leagueId, espnAuthFromEnv(), year);
+    return { ...scores, rostersPeriod: live.scoringPeriod, set: (payload as { set?: string } | null)?.set ?? null };
+  },
+
+  /** Reads ESPN's NFL schedule for this week and next and queues a refresh before and after each set of games. */
+  "plan-game-windows": async ({ db }) => planGameWindows(db),
+
   /** Runs every award rule over the verified seasons (also queued from Admin > Hardware). */
   "award-rules": async ({ db }) => {
     const r = await runAwardRules(db, "job");
@@ -71,3 +93,24 @@ export const HANDLERS: Record<string, JobHandler> = {
     return { ok: true, at: new Date().toISOString() };
   },
 };
+
+/** Queue the refreshes around this week's and next week's sets of games. Safe to run any number of times. */
+export async function planGameWindows(db: Db, now = new Date()) {
+  const cfg = league();
+  const year = currentSeason();
+  const status = (await fetchEspn(process.env.ESPN_LEAGUE_ID || cfg.espnLeagueId, year, "view=mStatus", espnAuthFromEnv())).json as { scoringPeriodId?: number; status?: { finalScoringPeriod?: number; isActive?: boolean } };
+  const period = status.scoringPeriodId ?? 0;
+  const last = status.status?.finalScoringPeriod ?? 18;
+  if (!period || status.status?.isActive === false || period > last) return { season: year, period, queued: [], note: "season not active" };
+  const periods = [period, period + 1].filter((p) => p <= last);
+  const kickoffs = parseProSchedule(await fetchProSchedule(year), periods);
+  const plan = planJobs(kickoffs, year, now, (w) => windowLabel(w, cfg.timezone));
+  const queued: string[] = [];
+  for (const j of plan) if (await enqueue(db, j.kind, { runAt: j.runAt, payload: j.payload, dedupeKey: j.dedupeKey })) queued.push(`${j.kind} ${j.runAt.toISOString()} (${j.payload.set})`);
+  return { season: year, periods, kickoffs: kickoffs.length, planned: plan.length, queued };
+}
+
+/** On worker start: plan the game windows now rather than waiting for the next 04:00 or 16:00. */
+export async function queueStartupJobs(db: Db, now = new Date()) {
+  return enqueue(db, "plan-game-windows", { dedupeKey: `plan-game-windows:start:${now.toISOString().slice(0, 13)}` });
+}

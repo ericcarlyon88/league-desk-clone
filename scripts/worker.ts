@@ -11,7 +11,7 @@ import { desc } from "drizzle-orm";
 import { league } from "../src/config/league";
 import { openDb } from "../src/db/client";
 import { jobs } from "../src/db/schema";
-import { HANDLERS, RECURRING } from "../src/lib/jobs/handlers";
+import { HANDLERS, RECURRING, queueStartupJobs } from "../src/lib/jobs/handlers";
 import { enqueue, queueRecurring, runOne } from "../src/lib/jobs/runner";
 
 try {
@@ -47,6 +47,7 @@ if (args[0] === "add" && args[1]) {
   await open.close();
 } else {
   console.log(`Worker started (${tz}). Ctrl+C to stop.`);
+  await queueStartupJobs(open.db);
   let stopping = false;
   const stop = () => {
     stopping = true;

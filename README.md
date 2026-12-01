@@ -35,7 +35,9 @@ The test server (VM, deploys, backups off the VM) is described in [`deploy/READM
 
 The first time, open `/admin`: it asks you to create the owner account (username and password), with a one-time setup code that is printed in the window where the site is running. After that, sign in at `/admin/login`. Owners manage admins and backups, editors manage content and run jobs, viewers can only look. Every sign-in and change is in the audit log (`/admin/audit`). `/admin/health` shows each season's checks, the job queue and the last backup. Set `ALERT_WEBHOOK_URL` to get failed jobs posted to a chat or notification service.
 
-Scheduled jobs (league time zone): season refresh Tuesday 5:00, backup daily 3:00, session clean-up daily 3:30.
+Scheduled jobs (league time zone): game-day plan daily 4:00 and 16:00 (from ESPN's NFL schedule: live refresh an hour
+before each set of NFL games, live scores about four hours after it, and a season refresh after the week's last game),
+season refresh Tuesday 5:00 as the backstop, live rosters daily 7:00, backup daily 3:00, session clean-up daily 3:30.
 
 ## Checks
 

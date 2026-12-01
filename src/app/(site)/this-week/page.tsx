@@ -2,7 +2,8 @@ import Link from "next/link";
 import { getDb } from "@/db/client";
 import { league } from "@/config/league";
 import { getLeague, type League } from "@/lib/site/model";
-import { hurtStarters, liveWeek, wouldStartFor, type LiveWeek } from "@/lib/site/live";
+import { hurtStarters, liveScores, liveWeek, wouldStartFor, type LiveWeek } from "@/lib/site/live";
+import { LiveScores } from "@/components/site/live-scores";
 import { seasonOdds } from "@/lib/site/odds";
 import { seasonClinch, clinchLabel } from "@/lib/site/clinch";
 import { dateTimeLabel, pct, pts, record } from "@/lib/site/format";
@@ -19,7 +20,7 @@ const POSITIONS = ["QB", "RB", "WR", "TE", "K", "D/ST"] as const;
 export default async function ThisWeek() {
   const db = await getDb();
   const L = await getLeague();
-  const live = await liveWeek(db, L);
+  const [live, ls] = await Promise.all([liveWeek(db, L), liveScores(db, L)]);
   const s = L.current;
   if (!s || !live) {
     return (
@@ -43,15 +44,16 @@ export default async function ThisWeek() {
       <PageHead
         kicker={`${s.year} · week ${live.week} · live from ESPN`}
         title={`Week ${live.week}`}
-        lede="Projections, injuries and the waiver wire for the week being played. This is live ESPN data: it changes until kickoff and isn't checked like the rest of the site."
+        lede="Live scores, projections, injuries and the waiver wire for the week being played. This is live ESPN data: it changes as games are played and isn't checked like the rest of the site."
       >
-        <Notice label="Live">Updated {dateTimeLabel(live.fetchedAt, league().timezone)}. Final scores appear on the site after Tuesday&rsquo;s refresh checks them against ESPN.</Notice>
+        <Notice label="Live">Updated {dateTimeLabel(live.fetchedAt, league().timezone)}. Refreshed an hour before and again after each set of NFL games. Final scores count once ESPN finalises the week and the site checks it.</Notice>
       </PageHead>
       <Tiles>
         <Tile label="Highest projection" variant="s" value={L.team(s.year, sorted[0]?.clubId)?.name ?? "—"} sub={sorted[0] ? `${pts(sorted[0].projCenti)} projected` : ""} />
         <Tile label="Injured starters" value={hurt.length} sub="Questionable, doubtful, out or on IR" />
         {live.freeAgents && <Tile label="Free agents tracked" value={live.freeAgents.players.length} sub="by ESPN ownership" />}
       </Tiles>
+      {ls && ls.week === live.week && <LiveScores L={L} live={ls} />}
       <Tabs label={`Week ${live.week}`}>
         <Tab id="matchups" title="Matchups">
           <Matchups L={L} live={live} games={games} projOf={projOf} />

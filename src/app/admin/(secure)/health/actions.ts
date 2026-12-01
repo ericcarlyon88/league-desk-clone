@@ -5,7 +5,7 @@ import { audit } from "@/lib/auth/accounts";
 import { requireAdmin } from "@/lib/auth/web";
 import { enqueue } from "@/lib/jobs/runner";
 
-const RUNNABLE = new Set(["refresh-season", "refresh-live", "award-rules", "backup", "test-job"]);
+const RUNNABLE = new Set(["refresh-season", "refresh-live", "refresh-scores", "plan-game-windows", "award-rules", "backup", "test-job"]);
 
 /** Queues a job now; the worker picks it up within a minute. */
 export async function runJobAction(form: FormData) {
