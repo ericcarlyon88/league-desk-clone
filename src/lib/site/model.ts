@@ -43,6 +43,7 @@ export type TeamSeason = {
   divisionId: number | null;
   playoffSeed: number | null;
   finalRank: number | null;
+  espnExtras: import("@/db/schema").EspnTeamExtras | null;
 };
 
 export type Owner = { id: number; name: string; seasons: number[]; current: boolean };

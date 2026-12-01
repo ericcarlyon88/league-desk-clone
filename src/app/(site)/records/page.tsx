@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { getLeague, type League } from "@/lib/site/model";
+import { getDb } from "@/db/client";
+import { picksOf } from "@/lib/data/league";
+import { CareerManagers } from "@/components/site/history";
 import { closeGameRecords, gameRecords, streaks, type Side } from "@/lib/analytics/records";
 import { standings } from "@/lib/site/derive";
 import { milli, plural, pts, record, winPct } from "@/lib/site/format";
@@ -30,6 +33,12 @@ export default async function Records() {
   // Rivalries: the most-played pairs of owners.
   const pairs = L.h2h.filter((h) => h.ownerId < h.opponentId).map((h) => ({ h, n: h.regular.wins + h.regular.losses + h.regular.ties + h.playoffs.wins + h.playoffs.losses + h.playoffs.ties })).sort((a, b) => b.n - a.n).slice(0, 12);
   const high = r.highScores[0]!;
+  // Autodrafted picks per owner, every season with a draft on file.
+  const db = await getDb();
+  const autos = new Map<number, number>();
+  for (const s of L.seasons.filter((x) => x.lineupCoverage !== "none")) {
+    for (const p of await picksOf(db, s.year)) if (p.autoDrafted) { const o = L.team(s.year, p.clubId)?.ownerId; if (o != null) autos.set(o, (autos.get(o) ?? 0) + 1); }
+  }
 
   return (
     <>
@@ -107,6 +116,9 @@ export default async function Records() {
               </tbody>
             </table>
           </div>
+        </Tab>
+        <Tab id="managers" title="Managers">
+          <CareerManagers L={L} autos={autos} />
         </Tab>
         <Tab id="rivalries" title="Rivalries">
           <div className="tbl">

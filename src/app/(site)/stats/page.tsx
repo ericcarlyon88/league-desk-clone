@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getDb } from "@/db/client";
-import { loadSeason, namedLineupsOf, transactionsOf } from "@/lib/data/league";
+import { loadSeason, namedLineupsOf, picksOf, transactionsOf } from "@/lib/data/league";
+import { DraftTab, ManagersTab } from "@/components/site/history";
 import { lineupEfficiency } from "@/lib/analytics/lineup-efficiency";
 import { getLeague, type League, type SeasonInfo } from "@/lib/site/model";
 import { standings } from "@/lib/site/derive";
@@ -22,7 +23,7 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
   const q = Number((await searchParams).season);
   const s = L.season(q) ?? L.current;
   const db = await getDb();
-  const [{ slotCounts }, lines, moves] = await Promise.all([loadSeason(db, s.year), s.lineupCoverage === "none" ? Promise.resolve([] as Line[]) : namedLineupsOf(db, s.year), transactionsOf(db, s.year)]);
+  const [{ slotCounts }, lines, moves, picks] = await Promise.all([loadSeason(db, s.year), s.lineupCoverage === "none" ? Promise.resolve([] as Line[]) : namedLineupsOf(db, s.year), transactionsOf(db, s.year), s.lineupCoverage === "none" ? Promise.resolve([]) : picksOf(db, s.year)]);
   const regular = L.gamesOf(s.year).filter((g) => !g.isPlayoff && g.awayClubId !== null && g.matchupPeriod <= s.standingsThrough);
   // Sides whose lineup is complete: the only ones whose player points may be used.
   const ok = new Set<string>();
@@ -44,6 +45,8 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
         <Tab id="scoring" title="Scoring"><Scoring L={L} s={s} regular={regular} lines={usable} /></Tab>
         <Tab id="lineups" title="Lineups"><Lineups L={L} s={s} lines={usable} slotCounts={slotCounts} regular={regular} /></Tab>
         <Tab id="pickups" title="Pickups"><Pickups L={L} s={s} lines={usable} moves={moves} /></Tab>
+        <Tab id="draft" title="Draft"><DraftTab L={L} s={s} picks={picks} lines={lines} /></Tab>
+        <Tab id="managers" title="Managers"><ManagersTab L={L} s={s} /></Tab>
         <Tab id="trends" title="League trends"><Trends L={L} /></Tab>
       </Tabs>
     </>

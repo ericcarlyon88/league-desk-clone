@@ -5,8 +5,9 @@ publishing; the first line is the release title.
 
 | Release | Date | What |
 |---|---|---|
-| [v0.1.8](v0.1.8.md) | draft | Key Playoff Games and Games to Watch, with the stakes for every team |
-| [v0.1.7](v0.1.7.md) | draft | Browse all the hardware, four new draft styles, the Founder tier |
+| [v0.1.9](v0.1.9.md) | draft | Clinched & eliminated, This Week (live), waiver wire, draft & manager history; division-winner seeding fix |
+| [v0.1.8](v0.1.8.md) | Nov 30, 2026 | Key Playoff Games and Games to Watch, with the stakes for every team |
+| [v0.1.7](v0.1.7.md) | Nov 30, 2026 | Browse all the hardware, four new draft styles, the Founder tier |
 | [v0.1.6](v0.1.6.md) | Nov 30, 2026 | Owner names fixed (capitals), club 22's three accounts merged into one owner |
 | [v0.1.5](v0.1.5.md) | Nov 30, 2026 | The whole site in the new look, automatic trophies, Records and Stats |
 | [v0.1.4](v0.1.4.md) | Nov 30, 2026 | Rollback test, meant to fail (rolled back to v0.1.3) |

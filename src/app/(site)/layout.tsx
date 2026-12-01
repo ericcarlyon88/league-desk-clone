@@ -4,13 +4,14 @@ import { SiteNav } from "@/components/site/client";
 
 const NAV = [
   { href: "/", label: "Home" },
+  { href: "/this-week", label: "This Week" },
   { href: "/seasons", label: "Seasons" },
   { href: "/owners", label: "Owners" },
   { href: "/records", label: "Records" },
   { href: "/stats", label: "Stats" },
   { href: "/hardware", label: "Hardware" },
   { href: "/articles", label: "Articles" },
-  { href: "/playoff-chances", label: "Playoff Chances" },
+  { href: "/playoff-chances", label: "Playoffs" },
 ];
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
