@@ -6,7 +6,7 @@ import { lineupEfficiency } from "@/lib/analytics/lineup-efficiency";
 import { getLeague, type League, type SeasonInfo } from "@/lib/site/model";
 import { standings } from "@/lib/site/derive";
 import { milli, pts, record, signedPts } from "@/lib/site/format";
-import { SortTable, Tab, Tabs } from "@/components/site/client";
+import { SortTable, Tab, Tabs, TeamPicker } from "@/components/site/client";
 import { Bars, EmptyState, LineChart, PageHead, Sec, TeamWho } from "@/components/site/ui";
 import type { Game } from "@/lib/analytics/types";
 
@@ -14,14 +14,21 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Stats" };
 
 type Line = Awaited<ReturnType<typeof namedLineupsOf>>[number];
+/** The team picked with ?owner= in the shown season, or null for every team. */
+type Focus = { clubId: number; key: string; name: string; color: string; ownerId: number } | null;
 const GROUPS = ["QB", "RB", "WR", "TE", "FLEX", "D/ST", "K"] as const;
 const groupOf = (slot: string) => (slot === "RB/WR/TE" || slot === "OP" || slot.includes("FLEX") ? "FLEX" : (GROUPS as readonly string[]).includes(slot) ? slot : "FLEX");
 
-export default async function Stats({ searchParams }: { searchParams: Promise<{ season?: string }> }) {
+export default async function Stats({ searchParams }: { searchParams: Promise<{ season?: string; owner?: string }> }) {
   const L = await getLeague();
   if (!L.current) return <PageHead title="Stats"><EmptyState title="No seasons yet" /></PageHead>;
-  const q = Number((await searchParams).season);
-  const s = L.season(q) ?? L.current;
+  const sp = await searchParams;
+  const s = L.season(Number(sp.season)) ?? L.current;
+  // One team picked (by owner, so the pick carries across seasons).
+  const focusOwner = L.owner(Number(sp.owner));
+  const focusTeam = focusOwner ? L.teamsOf(s.year).find((t) => t.ownerId === focusOwner.id) : undefined;
+  const f: Focus = focusTeam ? { clubId: focusTeam.clubId, key: String(focusTeam.clubId), name: focusTeam.name, color: L.ownerColor(focusOwner!.id), ownerId: focusOwner!.id } : null;
+  const ownerQ = focusOwner ? `&owner=${focusOwner.id}` : "";
   const db = await getDb();
   const [{ slotCounts }, lines, moves, picks] = await Promise.all([loadSeason(db, s.year), s.lineupCoverage === "none" ? Promise.resolve([] as Line[]) : namedLineupsOf(db, s.year), transactionsOf(db, s.year), s.lineupCoverage === "none" ? Promise.resolve([]) : picksOf(db, s.year)]);
   const regular = L.gamesOf(s.year).filter((g) => !g.isPlayoff && g.awayClubId !== null && g.matchupPeriod <= s.standingsThrough);
@@ -37,23 +44,31 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
     <>
       <PageHead kicker={`${s.year} season · through week ${s.standingsThrough}`} title="Stats" lede="Deeper numbers behind the standings: luck, form, schedule strength, lineup decisions, projections and pickups. All from verified games and, where noted, complete lineups only.">
         <nav className="chips" aria-label="Pick a season" style={{ marginTop: 16 }}>
-          {L.seasons.map((x) => <Link key={x.year} href={`/stats?season=${x.year}`} aria-current={x.year === s.year ? "page" : undefined}>{x.year}</Link>)}
+          {L.seasons.map((x) => <Link key={x.year} href={`/stats?season=${x.year}${ownerQ}`} aria-current={x.year === s.year ? "page" : undefined}>{x.year}</Link>)}
         </nav>
+        <TeamPicker teams={[...L.teamsOf(s.year)].filter((t) => t.ownerId != null).sort((a, b) => a.name.localeCompare(b.name)).map((t) => ({ id: t.ownerId!, name: t.name, sub: t.ownerName ?? undefined }))} value={focusTeam ? focusOwner!.id : undefined} />
       </PageHead>
+      {focusOwner && (
+        <div className="focusbar" role="status">
+          {f ? <span>Showing <b style={{ color: f.color }}>{f.name}</b> ({focusOwner.name}) only.</span> : <span><b>{focusOwner.name}</b> didn&rsquo;t have a team in {s.year}. Showing every team.</span>}
+          {f && <Link href={`/owners/${focusOwner.id}`}>Career page</Link>}
+          <Link href={`/stats?season=${s.year}`}>Show all teams</Link>
+        </div>
+      )}
       <Tabs label={`${s.year} stats`}>
-        <Tab id="power" title="Power & luck"><Power L={L} s={s} regular={regular} /></Tab>
-        <Tab id="scoring" title="Scoring"><Scoring L={L} s={s} regular={regular} lines={usable} /></Tab>
-        <Tab id="lineups" title="Lineups"><Lineups L={L} s={s} lines={usable} slotCounts={slotCounts} regular={regular} /></Tab>
-        <Tab id="pickups" title="Pickups"><Pickups L={L} s={s} lines={usable} moves={moves} /></Tab>
-        <Tab id="draft" title="Draft"><DraftTab L={L} s={s} picks={picks} lines={lines} /></Tab>
-        <Tab id="managers" title="Managers"><ManagersTab L={L} s={s} /></Tab>
-        <Tab id="trends" title="League trends"><Trends L={L} /></Tab>
+        <Tab id="power" title="Power & luck"><Power L={L} s={s} regular={regular} f={f} /></Tab>
+        <Tab id="scoring" title="Scoring"><Scoring L={L} s={s} regular={regular} lines={usable} f={f} /></Tab>
+        <Tab id="lineups" title="Lineups"><Lineups L={L} s={s} lines={usable} slotCounts={slotCounts} regular={regular} f={f} /></Tab>
+        <Tab id="pickups" title="Pickups"><Pickups L={L} s={s} lines={usable} moves={moves} f={f} /></Tab>
+        <Tab id="draft" title="Draft"><DraftTab L={L} s={s} picks={picks} lines={lines} only={f?.clubId} /></Tab>
+        <Tab id="managers" title="Managers"><ManagersTab L={L} s={s} only={f?.clubId} /></Tab>
+        <Tab id="trends" title="League trends"><Trends L={L} f={f} /></Tab>
       </Tabs>
     </>
   );
 }
 
-function Power({ L, s, regular }: { L: League; s: SeasonInfo; regular: Game[] }) {
+function Power({ L, s, regular, f }: { L: League; s: SeasonInfo; regular: Game[]; f: Focus }) {
   const rows = standings(L, s.year);
   if (!rows.length) return <EmptyState title="No games yet" />;
   const ppg = new Map(rows.map((r) => [r.team.clubId, r.stats.meanCenti]));
@@ -77,6 +92,7 @@ function Power({ L, s, regular }: { L: League; s: SeasonInfo; regular: Game[] })
       <SortTable
         caption={`${s.year} power and luck`}
         initial="ap"
+        only={f?.key}
         minWidth={showRest ? 1080 : 960}
         cols={[
           { key: "t", label: "Team", type: "text" },
@@ -114,12 +130,13 @@ function Power({ L, s, regular }: { L: League; s: SeasonInfo; regular: Game[] })
   );
 }
 
-function Scoring({ L, s, regular, lines }: { L: League; s: SeasonInfo; regular: Game[]; lines: Line[] }) {
+function Scoring({ L, s, regular, lines, f }: { L: League; s: SeasonInfo; regular: Game[]; lines: Line[]; f: Focus }) {
   const weeks = [...new Set(regular.map((g) => g.matchupPeriod))].sort((a, b) => a - b);
   const all = (w: number) => regular.filter((g) => g.matchupPeriod === w).flatMap((g) => [g.homePointsCenti, g.awayPointsCenti]);
   const avg = weeks.map((w) => { const xs = all(w); return xs.reduce((a, b) => a + b, 0) / xs.length / 100; });
   const hi = weeks.map((w) => Math.max(...all(w)) / 100);
   const lo = weeks.map((w) => Math.min(...all(w)) / 100);
+  const mine = f ? weeks.map((w) => { const g = regular.find((x) => x.matchupPeriod === w && (x.homeClubId === f.clubId || x.awayClubId === f.clubId)); return g ? (g.homeClubId === f.clubId ? g.homePointsCenti : g.awayPointsCenti) / 100 : null; }) : null;
   // Where points came from: started points by slot group, complete sides only.
   const share = new Map<number, Map<string, number>>();
   for (const l of lines) {
@@ -132,9 +149,9 @@ function Scoring({ L, s, regular, lines }: { L: League; s: SeasonInfo; regular: 
   return (
     <>
       {weeks.length > 1 && (
-        <Sec title="Scores by week" note="League average, the week's best and the week's worst, regular season.">
+        <Sec title="Scores by week" note={f ? `${f.name}'s score each week against the league's average, best and worst, regular season.` : "League average, the week's best and the week's worst, regular season."}>
           <div className="panel">
-            <LineChart label={`${s.year} weekly scores: high, average and low`} xLabels={weeks.map((w) => `Wk ${w}`)} yFormat={(v) => v.toFixed(0)} highlight="Average" series={[{ name: "High", values: hi }, { name: "Average", values: avg }, { name: "Low", values: lo }]} />
+            <LineChart label={`${s.year} weekly scores: high, average and low${f ? `, and ${f.name}` : ""}`} xLabels={weeks.map((w) => `Wk ${w}`)} yFormat="int" highlight={f ? f.name : "Average"} legend={false} series={[{ name: "High", values: hi }, { name: "Average", values: avg }, { name: "Low", values: lo }, ...(f && mine ? [{ name: f.name, values: mine, color: f.color }] : [])]} />
           </div>
         </Sec>
       )}
@@ -145,7 +162,7 @@ function Scoring({ L, s, regular, lines }: { L: League; s: SeasonInfo; regular: 
               <table style={{ "--tmin": "760px" } as React.CSSProperties}>
                 <thead><tr><th>Team</th>{GROUPS.map((g) => <th key={g} className="num">{g}</th>)}<th className="num">Total</th></tr></thead>
                 <tbody>
-                  {[...share.entries()].sort((a, b) => sum(b[1]) - sum(a[1])).map(([c, m]) => (
+                  {[...share.entries()].filter(([c]) => !f || c === f.clubId).sort((a, b) => sum(b[1]) - sum(a[1])).map(([c, m]) => (
                     <tr key={c}>
                       <td><TeamWho L={L} season={s.year} clubId={c} /></td>
                       {GROUPS.map((g) => <td key={g} className="num">{sum(m) ? `${Math.round(((m.get(g) ?? 0) / sum(m)) * 100)}%` : "—"}</td>)}
@@ -167,7 +184,7 @@ function Scoring({ L, s, regular, lines }: { L: League; s: SeasonInfo; regular: 
 
 const sum = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 0);
 
-function Lineups({ L, s, lines, slotCounts, regular }: { L: League; s: SeasonInfo; lines: Line[]; slotCounts: Record<string, number>; regular: Game[] }) {
+function Lineups({ L, s, lines, slotCounts, regular, f }: { L: League; s: SeasonInfo; lines: Line[]; slotCounts: Record<string, number>; regular: Game[]; f: Focus }) {
   const hasBench = s.lineupCoverage === "full";
   const hasProj = lines.some((l) => l.projectedCenti !== null);
   if (!hasBench && !hasProj) return <EmptyState title="Bench and projections start in 2018">ESPN&rsquo;s history before 2018 has starters only, so lineup decisions can&rsquo;t be judged for {s.year}.</EmptyState>;
@@ -197,6 +214,7 @@ function Lineups({ L, s, lines, slotCounts, regular }: { L: League; s: SeasonInf
     <>
       <SortTable
         caption={`${s.year} lineup decisions`}
+        only={f?.key}
         initial={hasBench ? "eff" : "vp"}
         minWidth={900}
         cols={[
@@ -219,7 +237,7 @@ function Lineups({ L, s, lines, slotCounts, regular }: { L: League; s: SeasonInf
   );
 }
 
-function Pickups({ L, s, lines, moves }: { L: League; s: SeasonInfo; lines: Line[]; moves: Awaited<ReturnType<typeof transactionsOf>> }) {
+function Pickups({ L, s, lines, moves, f }: { L: League; s: SeasonInfo; lines: Line[]; moves: Awaited<ReturnType<typeof transactionsOf>>; f: Focus }) {
   if (!moves) return <EmptyState title="Moves aren't available for this season">Transaction history is shown only when it matches ESPN&rsquo;s own per-team counts (2018 on).</EmptyState>;
   // First add week per (club, player), from waivers or free agency (not trades).
   const added = new Map<string, number>();
@@ -236,13 +254,13 @@ function Pickups({ L, s, lines, moves }: { L: League; s: SeasonInfo; lines: Line
     e.pts += l.pointsCenti; e.starts++;
     tot.set(k, e);
   }
-  const top = [...tot.values()].sort((a, b) => b.pts - a.pts).slice(0, 15);
+  const top = [...tot.values()].filter((e) => !f || e.club === f.clubId).sort((a, b) => b.pts - a.pts).slice(0, 15);
   const byTeam = new Map<number, number>();
   for (const e of tot.values()) byTeam.set(e.club, (byTeam.get(e.club) ?? 0) + e.pts);
   return (
     <div className="cols c21">
       <div>
-        <h3 className="subhead">Best pickups</h3>
+        <h3 className="subhead">{f ? `${f.name}: best pickups` : "Best pickups"}</h3>
         {top.length ? (
           <div className="tbl">
             <table style={{ "--tmin": "520px" } as React.CSSProperties}>
@@ -264,31 +282,33 @@ function Pickups({ L, s, lines, moves }: { L: League; s: SeasonInfo; lines: Line
       </div>
       <div>
         <h3 className="subhead">Pickup points by team</h3>
-        <Bars rows={[...byTeam.entries()].sort((a, b) => b[1] - a[1]).map(([c, v]) => ({ key: String(c), label: <span style={{ fontSize: 14 }}>{L.team(s.year, c)?.name}</span>, value: v }))} format={pts} />
+        <Bars rows={[...byTeam.entries()].sort((a, b) => b[1] - a[1]).map(([c, v]) => ({ key: String(c), label: <span style={{ fontSize: 14, ...(f?.clubId === c ? { color: f.color, fontWeight: 700 } : {}) }}>{L.team(s.year, c)?.name}</span>, value: v }))} format={pts} />
       </div>
       <p className="tnote" style={{ gridColumn: "1 / -1" }}>Players added from waivers or free agency (not trades), counting only regular-season weeks they started for the team that added them.</p>
     </div>
   );
 }
 
-function Trends({ L }: { L: League }) {
+function Trends({ L, f }: { L: League; f: Focus }) {
   const yrs = [...L.seasons].reverse();
   const reg = (y: number) => L.gamesOf(y).filter((g) => !g.isPlayoff && g.awayClubId !== null && g.matchupPeriod <= (L.season(y)?.standingsThrough ?? 0));
   const avg = yrs.map((s) => { const gs = reg(s.year); const xs = gs.flatMap((g) => [g.homePointsCenti, g.awayPointsCenti]); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length / 100 : null; });
   const margin = yrs.map((s) => { const gs = reg(s.year); return gs.length ? gs.reduce((a, g) => a + Math.abs(g.homePointsCenti - g.awayPointsCenti), 0) / gs.length / 100 : null; });
+  const mineAvg = f ? yrs.map((s) => { const t = L.teamsOf(s.year).find((x) => x.ownerId === f.ownerId); if (!t) return null; const xs = reg(s.year).flatMap((g) => (g.homeClubId === t.clubId ? [g.homePointsCenti] : g.awayClubId === t.clubId ? [g.awayPointsCenti] : [])); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length / 100 : null; }) : null;
+  const ownerName = f ? (L.owner(f.ownerId)?.name ?? f.name) : "";
   const big = yrs.map((s) => reg(s.year).flatMap((g) => [g.homePointsCenti, g.awayPointsCenti]).filter((x) => x >= 15000).length);
   return (
     <>
-      <Sec title="Average weekly score" note="Regular season, every team. Scoring settings and league size changed over the years.">
-        <div className="panel"><LineChart label="Average weekly score by season" xLabels={yrs.map((s) => String(s.year))} yFormat={(v) => v.toFixed(0)} series={[{ name: "Average", values: avg }]} /></div>
+      <Sec title="Average weekly score" note={f ? `${ownerName}'s average weekly score each season against the league's. Regular season. Scoring settings and league size changed over the years.` : "Regular season, every team. Scoring settings and league size changed over the years."}>
+        <div className="panel"><LineChart label={`Average weekly score by season${f ? `, league and ${ownerName}` : ""}`} xLabels={yrs.map((s) => String(s.year))} yFormat="int" legend={false} highlight={f ? ownerName : undefined} series={[{ name: "League average", values: avg }, ...(mineAvg ? [{ name: ownerName, values: mineAvg, color: f!.color }] : [])]} /></div>
       </Sec>
       <Sec title="Season by season">
         <div className="tbl">
           <table style={{ "--tmin": "520px" } as React.CSSProperties}>
-            <thead><tr><th>Season</th><th className="num">Teams</th><th className="num">Avg score</th><th className="num">Avg margin</th><th className="num">150+ games</th></tr></thead>
+            <thead><tr><th>Season</th><th className="num">Teams</th><th className="num">Avg score</th>{mineAvg && <th className="num">{ownerName}</th>}<th className="num">Avg margin</th><th className="num">150+ games</th></tr></thead>
             <tbody>
               {yrs.map((s, i) => (
-                <tr key={s.year}><td><Link href={`/seasons/${s.year}`}>{s.year}</Link></td><td className="num">{s.teamCount}</td><td className="num">{avg[i] === null ? "—" : avg[i]!.toFixed(2)}</td><td className="num">{margin[i] === null ? "—" : margin[i]!.toFixed(2)}</td><td className="num">{big[i]}</td></tr>
+                <tr key={s.year}><td><Link href={`/seasons/${s.year}`}>{s.year}</Link></td><td className="num">{s.teamCount}</td><td className="num">{avg[i] === null ? "—" : avg[i]!.toFixed(2)}</td>{mineAvg && <td className="num">{mineAvg[i] == null ? "—" : mineAvg[i]!.toFixed(2)}</td>}<td className="num">{margin[i] === null ? "—" : margin[i]!.toFixed(2)}</td><td className="num">{big[i]}</td></tr>
               ))}
             </tbody>
           </table>

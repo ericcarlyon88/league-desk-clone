@@ -180,50 +180,7 @@ export function Spark({ values, label }: { values: number[]; label: string }) {
   );
 }
 
-/** A labelled line chart for a few series over integer x (weeks or seasons). Server-rendered SVG. */
-export function LineChart({ series, xLabels, yFormat, height = 240, label, highlight }: { series: { name: string; values: (number | null)[] }[]; xLabels: string[]; yFormat: (v: number) => string; height?: number; label: string; highlight?: string }) {
-  const W = 720, H = height, L = 56, R = 120, T = 12, B = 28;
-  const all = series.flatMap((s) => s.values.filter((v): v is number => v !== null));
-  if (!all.length) return null;
-  let min = Math.min(...all), max = Math.max(...all);
-  if (min === max) { min -= 1; max += 1; }
-  const span = max - min;
-  min -= span * 0.08; max += span * 0.08;
-  const n = xLabels.length;
-  const x = (i: number) => L + (n <= 1 ? 0 : (i * (W - L - R)) / (n - 1));
-  const y = (v: number) => T + (1 - (v - min) / (max - min)) * (H - T - B);
-  const ticks = Array.from({ length: 5 }, (_, i) => min + ((max - min) * i) / 4);
-  const every = Math.ceil(n / 10);
-  return (
-    <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} preserveAspectRatio="xMidYMid meet">
-      {ticks.map((t) => (
-        <g key={t}>
-          <line className="grid-line" x1={L} x2={W - R} y1={y(t)} y2={y(t)} />
-          <text x={L - 8} y={y(t) + 4} textAnchor="end">{yFormat(t)}</text>
-        </g>
-      ))}
-      {xLabels.map((lab, i) => (i % every === 0 || i === n - 1 ? <text key={lab} x={x(i)} y={H - 8} textAnchor="middle">{lab}</text> : null))}
-      {series.map((s) => {
-        const pts2 = s.values.map((v, i) => (v === null ? null : ([x(i), y(v)] as const)));
-        let d = "";
-        pts2.forEach((p, i) => { if (p) d += `${d && pts2[i - 1] ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)} `; });
-        const lastI = pts2.map((p, i) => (p ? i : -1)).filter((i) => i >= 0).pop();
-        const quiet = highlight !== undefined && s.name !== highlight;
-        return (
-          <g key={s.name}>
-            <path className={quiet ? "series quiet" : "series"} d={d} />
-            {lastI !== undefined && !quiet && (
-              <>
-                <circle className="dot" cx={pts2[lastI]![0]} cy={pts2[lastI]![1]} r="3.5" />
-                <text x={pts2[lastI]![0] + 8} y={pts2[lastI]![1] + 4} style={{ fill: "var(--paper)" }}>{s.name.length > 14 ? `${s.name.slice(0, 13)}…` : s.name}</text>
-              </>
-            )}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
+export { LineChart } from "./chart";
 
 /** Horizontal bars with the value in its own column (so the longest bar can't push it off). */
 export function Bars({ rows, format, max }: { rows: { key: string; label: ReactNode; value: number }[]; format: (v: number) => string; max?: number }) {

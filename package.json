@@ -26,7 +26,8 @@
     "check:rosters": "tsx scripts/check-rosters.ts",
     "fingerprint": "tsx scripts/fingerprint.ts",
     "awards": "tsx scripts/award-rules.ts",
-    "live": "tsx scripts/live.ts"
+    "live": "tsx scripts/live.ts",
+    "backtest": "tsx scripts/backtest-odds.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.14",

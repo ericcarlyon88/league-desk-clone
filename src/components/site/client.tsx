@@ -1,7 +1,7 @@
 "use client";
 /** Small interactive pieces: site nav (current page), tabs, sortable tables. */
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Children, isValidElement, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 export type NavItem = { href: string; label: string };
@@ -135,7 +135,9 @@ export type Col = { key: string; label: string; num?: boolean; sortable?: boolea
 export type Row = { key: string; cells: ReactNode[]; values: (string | number | null)[]; className?: string };
 
 /** A sortable table. Rows are rendered on the server; sorting only reorders them. */
-export function SortTable({ cols, rows, initial, dir: initialDir, minWidth, long, caption, cutAfter }: { cols: Col[]; rows: Row[]; initial?: string; dir?: "asc" | "desc"; minWidth?: number; long?: boolean; caption?: string; /** Draw the playoff line after this many rows while in the initial order. */ cutAfter?: number }) {
+export function SortTable({ cols, rows: allRows, initial, dir: initialDir, minWidth, long, caption, cutAfter, only }: { cols: Col[]; rows: Row[]; initial?: string; dir?: "asc" | "desc"; minWidth?: number; long?: boolean; caption?: string; /** Draw the playoff line after this many rows while in the initial order. */ cutAfter?: number; /** Show only the row with this key (one team picked). */ only?: string }) {
+  const rows = useMemo(() => (only ? allRows.filter((r) => r.key === only) : allRows), [allRows, only]);
+  if (only) cutAfter = undefined;
   const [sort, setSort] = useState<{ key: string | undefined; dir: "asc" | "desc" }>({ key: initial, dir: initialDir ?? "desc" });
   const idx = cols.findIndex((c) => c.key === sort.key);
   const sorted = useMemo(() => {
@@ -180,5 +182,32 @@ export function SortTable({ cols, rows, initial, dir: initialDir, minWidth, long
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** Pick one team to narrow a page to (sets ?owner=, keeps the season and the open tab). */
+export function TeamPicker({ teams, value, param = "owner", label = "Show one team" }: { teams: { id: number; name: string; sub?: string }[]; value?: number; param?: string; label?: string }) {
+  const router = useRouter();
+  const path = usePathname() ?? "/";
+  return (
+    <label className="teampick">
+      <span>{label}</span>
+      <select
+        value={value ?? ""}
+        onChange={(e) => {
+          const q = new URLSearchParams(window.location.search);
+          if (e.target.value) q.set(param, e.target.value);
+          else q.delete(param);
+          router.push(`${path}${q.size ? `?${q}` : ""}${window.location.hash}`, { scroll: false });
+        }}
+      >
+        <option value="">All teams</option>
+        {teams.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.name}{t.sub ? ` (${t.sub})` : ""}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

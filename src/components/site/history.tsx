@@ -22,12 +22,12 @@ function incompleteClubs(L: League, s: SeasonInfo) {
   return out;
 }
 
-export function DraftTab({ L, s, picks, lines }: { L: League; s: SeasonInfo; picks: Pick[]; lines: Line[] }) {
+export function DraftTab({ L, s, picks, lines, only }: { L: League; s: SeasonInfo; picks: Pick[]; lines: Line[]; /** One team picked: its row and its draft column only. */ only?: number }) {
   if (!picks.length) return <EmptyState title={`No draft on file for ${s.year}`}>ESPN&rsquo;s history has no draft for this season.</EmptyState>;
   const bad = incompleteClubs(L, s);
   const values = new Map(draftValue(picks, lines, s.standingsThrough, bad).map((v) => [v.overallPick, v]));
   const rounds = [...new Set(picks.map((p) => p.round))].sort((a, b) => a - b);
-  const order = picks.filter((p) => p.round === 1).sort((a, b) => a.overallPick - b.overallPick).map((p) => p.clubId);
+  const order = picks.filter((p) => p.round === 1).sort((a, b) => a.overallPick - b.overallPick).map((p) => p.clubId).filter((c) => only === undefined || c === only);
   const autos = picks.filter((p) => p.autoDrafted).length;
   // Report card: drafted players' started points per team, and ESPN's draft-day projection vs where the team stands.
   const teams = L.teamsOf(s.year);
@@ -43,6 +43,7 @@ export function DraftTab({ L, s, picks, lines }: { L: League; s: SeasonInfo; pic
       <h3 className="subhead" style={{ marginTop: 0 }}>Report card</h3>
       <SortTable
         caption={`${s.year} draft report card`}
+        only={only === undefined ? undefined : String(only)}
         initial="pts"
         minWidth={anyProj ? 820 : 640}
         cols={[
@@ -80,7 +81,7 @@ export function DraftTab({ L, s, picks, lines }: { L: League; s: SeasonInfo; pic
 
       <h3 className="subhead">Draft board</h3>
       <div className="tbl" tabIndex={0} role="region" aria-label={`${s.year} draft board`}>
-        <table style={{ "--tmin": `${110 + order.length * 130}px` } as React.CSSProperties}>
+        <table style={{ "--tmin": `${only === undefined ? 110 + order.length * 130 : 320}px` } as React.CSSProperties}>
           <thead>
             <tr>
               <th className="num">Rd</th>
@@ -118,7 +119,8 @@ export function DraftTab({ L, s, picks, lines }: { L: League; s: SeasonInfo; pic
   );
 }
 
-export function ManagersTab({ L, s }: { L: League; s: SeasonInfo }) {
+export function ManagersTab({ L, s, only }: { L: League; s: SeasonInfo; only?: number }) {
+  const onlyKey = only === undefined ? undefined : String(only);
   const teams = L.teamsOf(s.year);
   const sp = new Map(splits(L.gamesOf(s.year), s.standingsThrough, (c) => L.team(s.year, c)?.divisionId).map((x) => [x.clubId, x]));
   const hasCounters = teams.some((t) => t.espnExtras?.counters);
@@ -131,6 +133,7 @@ export function ManagersTab({ L, s }: { L: League; s: SeasonInfo }) {
           <h3 className="subhead" style={{ marginTop: 0 }}>Activity</h3>
           <SortTable
             caption={`${s.year} manager activity`}
+            only={onlyKey}
             initial="lm"
             minWidth={800}
             cols={[
@@ -160,6 +163,7 @@ export function ManagersTab({ L, s }: { L: League; s: SeasonInfo }) {
       <h3 className="subhead">Home, away and division</h3>
       <SortTable
         caption={`${s.year} splits`}
+        only={onlyKey}
         initial="h"
         minWidth={640}
         cols={[

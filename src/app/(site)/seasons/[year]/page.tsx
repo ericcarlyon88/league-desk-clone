@@ -14,6 +14,7 @@ import { HardwareMark } from "@/components/hardware/HardwareMark";
 import { SortTable, Tab, Tabs } from "@/components/site/client";
 import { ClinchTag, EmptyState, Matchup, Notice, PageHead, Sec, TeamWho, Tile, Tiles } from "@/components/site/ui";
 import { clinchLabel, seasonClinch } from "@/lib/site/clinch";
+import { DivisionStandings, divisionLabel, hasDivisions } from "@/components/site/divisions";
 import type { Game } from "@/lib/analytics/types";
 
 export const dynamic = "force-dynamic";
@@ -103,6 +104,13 @@ export default async function SeasonPage({ params, searchParams }: { params: Pro
       <Tabs label={`${year} season`}>
         <Tab id="standings" title="Standings">
           <StandingsTable L={L} s={s} rows={rows} bench={bench} fullData={fullData} />
+          {hasDivisions(s) && (
+            <>
+              <h2 className="subhead" id="divisions">Division standings</h2>
+              <DivisionStandings L={L} s={s} rows={rows} />
+              <p className="tnote">Each division in ESPN&rsquo;s seed order. ESPN seeds every division winner ahead of the other playoff teams. Div: record against the rest of the division. GB: games behind the division leader.</p>
+            </>
+          )}
         </Tab>
         <Tab id="results" title="Results">
           <nav className="chips" aria-label="Pick a week">
@@ -217,6 +225,7 @@ function StandingsTable({ L, s, rows, bench, fullData }: { L: League; s: SeasonI
   const cols = [
     { key: "rk", label: "#", num: true, firstAsc: true },
     { key: "team", label: "Team", type: "text" as const },
+    ...(hasDivisions(s) ? [{ key: "div", label: "Div", type: "text" as const, title: "Division" }] : []),
     { key: "wl", label: "W-L", num: true },
     { key: "pf", label: "PF", num: true },
     { key: "pa", label: "PA", num: true, firstAsc: true },
@@ -237,17 +246,18 @@ function StandingsTable({ L, s, rows, bench, fullData }: { L: League; s: SeasonI
         cols={cols}
         initial="rk"
         dir="asc"
-        minWidth={fullData ? 1260 : 1080}
+        minWidth={(fullData ? 1260 : 1080) + (hasDivisions(s) ? 70 : 0)}
         cutAfter={s.playoffTeams}
         rows={rows.map((r) => {
           const b = bench.get(r.team.clubId);
           const eff = b && b.optimal ? b.actual / b.optimal : null;
           return {
             key: String(r.team.clubId),
-            values: [r.rank, r.team.name, r.stats.wins + r.stats.ties / 2, r.stats.pointsForCenti, r.stats.pointsAgainstCenti, r.stats.allPlayWins + r.stats.allPlayTies / 2, r.stats.expectedWinsMilli, r.stats.luckMilli, r.stats.meanCenti, r.stats.highCenti, r.stats.lowCenti, r.stats.stdevCenti, ...(fullData ? [eff, b?.loss ?? null] : []), s.complete ? (r.team.finalRank ?? 99) : r.streak],
+            values: [r.rank, r.team.name, ...(hasDivisions(s) ? [divisionLabel(s, r.team.divisionId)] : []), r.stats.wins + r.stats.ties / 2, r.stats.pointsForCenti, r.stats.pointsAgainstCenti, r.stats.allPlayWins + r.stats.allPlayTies / 2, r.stats.expectedWinsMilli, r.stats.luckMilli, r.stats.meanCenti, r.stats.highCenti, r.stats.lowCenti, r.stats.stdevCenti, ...(fullData ? [eff, b?.loss ?? null] : []), s.complete ? (r.team.finalRank ?? 99) : r.streak],
             cells: [
               <span key="rk" style={{ font: "800 22px/1 var(--display)" }}>{r.rank}</span>,
               <span key="t"><TeamWho L={L} season={s.year} clubId={r.team.clubId} />{!s.complete && <ClinchTag label={clinchLabel(seasonClinch(L).get(r.team.clubId))} />}</span>,
+              ...(hasDivisions(s) ? [divisionLabel(s, r.team.divisionId)] : []),
               record(r.stats.wins, r.stats.losses, r.stats.ties),
               pts(r.stats.pointsForCenti),
               pts(r.stats.pointsAgainstCenti),
@@ -265,7 +275,7 @@ function StandingsTable({ L, s, rows, bench, fullData }: { L: League; s: SeasonI
         })}
       />
       <p className="tnote">
-        Ranked by ESPN&rsquo;s seed. The top {s.playoffTeams} make the playoffs (dashed line); ties on record break by total points, the league&rsquo;s ESPN setting. All-play: your record if you&rsquo;d played every team every week. Exp. W: the wins an average schedule gives. Luck: actual wins minus expected. Swing: how much weekly scores vary.
+        Ranked by ESPN&rsquo;s seed. The top {s.playoffTeams} make the playoffs (dashed line).{hasDivisions(s) ? " Division winners are seeded first; everyone else" : " Teams"} rank by record, with ties broken by total points, the league&rsquo;s ESPN setting. All-play: your record if you&rsquo;d played every team every week. Exp. W: the wins an average schedule gives. Luck: actual wins minus expected. Swing: how much weekly scores vary.
         {fullData && " Lineup eff.: your starters' points as a share of the best legal lineup from your roster."}
         {s.lineupCoverage === "partial" && " ESPN's history is missing some players this season, so player-based stats aren't shown."}
       </p>
