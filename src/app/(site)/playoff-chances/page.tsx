@@ -7,6 +7,8 @@ import { byeCount } from "@/lib/analytics/playoff-odds";
 import { SortTable } from "@/components/site/client";
 import { EmptyState, LineChart, PageHead, Sec, Spark, TeamWho, Tile, Tiles } from "@/components/site/ui";
 import { KeyGameCard } from "@/components/site/key-game";
+import { ClinchTag } from "@/components/site/ui";
+import { clinchLabel, seasonClinch } from "@/lib/site/clinch";
 import { KEY_ANY_MIN, KEY_TOP_MIN, WATCH_MIN } from "@/lib/analytics/key-games";
 import type { League } from "@/lib/site/model";
 import type { SeasonOdds } from "@/lib/site/odds";
@@ -35,6 +37,7 @@ export default async function PlayoffChances() {
     );
   }
   const rows = standings(L, s.year);
+  const clinch = seasonClinch(L);
   const by = new Map(odds.odds.map((o) => [o.clubId, o]));
   const safe = odds.odds.filter((o) => o.inEveryRun).length;
   const out = odds.odds.filter((o) => o.outEveryRun).length;
@@ -90,6 +93,7 @@ export default async function PlayoffChances() {
                 <span key="s" style={{ font: "800 22px/1 var(--display)" }}>{r.rank}</span>,
                 <div key="t">
                   <TeamWho L={L} season={s.year} clubId={r.team.clubId} />
+                  <ClinchTag label={clinchLabel(clinch.get(r.team.clubId))} />
                   {o.inEveryRun && <span className="tag ok" style={{ marginTop: 6 }}>In every run</span>}
                   {o.outEveryRun && <span className="tag bad" style={{ marginTop: 6 }}>Out in every run</span>}
                 </div>,
@@ -122,7 +126,8 @@ export default async function PlayoffChances() {
       <Sec title="How it works">
         <ul className="rules">
           <li><span><b>Played-out seasons.</b> Each remaining game is played 20,000 times. A team&rsquo;s weekly score is drawn from its own average and spread this season, pulled toward the league average by four weeks of average games, so a hot start doesn&rsquo;t make anyone a lock.</span></li>
-          <li><span><b>League rules.</b> Standings rank by record, then total points (the league&rsquo;s ESPN tiebreak). The top {s.playoffTeams} make it{byes ? `, seeds 1 to ${byes} get a bye` : ""}, and the bracket is fixed.</span></li>
+          <li><span><b>League rules, as ESPN seeds them.</b> Each division winner is seeded first; everyone else follows by record, then total points (checked against every past season). {s.playoffTeams} teams make it{byes ? `, seeds 1 to ${byes} get a bye` : ""}, and the bracket is fixed.</span></li>
+          <li><span><b>Clinched and Eliminated are proven, not estimated.</b> They hold for every possible result of the remaining games, ties included, with any tie on record going against the team. Checked against the last six weeks of every past season: never wrong.</span></li>
           <li><span><b>&ldquo;In every run&rdquo; is not &ldquo;clinched&rdquo;.</b> It means no simulated run left the team out. A clinch is a promise about every possible result; this is an estimate.</span></li>
           <li><span><b>Verified results only.</b> Chances move only when a week&rsquo;s scores are checked against ESPN, usually Tuesday.</span></li>
         </ul>

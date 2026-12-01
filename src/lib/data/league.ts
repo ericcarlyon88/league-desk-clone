@@ -6,6 +6,7 @@ import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { draftPicks, lineupEntries, matchups, owners, players, seasons, seasonTeams, transactions } from "@/db/schema";
 import type { Game, Lineup } from "@/lib/analytics/types";
+import type { EspnTeamExtras } from "@/db/schema";
 
 export class SeasonNotVerified extends Error {
   constructor(public year: number) {
@@ -26,6 +27,7 @@ export type TeamRow = {
   divisionId: number | null;
   playoffSeed: number | null;
   finalRank: number | null;
+  espnExtras: EspnTeamExtras | null;
 };
 
 export async function seasonTeamsOf(db: Db, year: number): Promise<TeamRow[]> {
@@ -39,6 +41,7 @@ export async function seasonTeamsOf(db: Db, year: number): Promise<TeamRow[]> {
       divisionId: seasonTeams.divisionId,
       playoffSeed: seasonTeams.playoffSeed,
       finalRank: seasonTeams.finalRank,
+      espnExtras: seasonTeams.espnExtras,
     })
     .from(seasonTeams)
     .leftJoin(owners, eq(owners.id, seasonTeams.ownerId))
@@ -107,6 +110,7 @@ export async function picksOf(db: Db, year: number) {
       playerId: draftPicks.playerId,
       playerName: players.fullName,
       position: players.position,
+      autoDrafted: draftPicks.autoDrafted,
     })
     .from(draftPicks)
     .innerJoin(players, eq(players.id, draftPicks.playerId))

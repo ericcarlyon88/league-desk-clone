@@ -252,6 +252,8 @@ tr.me td { background: color-mix(in srgb, var(--gold) 6%, transparent); }
 .mu { background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r); padding: 4px 0; min-width: 0; }
 .mu .side { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 8px 14px; }
 .mu .side + .side { border-top: 1px solid var(--line); }
+.mu .side > div { min-width: 0; }
+.mu .top.wrap-ok { white-space: normal; overflow: visible; }
 .mu .sc { font: 500 20px/1 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mu .side.won .sc { color: var(--paper); font-weight: 700; }
 .mu .side.lost .who b, .mu .side.lost .sc { color: var(--muted); }

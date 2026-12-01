@@ -12,7 +12,8 @@ import { asTier, heldState, pointsLabel } from "@/lib/hardware";
 import { getHardwareStyle, getShowHardwarePoints } from "@/lib/settings";
 import { HardwareMark } from "@/components/hardware/HardwareMark";
 import { SortTable, Tab, Tabs } from "@/components/site/client";
-import { EmptyState, Matchup, Notice, PageHead, Sec, TeamWho, Tile, Tiles } from "@/components/site/ui";
+import { ClinchTag, EmptyState, Matchup, Notice, PageHead, Sec, TeamWho, Tile, Tiles } from "@/components/site/ui";
+import { clinchLabel, seasonClinch } from "@/lib/site/clinch";
 import type { Game } from "@/lib/analytics/types";
 
 export const dynamic = "force-dynamic";
@@ -246,7 +247,7 @@ function StandingsTable({ L, s, rows, bench, fullData }: { L: League; s: SeasonI
             values: [r.rank, r.team.name, r.stats.wins + r.stats.ties / 2, r.stats.pointsForCenti, r.stats.pointsAgainstCenti, r.stats.allPlayWins + r.stats.allPlayTies / 2, r.stats.expectedWinsMilli, r.stats.luckMilli, r.stats.meanCenti, r.stats.highCenti, r.stats.lowCenti, r.stats.stdevCenti, ...(fullData ? [eff, b?.loss ?? null] : []), s.complete ? (r.team.finalRank ?? 99) : r.streak],
             cells: [
               <span key="rk" style={{ font: "800 22px/1 var(--display)" }}>{r.rank}</span>,
-              <TeamWho key="t" L={L} season={s.year} clubId={r.team.clubId} />,
+              <span key="t"><TeamWho L={L} season={s.year} clubId={r.team.clubId} />{!s.complete && <ClinchTag label={clinchLabel(seasonClinch(L).get(r.team.clubId))} />}</span>,
               record(r.stats.wins, r.stats.losses, r.stats.ties),
               pts(r.stats.pointsForCenti),
               pts(r.stats.pointsAgainstCenti),

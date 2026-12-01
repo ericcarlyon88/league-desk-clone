@@ -101,8 +101,8 @@ export function keyGames(input: { games: GameImpact[]; odds: TeamOdds[]; standin
     }
     if (line && firstOut) {
       const near = sides.filter((s) => Math.abs(winsOf(st.get(s.clubId)) - winsOf(line)) <= 1);
-      if (near.length === 2) reasons.push(`Both teams are within a win of the playoff line (the ${playoffTeams}th seed is ${rec(line)}).`);
-      else if (near.length === 1) reasons.push(`${nameOf(near[0]!.clubId)} is within a win of the playoff line (the ${playoffTeams}th seed is ${rec(line)}).`);
+      if (near.length === 2) reasons.push(`Both teams are within a win of the playoff line (the ${playoffTeams}th-best record is ${rec(line)}).`);
+      else if (near.length === 1) reasons.push(`${nameOf(near[0]!.clubId)} is within a win of the playoff line (the ${playoffTeams}th-best record is ${rec(line)}).`);
     }
     if (byeSwing >= 0.2) reasons.push(`Shapes the race for a first-round bye (${pp(byeSwing)} points of bye chances move).`);
     if (affected[0]) {

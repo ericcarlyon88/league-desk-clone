@@ -240,3 +240,9 @@ export function Bars({ rows, format, max }: { rows: { key: string; label: ReactN
     </div>
   );
 }
+
+/** A proven clinched / eliminated tag (see src/lib/analytics/clinch.ts). Words, not just colour. */
+export function ClinchTag({ label }: { label: { text: string; tone: "ok" | "bad" } | null }) {
+  if (!label) return null;
+  return <span className={`tag ${label.tone}`} title="Proven for every possible result of the remaining games" style={{ marginTop: 4 }}>{label.text}</span>;
+}

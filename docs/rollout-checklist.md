@@ -41,7 +41,8 @@ Clean-up: disable the `testviewer` account on Admin › Admins.
 - [ ] Eric has reviewed the season and owner pages and the numbers match what he knows _(analytics v1 is built)_
 - [ ] Back-test: teams given about 70% made it about 70% of the time _(playoff chances page built Nov 30; the
   back-test over past seasons isn't run yet)_
-- [ ] Clinched and eliminated flags are never wrong in any past season
+- [x] Clinched and eliminated flags are never wrong in any past season _(Nov 30: proven flags, division-winner
+  seeding included; replayed over the last six weeks of every finished season, 265 flags, 0 wrong)_
 
 ## Phase 5. Articles on a schedule
 

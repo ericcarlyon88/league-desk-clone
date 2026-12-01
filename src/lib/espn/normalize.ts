@@ -5,6 +5,7 @@
  * never filled with a default that could be shown as fact.
  */
 import { toCenti } from "@/lib/points";
+import type { EspnTeamExtras } from "@/db/schema";
 
 type Obj = Record<string, unknown>;
 
@@ -53,6 +54,7 @@ export type TeamRow = {
   espnPointsAgainstCenti: number | null;
   playoffSeed: number | null;
   finalRank: number | null;
+  espnExtras: EspnTeamExtras | null;
 };
 export type MatchupRow = {
   espnMatchupId: number;
@@ -76,7 +78,7 @@ export type LineupRow = {
   pointsCenti: number;
   projectedCenti: number | null;
 };
-export type DraftRow = { overallPick: number; round: number; roundPick: number; clubId: number; playerId: number; keeper: boolean };
+export type DraftRow = { overallPick: number; round: number; roundPick: number; clubId: number; playerId: number; keeper: boolean; autoDrafted: boolean; bidAmount: number | null };
 export type SeasonShape = {
   teamCount: number | null;
   regularSeasonWeeks: number | null;
@@ -86,6 +88,24 @@ export type SeasonShape = {
 };
 
 /** Season-level views (mTeam, mSettings, mStandings, mMatchupScore, mDraftDetail) are often merged into one response. */
+/** ESPN's own extra numbers for a team-season. A draft-day rank of 0 means ESPN gave none. */
+export function teamExtras(o: Obj): EspnTeamExtras | null {
+  const c = asObj(o.transactionCounter);
+  const rank = optNum(o.draftDayProjectedRank);
+  const counters = c
+    ? {
+        acquisitions: optNum(c.acquisitions) ?? 0,
+        drops: optNum(c.drops) ?? 0,
+        trades: optNum(c.trades) ?? 0,
+        lineupMoves: optNum(c.moveToActive) ?? 0,
+        irMoves: optNum(c.moveToIR) ?? 0,
+        budgetSpent: optNum(c.acquisitionBudgetSpent) ?? 0,
+      }
+    : null;
+  if (!counters && !rank) return null;
+  return { draftProjectedRank: rank && rank > 0 ? rank : null, counters };
+}
+
 export function parseSeason(raw: unknown) {
   const r = asObj(raw);
   if (!r) throw new Error("ESPN response is not an object");
@@ -138,6 +158,7 @@ export function parseSeason(raw: unknown) {
       espnPointsAgainstCenti: pa === null ? null : toCenti(pa),
       playoffSeed: optNum(o.playoffSeed) || null,
       finalRank: optNum(o.rankCalculatedFinal) || optNum(o.rankFinal) || null,
+      espnExtras: teamExtras(o),
     };
   });
 
@@ -173,6 +194,8 @@ export function parseSeason(raw: unknown) {
       clubId: reqNum(o.teamId, "a drafting team"),
       playerId: reqNum(o.playerId, "a drafted player"),
       keeper: o.keeper === true,
+      autoDrafted: (optNum(o.autoDraftTypeId) ?? 0) > 0,
+      bidAmount: optNum(o.bidAmount) || null,
     };
   });
 

@@ -82,6 +82,7 @@ export default async function Health() {
         {can(me.role, "run-jobs") && (
           <div className="form-row" style={{ marginBottom: 14 }}>
             <RunButton kind="refresh-season" label="Refresh this season now" />
+            <RunButton kind="refresh-live" label="Refresh live week" />
             <RunButton kind="award-rules" label="Run award rules" />
             {can(me.role, "backup") && <RunButton kind="backup" label="Back up now" />}
             <RunButton kind="test-job" label="Run a test job" />
