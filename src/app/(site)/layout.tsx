@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { league } from "@/config/league";
-import { SiteNav } from "@/components/site/client";
+import { FitTables, SiteNav } from "@/components/site/client";
 import { appVersion } from "@/lib/version";
 
 const NAV = [
@@ -36,6 +36,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       </header>
       <main id="main" className="wrap">
         {children}
+        <FitTables />
       </main>
       <footer className="site-ft">
         <div className="wrap">

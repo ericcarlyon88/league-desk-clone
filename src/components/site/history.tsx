@@ -6,7 +6,7 @@ import type { League, SeasonInfo } from "@/lib/site/model";
 import { finishLabel } from "@/lib/site/derive";
 import { ordinal, pts, record } from "@/lib/site/format";
 import { SortTable } from "./client";
-import { EmptyState, OwnerWho, Sec, TeamWho } from "./ui";
+import { Chip, EmptyState, OwnerWho, Sec, TeamWho } from "./ui";
 
 export type Pick = { overallPick: number; round: number; clubId: number; playerId: number; playerName: string; position: string | null; autoDrafted: boolean };
 export type Line = { scoringPeriod: number; clubId: number; playerId: number; started: boolean; pointsCenti: number };
@@ -27,7 +27,6 @@ export function DraftTab({ L, s, picks, lines, only }: { L: League; s: SeasonInf
   const bad = incompleteClubs(L, s);
   const values = new Map(draftValue(picks, lines, s.standingsThrough, bad).map((v) => [v.overallPick, v]));
   const rounds = [...new Set(picks.map((p) => p.round))].sort((a, b) => a - b);
-  const order = picks.filter((p) => p.round === 1).sort((a, b) => a.overallPick - b.overallPick).map((p) => p.clubId).filter((c) => only === undefined || c === only);
   const autos = picks.filter((p) => p.autoDrafted).length;
   // Report card: drafted players' started points per team, and ESPN's draft-day projection vs where the team stands.
   const teams = L.teamsOf(s.year);
@@ -80,41 +79,35 @@ export function DraftTab({ L, s, picks, lines, only }: { L: League; s: SeasonInf
       </p>
 
       <h3 className="subhead">Draft board</h3>
-      <div className="tbl" tabIndex={0} role="region" aria-label={`${s.year} draft board`}>
-        <table style={{ "--tmin": `${only === undefined ? 110 + order.length * 130 : 320}px` } as React.CSSProperties}>
-          <thead>
-            <tr>
-              <th className="num">Rd</th>
-              {order.map((c) => <th key={c} style={{ whiteSpace: "normal" }}>{L.team(s.year, c)?.name}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {rounds.map((r) => (
-              <tr key={r}>
-                <td className="rk">{r}</td>
-                {order.map((c) => {
-                  const p = picks.find((x) => x.round === r && x.clubId === c);
-                  const v = p ? values.get(p.overallPick) : undefined;
+      {/* Round by round, the picks wrapping to the width there is: no sideways scrolling at any size. */}
+      <div className="draft-rounds">
+        {rounds.map((r) => (
+          <section key={r} aria-label={`Round ${r}`}>
+            <h4>Round {r}</h4>
+            <ol className="draft-picks">
+              {picks
+                .filter((p) => p.round === r && (only === undefined || p.clubId === only))
+                .sort((x, y) => x.overallPick - y.overallPick)
+                .map((p) => {
+                  const v = values.get(p.overallPick);
+                  const t = L.team(s.year, p.clubId);
                   return (
-                    <td key={c} style={{ fontSize: 13, verticalAlign: "top" }}>
-                      {p ? (
-                        <>
-                          <b style={{ display: "block" }}>{p.playerName}</b>
-                          <span className="muted mono" style={{ fontSize: 12 }}>
-                            {p.position} · #{p.overallPick}{v?.startedPointsCenti != null ? ` · ${pts(v.startedPointsCenti)}` : ""}
-                          </span>
-                          {p.autoDrafted && <span className="tag" title="Picked by ESPN's autodraft" style={{ marginLeft: 4 }}>A</span>}
-                        </>
-                      ) : <span className="muted">—</span>}
-                    </td>
+                    <li key={p.overallPick}>
+                      <span className="pk mono">#{p.overallPick}</span>
+                      <Chip L={L} ownerId={t?.ownerId} size={26} />
+                      <span className="pl">
+                        <b>{p.playerName}</b>
+                        <small className="muted">{p.position} · {t?.name}{v?.startedPointsCenti != null ? ` · ${pts(v.startedPointsCenti)}` : ""}</small>
+                      </span>
+                      {p.autoDrafted && <span className="tag" title="Picked by ESPN's autodraft">A</span>}
+                    </li>
                   );
                 })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+            </ol>
+          </section>
+        ))}
       </div>
-      <p className="tnote">Columns in first-round order. Under each player: position, overall pick and points scored while starting for the drafting team. &ldquo;A&rdquo;: autodrafted.</p>
+      <p className="tnote">Each round in pick order. Under each player: position, the drafting team and points scored while starting for it. &ldquo;A&rdquo;: autodrafted.</p>
     </>
   );
 }

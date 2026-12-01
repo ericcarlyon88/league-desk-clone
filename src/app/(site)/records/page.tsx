@@ -3,10 +3,12 @@ import { getLeague, type League } from "@/lib/site/model";
 import { getDb } from "@/db/client";
 import { picksOf } from "@/lib/data/league";
 import { CareerManagers } from "@/components/site/history";
-import { closeGameRecords, gameRecords, streaks, type Side } from "@/lib/analytics/records";
+import { gameRecords, streaks, type Side } from "@/lib/analytics/records";
 import { standings } from "@/lib/site/derive";
 import { milli, plural, pts, record, winPct } from "@/lib/site/format";
 import { Tab, Tabs } from "@/components/site/client";
+import { CloseGames, RivalryGrid, type PairGame, type Person } from "@/components/site/insights";
+import { initials } from "@/lib/site/model";
 import { EmptyState, OwnerWho, PageHead, Sec, TeamWho, Tile, Tiles } from "@/components/site/ui";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +22,6 @@ export default async function Records() {
   const st = streaks(L.games, ownerOf, (y) => L.season(y)?.standingsThrough ?? 0);
   const winStreaks = st.filter((x) => x.kind === "W").slice(0, 10);
   const lossStreaks = st.filter((x) => x.kind === "L").slice(0, 10);
-  const close = closeGameRecords(L.games, ownerOf).filter((c) => c.wins + c.losses >= 5).sort((a, b) => b.wins / (b.wins + b.losses) - a.wins / (a.wins + a.losses));
 
   // Season records, finished and in-progress seasons alike, per game where lengths differ.
   const seasonRows = L.seasons.flatMap((s) => standings(L, s.year).map((x) => ({ s, x, games: x.stats.wins + x.stats.losses + x.stats.ties })));
@@ -30,8 +31,13 @@ export default async function Records() {
   const byLuck = [...valid].sort((a, b) => b.x.stats.luckMilli - a.x.stats.luckMilli);
   const byAllPlay = [...valid].sort((a, b) => apPct(b.x.stats) - apPct(a.x.stats));
 
-  // Rivalries: the most-played pairs of owners.
-  const pairs = L.h2h.filter((h) => h.ownerId < h.opponentId).map((h) => ({ h, n: h.regular.wins + h.regular.losses + h.regular.ties + h.playoffs.wins + h.playoffs.losses + h.playoffs.ties })).sort((a, b) => b.n - a.n).slice(0, 12);
+  // Every game between two owners, regular season and championship bracket (consolation games left out).
+  const pairGames: PairGame[] = L.games.flatMap((g) => {
+    if (g.awayClubId === null || (g.isPlayoff && g.playoffTier !== null && g.playoffTier !== "WINNERS_BRACKET")) return [];
+    const a = ownerOf(g.season, g.homeClubId), b = ownerOf(g.season, g.awayClubId);
+    return a == null || b == null ? [] : [{ a, b, season: g.season, week: g.matchupPeriod, playoff: g.isPlayoff, as: g.homePointsCenti, bs: g.awayPointsCenti }];
+  });
+  const people: Person[] = [...L.owners].sort((x, y) => x.name.localeCompare(y.name)).map((o) => ({ id: o.id, name: o.name, short: initials(o.name), color: L.ownerColor(o.id), current: o.current }));
   const high = r.highScores[0]!;
   // Autodrafted picks per owner, every season with a draft on file.
   const db = await getDb();
@@ -84,17 +90,7 @@ export default async function Records() {
           <p className="tnote">Regular-season games in a row, carried across seasons for the same owner. A tie ends a streak.</p>
         </Tab>
         <Tab id="close" title="Close games">
-          <div className="tbl">
-            <table style={{ "--tmin": "420px" } as React.CSSProperties}>
-              <thead><tr><th>Owner</th><th className="num">Record</th><th className="num">Win %</th></tr></thead>
-              <tbody>
-                {close.map((c) => (
-                  <tr key={c.ownerId}><td><OwnerWho L={L} ownerId={c.ownerId} /></td><td className="num">{record(c.wins, c.losses)}</td><td className="num">{winPct(c.wins, c.losses)}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="tnote">Games decided by less than 10.00 points, regular season and championship bracket. Owners with at least five such games.</p>
+          <CloseGames owners={people} games={pairGames} />
         </Tab>
         <Tab id="champions" title="Champions">
           <div className="tbl">
@@ -121,23 +117,7 @@ export default async function Records() {
           <CareerManagers L={L} autos={autos} />
         </Tab>
         <Tab id="rivalries" title="Rivalries">
-          <div className="tbl">
-            <table style={{ "--tmin": "640px" } as React.CSSProperties}>
-              <thead><tr><th>Owner</th><th className="num">Series</th><th>Owner</th><th className="num">Games</th><th className="num">Playoff games</th></tr></thead>
-              <tbody>
-                {pairs.map(({ h, n }) => (
-                  <tr key={`${h.ownerId}-${h.opponentId}`}>
-                    <td><OwnerWho L={L} ownerId={h.ownerId} /></td>
-                    <td className="num">{record(h.regular.wins + h.playoffs.wins, h.regular.losses + h.playoffs.losses, h.regular.ties + h.playoffs.ties)}</td>
-                    <td><OwnerWho L={L} ownerId={h.opponentId} /></td>
-                    <td className="num">{n}</td>
-                    <td className="num">{h.playoffs.wins + h.playoffs.losses + h.playoffs.ties || "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="tnote">The most-played pairs. Series counts regular season and championship-bracket games, from the first owner&rsquo;s side.</p>
+          <RivalryGrid owners={people} games={pairGames} />
         </Tab>
       </Tabs>
     </>

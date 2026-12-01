@@ -135,7 +135,14 @@ export type Col = { key: string; label: string; num?: boolean; sortable?: boolea
 export type Row = { key: string; cells: ReactNode[]; values: (string | number | null)[]; className?: string };
 
 /** A sortable table. Rows are rendered on the server; sorting only reorders them. */
-export function SortTable({ cols, rows: allRows, initial, dir: initialDir, minWidth, long, caption, cutAfter, only, search }: { cols: Col[]; rows: Row[]; initial?: string; dir?: "asc" | "desc"; minWidth?: number; long?: boolean; caption?: string; /** Draw the playoff line after this many rows while in the initial order. */ cutAfter?: number; /** Show only the row with this key (one team picked). */ only?: string; /** Show a search box over the first column, with this label. */ search?: string }) {
+export type TableView = { id: string; label: string; /** Column keys shown in this view, in table order. */ keys: string[]; minWidth?: number };
+
+export function SortTable({ cols: allCols, rows: allRows, initial, dir: initialDir, minWidth: baseMin, long, caption, cutAfter, only, search, views }: { cols: Col[]; rows: Row[]; initial?: string; dir?: "asc" | "desc"; minWidth?: number; long?: boolean; caption?: string; /** Draw the playoff line after this many rows while in the initial order. */ cutAfter?: number; /** Show only the row with this key (one team picked). */ only?: string; /** Show a search box over the first column, with this label. */ search?: string; /** Column sets the reader can switch between, so a wide table never has to scroll sideways. */ views?: TableView[] }) {
+  const [viewId, setViewId] = useState(views?.[0]?.id);
+  const view = views?.find((v) => v.id === viewId);
+  const shownIdx = view ? allCols.map((c, i) => (view.keys.includes(c.key) ? i : -1)).filter((i) => i >= 0) : allCols.map((_, i) => i);
+  const cols = shownIdx.map((i) => allCols[i]!);
+  const minWidth = view?.minWidth ?? baseMin;
   const [q, setQ] = useState("");
   const rows = useMemo(() => {
     const base = only ? allRows.filter((r) => r.key === only) : allRows;
@@ -145,7 +152,7 @@ export function SortTable({ cols, rows: allRows, initial, dir: initialDir, minWi
   if (q.trim()) cutAfter = undefined;
   if (only) cutAfter = undefined;
   const [sort, setSort] = useState<{ key: string | undefined; dir: "asc" | "desc" }>({ key: initial, dir: initialDir ?? "desc" });
-  const idx = cols.findIndex((c) => c.key === sort.key);
+  const idx = allCols.findIndex((c) => c.key === sort.key);
   const sorted = useMemo(() => {
     if (idx < 0 || sort.key === initial && sort.dir === (initialDir ?? "desc")) return rows;
     const m = sort.dir === "asc" ? 1 : -1;
@@ -157,13 +164,40 @@ export function SortTable({ cols, rows: allRows, initial, dir: initialDir, minWi
     });
   }, [rows, idx, sort, initial, initialDir]);
   const inInitial = sort.key === initial && sort.dir === (initialDir ?? "desc");
+  // Too wide for the space it has (a phone, say)? Then each row becomes a card instead of scrolling sideways.
+  const wrap = useRef<HTMLDivElement>(null);
+  const natural = useRef(0);
+  const [stacked, setStacked] = useState(false);
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const check = () => {
+      if (!el.clientWidth) return; // a hidden tab: decide once it shows
+      if (!el.classList.contains("stack")) natural.current = Math.max(minWidth ?? 0, el.querySelector("table")?.scrollWidth ?? 0);
+      setStacked(natural.current > el.clientWidth + 1);
+    };
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [minWidth, viewId]);
+  const sortable = cols.filter((c) => c.sortable !== false);
+  const viewBar = views && views.length > 1 && (
+    <div className="seg tviews" role="group" aria-label="Columns">
+      {views.map((v) => (
+        <button key={v.id} type="button" aria-pressed={v.id === viewId} onClick={() => setViewId(v.id)}>
+          {v.label}
+        </button>
+      ))}
+    </div>
+  );
   const click = (c: Col) => {
     const text = c.type === "text";
     if (sort.key === c.key) setSort({ key: c.key, dir: sort.dir === "asc" ? "desc" : "asc" });
     else setSort({ key: c.key, dir: c.firstAsc || text ? "asc" : "desc" });
   };
   const table = (
-    <div className={long ? "tbl long" : "tbl"} tabIndex={long ? 0 : undefined} role={long ? "region" : undefined} aria-label={long ? caption : undefined}>
+    <div ref={wrap} data-own="" className={[long ? "tbl long" : "tbl", stacked ? "stack" : ""].filter(Boolean).join(" ")} tabIndex={long ? 0 : undefined} role={long ? "region" : undefined} aria-label={long ? caption : undefined}>
       <table style={minWidth ? ({ "--tmin": `${minWidth}px` } as React.CSSProperties) : undefined}>
         {caption && <caption className="sr">{caption}</caption>}
         <thead>
@@ -178,9 +212,9 @@ export function SortTable({ cols, rows: allRows, initial, dir: initialDir, minWi
         <tbody>
           {sorted.map((r, i) => (
             <tr key={r.key} className={[r.className, inInitial && cutAfter && i === cutAfter - 1 ? "cut" : ""].filter(Boolean).join(" ") || undefined}>
-              {r.cells.map((c, j) => (
-                <td key={j} className={cols[j]?.num ? "num" : undefined}>
-                  {c}
+              {shownIdx.map((ci, j) => (
+                <td key={ci} className={cols[j]?.num ? "num" : undefined} data-l={cols[j]?.label}>
+                  {r.cells[ci]}
                 </td>
               ))}
             </tr>
@@ -190,9 +224,24 @@ export function SortTable({ cols, rows: allRows, initial, dir: initialDir, minWi
       {!rows.length && <p className="muted" style={{ padding: 16 }}>No match{q ? ` for “${q}”` : ""}.</p>}
     </div>
   );
-  if (!search) return table;
+  const sortBar = stacked && sortable.length > 1 && (
+    <div className="tsort">
+      <label>
+        <span>Sort by</span>
+        <select value={sort.key ?? ""} onChange={(e) => { const c = allCols.find((x) => x.key === e.target.value); if (c) setSort({ key: c.key, dir: c.firstAsc || c.type === "text" ? "asc" : "desc" }); }}>
+          {sortable.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+        </select>
+      </label>
+      <button type="button" className="btn sm" onClick={() => setSort({ key: sort.key, dir: sort.dir === "asc" ? "desc" : "asc" })} aria-label={sort.dir === "asc" ? "Sort high to low" : "Sort low to high"}>
+        {sort.dir === "asc" ? "Low first \u25b2" : "High first \u25bc"}
+      </button>
+    </div>
+  );
+  if (!search) return sortBar || viewBar ? <>{viewBar}{sortBar}{table}</> : table;
   return (
     <>
+      {viewBar}
+      {sortBar}
       <label className="tsearch">
         <span>{search}</span>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a name" autoComplete="off" />
@@ -228,4 +277,41 @@ export function TeamPicker({ teams, value, param = "owner", label = "Show one te
       </select>
     </label>
   );
+}
+
+/**
+ * Tables written on the server have no sort state, so this does for them what SortTable does for itself: when a
+ * table is wider than its space, it gets the "stack" class (each row a card) and every cell gets its column's
+ * label. Mounted once by the site layout; it watches for size changes, tab switches and client navigation.
+ */
+export function FitTables() {
+  useEffect(() => {
+    const fit = () => {
+      document.querySelectorAll<HTMLDivElement>(".tbl:not([data-own]):not(.ins-matrix-wrap):not(.no-stack)").forEach((wrap) => {
+        const table = wrap.querySelector(":scope > table") as HTMLTableElement | null;
+        if (!table || !wrap.clientWidth) return;
+        if (!wrap.classList.contains("stack")) wrap.dataset.nat = String(table.scrollWidth);
+        const stack = Number(wrap.dataset.nat ?? 0) > wrap.clientWidth + 1;
+        wrap.classList.toggle("stack", stack);
+        if (!stack || wrap.dataset.labelled) return;
+        const heads = [...(table.tHead?.rows[0]?.cells ?? [])].map((c) => c.textContent?.trim() ?? "");
+        for (const body of table.tBodies) for (const row of body.rows) {
+          let col = 0;
+          for (const cell of row.cells) {
+            if (cell.colSpan === 1 && heads[col]) cell.dataset.l = heads[col];
+            col += cell.colSpan;
+          }
+        }
+        wrap.dataset.labelled = "1";
+      });
+    };
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const soon = () => { clearTimeout(t); t = setTimeout(fit, 120); };
+    fit();
+    window.addEventListener("resize", soon);
+    const mo = new MutationObserver(soon);
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+    return () => { window.removeEventListener("resize", soon); mo.disconnect(); clearTimeout(t); };
+  }, []);
+  return null;
 }
