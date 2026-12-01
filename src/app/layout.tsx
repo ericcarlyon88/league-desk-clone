@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, JetBrains_Mono, Source_Serif_4 } from "next/font/google";
 import { league } from "@/config/league";
+import { currentSeason } from "@/lib/current-season";
+import { FounderProvider } from "@/components/hardware/founder-context";
 import "./globals.css";
 
 // Display face for headings, labels and the hardware cards (their SVG text asks for "Barlow Condensed").
@@ -25,7 +27,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   } as React.CSSProperties;
   return (
     <html lang="en" className={`${display.variable} ${serif.variable} ${mono.variable}`} style={theme}>
-      <body>{children}</body>
+      <body>
+        {/* Seasons the league has run before this one: the Founder award shows a star for each. */}
+        <FounderProvider value={{ since: cfg.firstSeason, seasons: Math.max(0, currentSeason() - cfg.firstSeason) }}>{children}</FounderProvider>
+      </body>
     </html>
   );
 }

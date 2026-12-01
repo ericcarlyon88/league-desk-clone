@@ -5,7 +5,8 @@ publishing; the first line is the release title.
 
 | Release | Date | What |
 |---|---|---|
-| [v0.1.15](v0.1.15.md) | draft | Hardware cards flip to show their rule; update number in the footer; phase 5 added |
+| [v0.1.16](v0.1.16.md) | draft | Founder hardware gets its own look; list views match the chosen art |
+| [v0.1.15](v0.1.15.md) | Dec 1, 2026 | Hardware cards flip to show their rule; update number in the footer; phase 5 added |
 | [v0.1.14](v0.1.14.md) | Dec 1, 2026 | Clearer control outlines; no text under 12px |
 | [v0.1.13](v0.1.13.md) | Dec 1, 2026 | Scores refreshed before and after every set of NFL games; live scores on Home and This Week |
 | [v0.1.12](v0.1.12.md) | Nov 30, 2026 | Players: every player, filters, a page for each player |

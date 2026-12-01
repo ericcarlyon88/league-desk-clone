@@ -49,6 +49,8 @@ export interface MarkOptions {
   small?: boolean;
   /** Ring only: engrave the name around the band (default true). Turn off under ~120 px, where it can't be read. */
   bandText?: boolean;
+  /** Founder award only: the league's first season and how many seasons it has run (one star each). From the league. */
+  founder?: { since: number; seasons: number };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -201,7 +203,7 @@ export const GLYPHS: Record<string, string> = {
   "career-points": "M12 3c4 0 7 1 7 2.5S16 8 12 8 5 7 5 5.5 8 3 12 3z M5 5.5v4C5 11 8 12 12 12s7-1 7-2.5v-4 M5 9.5v4c0 1.5 3 2.5 7 2.5s7-1 7-2.5v-4 M5 13.5v4c0 1.5 3 2.5 7 2.5s7-1 7-2.5v-4",
   "playoff-regular": "M2 5h6v10H2 M8 10h5 M13 6h6v8h-6 M19 10h3",
   landlord: "M7.5 7a4.5 4.5 0 1 1 0 9a4.5 4.5 0 1 1 0-9z M12 11.5h9 M18 11.5v3 M21 11.5v3",
-  original: "M12 21v-9 M12 12c0-4-3-6-7-6 0 4 3 6 7 6z M12 10c0-3 2-5 6-5 0 3-2 5-6 5z M7 21h10",
+  original: "M12 3.5a4.5 4.5 0 0 1 4.3 3.1A3.6 3.6 0 0 1 17.6 13.6H6.4A3.6 3.6 0 0 1 7.7 6.6A4.5 4.5 0 0 1 12 3.5z M12 13.6V20.5 M12 16.6l-2.6-2.2 M12 15.6l2.4-1.9 M8.5 20.5h7",
   "iron-man": "M3 7h13c0 3 2 4 5 4v1H15l-1 3h-4l-1-3H6c-2 0-3-2-3-5z M9 15l-2 5h10l-2-5",
   "gameball-collector": "M3 16.5a4 2.5 0 1 0 8 0a4 2.5 0 1 0-8 0z M13 16.5a4 2.5 0 1 0 8 0a4 2.5 0 1 0-8 0z M8 8.5a4 2.5 0 1 0 8 0a4 2.5 0 1 0-8 0z M6 16.5h2 M16 16.5h2 M11 8.5h2",
   "the-sacko": "M8 7c-3 3-5 7-4 11 1 2 4 3 8 3s7-1 8-3c1-4-1-8-4-11 M8 7h8 M9 3l3 2 3-2-1 4h-4z",
@@ -501,7 +503,7 @@ export function renderCard(opts: MarkOptions): string {
     `stroke="${darkFrame ? "rgba(0,0,0,0.7)" : "rgba(255,255,255,0.35)"}" stroke-width="${t.hazard && !step ? 1.4 : 0.5}" paint-order="stroke" transform="rotate(-6.84 50 101)" font-family="${FONT}">${esc(name)}</text>` +
     `<rect x="0" y="112" width="100" height="28" fill="rgba(0,0,0,0.55)"/>` +
     `<g transform="translate(-7.6 11.6)"><path d="${pipsOn || "M0 0"}" fill="${accent}"/><path d="${pipsOff || "M0 0"}" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="0.6"/></g>` +
-    `<text x="50" y="135.4" text-anchor="middle" font-size="3.8" letter-spacing="0.8" fill="#c7ccd6" font-family="${FONT}">${t.rank ? `TIER ${t.rank} OF 9` : "FOUNDING MEMBER"} · LEAGUE DESK</text>` +
+    `<text x="50" y="135.4" text-anchor="middle" font-size="3.8" letter-spacing="0.8" fill="#c7ccd6" font-family="${FONT}">${t.rank ? `TIER ${t.rank} OF 9 · LEAGUE DESK` : opts.founder ? `EST. ${opts.founder.since} · ${opts.founder.seasons} SEASONS` : "FOUNDING MEMBER · LEAGUE DESK"}</text>` +
     `</g>` +
     `<text x="7" y="13" font-size="6" font-weight="800" letter-spacing="0.8" fill="#ffffff" stroke="rgba(0,0,0,0.6)" stroke-width="1.2" paint-order="stroke" font-family="${FONT}">${esc(tierLabel)}</text>` +
     // An empty points label drops the hex badge (points hidden from guests).
