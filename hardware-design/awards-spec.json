@@ -957,6 +957,19 @@
       "shelf": "Banners",
       "pts": 0,
       "ptsLabel": ""
+    },
+    {
+      "id": "founder-banner",
+      "name": "Founding Member Banner",
+      "tier": "founder",
+      "cadence": "Career · Once",
+      "desc": "A banner for every owner who played in the league's first season and still owns a team: the year it began, their first team and a star for every season they've played. Hangs beside Original; worth no extra points.",
+      "data": [
+        "GAMES"
+      ],
+      "shelf": "Banners",
+      "pts": 0,
+      "ptsLabel": ""
     }
   ]
 }

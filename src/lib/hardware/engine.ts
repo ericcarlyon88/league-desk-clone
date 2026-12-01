@@ -23,7 +23,7 @@ import { RULES, naturalKey, type Ctx, type Draft, type SeasonCtx, type Threshold
 import { finalOf, loserOf, regularGames, sides, winnerOf } from "./rules/util";
 
 /** Awards added after seasons were first locked (Dec 1, 2026): granted into the locked seasons once. */
-export const NEW_SINCE_LOCK = new Set(["champion-banner", "division-banner-east", "division-banner-west"]);
+export const NEW_SINCE_LOCK = new Set(["champion-banner", "division-banner-east", "division-banner-west", "founder-banner"]);
 
 export type Report = {
   ranAt: string;
@@ -194,7 +194,7 @@ export async function runAwardRules(db: Db, actor = "rules"): Promise<Report> {
 
   // Owner milestones are once per owner (per step, per rival), whichever club or ESPN account earned them: an owner
   // merged from two accounts must not hold two "Career Wins · Bronze".
-  const PER_OWNER = new Set(["career-wins", "career-points", "playoff-regular", "gameball-collector", "landlord", "original", "iron-man"]);
+  const PER_OWNER = new Set(["career-wins", "career-points", "playoff-regular", "gameball-collector", "landlord", "original", "founder-banner", "iron-man"]);
   const ownerKey = (g: { awardId: string; step: string | null; ownerId: number | null; rivalOwnerId: number | null }) => `${g.awardId}|${g.step ?? ""}|${g.ownerId}|${g.rivalOwnerId ?? ""}`;
   const held = new Set(
     (await db.select({ awardId: awardGrants.awardId, step: awardGrants.step, ownerId: awardGrants.ownerId, rivalOwnerId: awardGrants.rivalOwnerId, key: awardGrants.naturalKey }).from(awardGrants).where(inArray(awardGrants.awardId, [...PER_OWNER])))

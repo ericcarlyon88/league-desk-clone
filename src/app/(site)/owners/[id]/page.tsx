@@ -10,6 +10,7 @@ import { shelfOf, SHELVES } from "@/lib/hardware/shelf";
 import { asTier, heldState, pointsLabel, publicDescription, type AwardRow } from "@/lib/hardware";
 import { getHardwareStyle, getShowHardwarePoints } from "@/lib/settings";
 import { FlipMark } from "@/components/hardware/FlipMark";
+import { shortRule } from "@/lib/hardware/short-rules";
 import { BannerRafters } from "@/components/hardware/BannerRafters";
 import { bannerFor, isBannerAward } from "@/lib/hardware/banners";
 import { SortTable } from "@/components/site/client";
@@ -113,7 +114,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
                     return (
                       <figure key={award.id + (step ?? "")} className="hw">
                         {list.length > 1 && <span className="ct">×{list.length}</span>}
-                        <FlipMark style={style} award={{ id: award.id, name: award.name, tier: asTier(award.tier), pts: showPts ? pointsLabel(list[0]!.points) : "" }} step={step} state={heldState(award.status)} width={110} back={{ title: `${award.name}${step ? ` · ${step}` : ""}`, rule: publicDescription(award.description) }} />
+                        <FlipMark style={style} award={{ id: award.id, name: award.name, tier: asTier(award.tier), pts: showPts ? pointsLabel(list[0]!.points) : "" }} step={step} state={heldState(award.status)} width={110} back={{ title: `${award.name}${step ? ` · ${step}` : ""}`, rule: shortRule(award) }} />
                         <figcaption>
                           <b>{award.name}{step ? ` · ${step}` : ""}</b>
                           <span title={list.map((h) => h.reason).join("\n")}>{list.length > 3 ? `${list.length} times, ${list[list.length - 1]!.season}–${list[0]!.season}` : when.join(", ")}</span>

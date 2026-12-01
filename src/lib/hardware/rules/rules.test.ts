@@ -13,7 +13,7 @@ describe("award rules: coverage", () => {
   it("has exactly one rule for every award in the approved spec", () => {
     const ids = (spec as { awards: { id: string }[] }).awards.map((a) => a.id).sort();
     expect(Object.keys(RULES).sort()).toEqual(ids);
-    expect(Object.keys(SEASON_RULES).length + Object.keys(WEEKLY_RULES).length + Object.keys(CAREER_RULES).length).toBe(61);
+    expect(Object.keys(SEASON_RULES).length + Object.keys(WEEKLY_RULES).length + Object.keys(CAREER_RULES).length).toBe(62);
   });
 });
 
@@ -157,5 +157,15 @@ describe("banner rules", () => {
   it("hangs the league champion's banner on the same team as The Champs Cup", () => {
     expect(clubs("champion-banner")).toEqual(clubs("the-champs-cup"));
     expect(clubs("champion-banner")).toEqual([1]);
+  });
+});
+
+describe("founder banner", () => {
+  it("goes to exactly the owners who hold Original", () => {
+    const first = season({ year: 2019 });
+    const now = season({ year: 2020, teams: [1, 2].map((c) => ({ clubId: c, ownerId: c * 10, seed: c, finalRank: c, divisionId: null })) });
+    const ctx = ctxOf([first, now]);
+    expect(clubs("founder-banner", ctx)).toEqual(clubs("original", ctx));
+    expect(clubs("founder-banner", ctx)).toEqual([1, 2]);
   });
 });

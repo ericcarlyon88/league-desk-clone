@@ -9,6 +9,7 @@ import { publishedArticles, articleHref, TYPE_LABEL } from "@/lib/site/articles"
 import { loadHoldings } from "@/lib/hardware/holdings";
 import { getHardwareStyle, getShowHardwarePoints } from "@/lib/settings";
 import { FlipMark } from "@/components/hardware/FlipMark";
+import { shortRule } from "@/lib/hardware/short-rules";
 import { BannerMark } from "@/components/hardware/BannerMark";
 import { bannerFor } from "@/lib/hardware/banners";
 import { asTier, heldState, pointsLabel, publicDescription } from "@/lib/hardware";
@@ -185,7 +186,7 @@ export default async function Home() {
                   {bannerFor(L, h, held.holdings) ? (
                     <BannerMark banner={bannerFor(L, h, held.holdings)!} width={86} />
                   ) : (
-                    <FlipMark style={style} award={{ id: h.award.id, name: h.award.name, tier: asTier(h.award.tier), pts: showPts ? pointsLabel(h.points) : "" }} step={(h.step as "bronze" | "silver" | "gold" | null) ?? null} state={heldState(h.award.status)} width={110} back={{ title: h.award.name, rule: publicDescription(h.award.description) }} />
+                    <FlipMark style={style} award={{ id: h.award.id, name: h.award.name, tier: asTier(h.award.tier), pts: showPts ? pointsLabel(h.points) : "" }} step={(h.step as "bronze" | "silver" | "gold" | null) ?? null} state={heldState(h.award.status)} width={110} back={{ title: h.award.name, rule: shortRule(h.award) }} />
                   )}
                   <figcaption>
                     <b>{h.award.name}</b>

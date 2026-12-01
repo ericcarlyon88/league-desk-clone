@@ -33,6 +33,10 @@ export function bannerFor(L: League, h: G, all: G[]): BannerData | null {
       final = `${pts(home ? f.homePointsCenti : f.awayPointsCenti)}–${pts(home ? f.awayPointsCenti : f.homePointsCenti)}`;
     }
   }
+  if (kind.kind === "founder") {
+    const o = L.owner(h.ownerId);
+    return { kind: "founder", league: league().leagueName, year: h.season, since: league().firstSeason, team: team?.name ?? "", owner: o?.name ?? team?.ownerName ?? "", seasons: o?.seasons.length ?? 1 };
+  }
   const st = row?.stats;
   return {
     kind: kind.kind,

@@ -11,6 +11,7 @@ import { loadHoldings } from "@/lib/hardware/holdings";
 import { asTier, heldState, pointsLabel, publicDescription } from "@/lib/hardware";
 import { getHardwareStyle, getShowHardwarePoints } from "@/lib/settings";
 import { FlipMark } from "@/components/hardware/FlipMark";
+import { shortRule } from "@/lib/hardware/short-rules";
 import { BannerRafters } from "@/components/hardware/BannerRafters";
 import { bannerFor, isBannerAward } from "@/lib/hardware/banners";
 import { SortTable, Tab, Tabs } from "@/components/site/client";
@@ -158,7 +159,7 @@ export default async function SeasonPage({ params, searchParams }: { params: Pro
               {groupGrants(seasonGrants).map(({ h, holders }) => (
                 <figure key={h.awardId + (h.step ?? "")} className="hw">
                   {holders.length > 1 && <span className="ct">×{holders.length}</span>}
-                  <FlipMark style={style} award={{ id: h.award.id, name: h.award.name, tier: asTier(h.award.tier), pts: showPts ? pointsLabel(h.points) : "" }} step={(h.step as "bronze" | "silver" | "gold" | null) ?? null} state={heldState(h.award.status)} width={120} back={{ title: h.award.name, rule: publicDescription(h.award.description) }} />
+                  <FlipMark style={style} award={{ id: h.award.id, name: h.award.name, tier: asTier(h.award.tier), pts: showPts ? pointsLabel(h.points) : "" }} step={(h.step as "bronze" | "silver" | "gold" | null) ?? null} state={heldState(h.award.status)} width={120} back={{ title: h.award.name, rule: shortRule(h.award) }} />
                   <figcaption>
                     <b>{h.award.name}</b>
                     <span>{holders.slice(0, 4).map((x) => L.team(year, x.clubId)?.name ?? "").join(", ")}{holders.length > 4 ? ` +${holders.length - 4}` : ""}</span>
