@@ -5,7 +5,8 @@ publishing; the first line is the release title.
 
 | Release | Date | What |
 |---|---|---|
-| [v0.1.13](v0.1.13.md) | draft | Scores refreshed before and after every set of NFL games; live scores on Home and This Week |
+| [v0.1.14](v0.1.14.md) | draft | Clearer control outlines; no text under 12px |
+| [v0.1.13](v0.1.13.md) | Dec 1, 2026 | Scores refreshed before and after every set of NFL games; live scores on Home and This Week |
 | [v0.1.12](v0.1.12.md) | Nov 30, 2026 | Players: every player, filters, a page for each player |
 | [v0.1.11](v0.1.11.md) | Nov 30, 2026 | Key game cards fit without sideways scrolling |
 | [v0.1.10](v0.1.10.md) | Nov 30, 2026 | Playoff chances back-test, one-team stats, divisions in the standings, clearer charts |
