@@ -10,6 +10,8 @@ import { shelfOf, SHELVES } from "@/lib/hardware/shelf";
 import { asTier, heldState, pointsLabel, publicDescription, type AwardRow } from "@/lib/hardware";
 import { getHardwareStyle, getShowHardwarePoints } from "@/lib/settings";
 import { FlipMark } from "@/components/hardware/FlipMark";
+import { BannerRafters } from "@/components/hardware/BannerRafters";
+import { bannerFor, isBannerAward } from "@/lib/hardware/banners";
 import { SortTable } from "@/components/site/client";
 import { Chip, EmptyState, Matchup, OwnerWho, PageHead, Sec, Tile, Tiles } from "@/components/site/ui";
 
@@ -47,7 +49,16 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
     });
 
   const grouped = new Map<string, { award: AwardRow; list: Holding[] }>();
+  // Champion and division banners hang in their own section, not on the cabinet shelves.
+  const myBanners = mine
+    .filter((h) => isBannerAward(h.awardId))
+    .sort((a, b) => b.season - a.season || a.awardId.localeCompare(b.awardId))
+    .flatMap((h) => {
+      const b = bannerFor(L, h, held.holdings);
+      return b ? [{ key: `${h.awardId}-${h.season}`, banner: b }] : [];
+    });
   for (const h of mine) {
+    if (isBannerAward(h.awardId)) continue;
     const k = `${h.awardId}:${h.step ?? ""}`;
     const e = grouped.get(k) ?? { award: h.award, list: [] };
     e.list.push(h);
@@ -77,6 +88,12 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
         <Tile label="Points for" variant="m" value={pts(me.reg.pf)} sub={me.reg.games ? `${pts(Math.round(me.reg.pf / me.reg.games))} a game` : ""} />
         <Tile label="Trophies" value={mine.length} sub={showPts && rank ? `Hardware Score ${rank.score} · rank ${rank.rank}` : "awards held, all seasons"} />
       </Tiles>
+
+      {myBanners.length > 0 && (
+        <Sec id="banners" title="Banners" note="One for every title, newest first: League Champions in black and gold, East Division in red, West Division in blue. Each shows that season's team, record and seed, with a star for every title of its kind up to then.">
+          <BannerRafters banners={myBanners} width={150} />
+        </Sec>
+      )}
 
       <Sec id="cabinet" title="Trophy cabinet" more={{ href: "/hardware", label: "How each is won" }} note="Every award follows the owner. Earned trophies are permanent; a paused award shows as paused, a retired one as retired.">
         {grouped.size === 0 ? (

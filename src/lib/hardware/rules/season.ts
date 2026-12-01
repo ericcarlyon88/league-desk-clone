@@ -53,18 +53,40 @@ export const regularSeasonCrown: Rule = (ctx) =>
 export const pointsTitle: Rule = (ctx) =>
   each(ctx, done, (s) => best(statsOf(s), (x) => x.pointsForCenti).map((x) => grant(s, "points-title", x.clubId, `Most regular-season points, ${p(x.pointsForCenti)}`)));
 
+/** Each division's winner: best record in the division, ESPN's seeding breaking ties. */
+function divisionWinners(s: SeasonCtx) {
+  if (!s.teams.length || s.teams.some((t) => t.divisionId == null)) return [];
+  const st = statsOf(s);
+  const out: { divisionId: number; x: ReturnType<typeof statsOf>[number] }[] = [];
+  for (const div of new Set(s.teams.map((t) => t.divisionId!))) {
+    const members = st.filter((x) => s.teams.find((t) => t.clubId === x.clubId)?.divisionId === div);
+    let top = best(members, (x) => x.wins * 2 + x.ties);
+    if (top.length > 1) top = best(top, (x) => -(s.teams.find((t) => t.clubId === x.clubId)?.seed ?? 99));
+    out.push(...top.map((x) => ({ divisionId: div, x })));
+  }
+  return out;
+}
+
 export const divisionTitle: Rule = (ctx) =>
+  each(ctx, done, (s) => divisionWinners(s).map(({ x }) => grant(s, "division-title", x.clubId, `Best record in the division, ${rec(x.wins, x.losses, x.ties)}`)));
+
+/** The banner for one named division's winner (East, West): award id "division-banner-<name>". */
+export const divisionBanner = (name: string): Rule => (ctx) =>
   each(ctx, done, (s) => {
-    if (!s.teams.length || s.teams.some((t) => t.divisionId == null)) return [];
-    const st = statsOf(s);
-    const out: Draft[] = [];
-    for (const div of new Set(s.teams.map((t) => t.divisionId!))) {
-      const members = st.filter((x) => s.teams.find((t) => t.clubId === x.clubId)?.divisionId === div);
-      let top = best(members, (x) => x.wins * 2 + x.ties);
-      if (top.length > 1) top = best(top, (x) => -(s.teams.find((t) => t.clubId === x.clubId)?.seed ?? 99));
-      out.push(...top.map((x) => grant(s, "division-title", x.clubId, `Best record in the division, ${rec(x.wins, x.losses, x.ties)}`)));
-    }
-    return out;
+    const div = s.divisions.find((d) => d.name.trim().toLowerCase() === name);
+    if (!div) return [];
+    return divisionWinners(s)
+      .filter((w) => w.divisionId === div.id)
+      .map(({ x }) => grant(s, `division-banner-${name}`, x.clubId, `Won the ${div.name} division, ${rec(x.wins, x.losses, x.ties)}`));
+  });
+
+/** The league champion's banner: the same winner as The Champs Cup. */
+export const championBanner: Rule = (ctx) =>
+  each(ctx, complete, (s) => {
+    const f = finalOf(s);
+    const w = f && winnerOf(f);
+    if (!f || w == null || w !== s.championClubId) return [];
+    return [grant(s, "champion-banner", w, `${s.year} league champion, ${p(Math.max(f.homePointsCenti, f.awayPointsCenti))} to ${p(Math.min(f.homePointsCenti, f.awayPointsCenti))} in the final`)];
   });
 
 export const consolationCup: Rule = (ctx) =>
@@ -255,6 +277,9 @@ export const SEASON_RULES: Record<string, Rule> = {
   "regular-season-crown": regularSeasonCrown,
   "points-title": pointsTitle,
   "division-title": divisionTitle,
+  "division-banner-east": divisionBanner("east"),
+  "division-banner-west": divisionBanner("west"),
+  "champion-banner": championBanner,
   "consolation-cup": consolationCup,
   "perfect-season": perfectSeason,
   "all-play-king": allPlayKing,

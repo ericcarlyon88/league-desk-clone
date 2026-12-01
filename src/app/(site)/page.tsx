@@ -9,6 +9,8 @@ import { publishedArticles, articleHref, TYPE_LABEL } from "@/lib/site/articles"
 import { loadHoldings } from "@/lib/hardware/holdings";
 import { getHardwareStyle, getShowHardwarePoints } from "@/lib/settings";
 import { FlipMark } from "@/components/hardware/FlipMark";
+import { BannerMark } from "@/components/hardware/BannerMark";
+import { bannerFor } from "@/lib/hardware/banners";
 import { asTier, heldState, pointsLabel, publicDescription } from "@/lib/hardware";
 import { EmptyState, Matchup, Notice, PageHead, Sec, TeamWho, Tile, Tiles } from "@/components/site/ui";
 import { KeyGameCard } from "@/components/site/key-game";
@@ -180,7 +182,11 @@ export default async function Home() {
               const t = L.team(h.season, h.clubId);
               return (
                 <figure key={h.id} className="hw">
-                  <FlipMark style={style} award={{ id: h.award.id, name: h.award.name, tier: asTier(h.award.tier), pts: showPts ? pointsLabel(h.points) : "" }} step={(h.step as "bronze" | "silver" | "gold" | null) ?? null} state={heldState(h.award.status)} width={110} back={{ title: h.award.name, rule: publicDescription(h.award.description) }} />
+                  {bannerFor(L, h, held.holdings) ? (
+                    <BannerMark banner={bannerFor(L, h, held.holdings)!} width={86} />
+                  ) : (
+                    <FlipMark style={style} award={{ id: h.award.id, name: h.award.name, tier: asTier(h.award.tier), pts: showPts ? pointsLabel(h.points) : "" }} step={(h.step as "bronze" | "silver" | "gold" | null) ?? null} state={heldState(h.award.status)} width={110} back={{ title: h.award.name, rule: publicDescription(h.award.description) }} />
+                  )}
                   <figcaption>
                     <b>{h.award.name}</b>
                     <span>{t?.name ?? L.owner(h.ownerId)?.name} · {h.week ? `${h.season} wk ${h.week}` : h.season}</span>

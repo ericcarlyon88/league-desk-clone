@@ -463,6 +463,10 @@ tr.sel td { background: color-mix(in srgb, var(--gold) 8%, transparent); }
 .ins-sides li .num { text-align: right; font-family: var(--mono); }
 .ins-total { margin: 0; font: 700 18px/1.2 var(--mono); }
 @media (max-width: 600px) { .ins-matrix .rng { display: none; } .ins-matrix tbody th { width: 38px; padding: 0 3px; } .ins-matrix tbody th .ins-row > span { display: none; } .tbl table.ins-matrix { min-width: calc(38px + var(--n) * 30px); } .ins-matrix td button { font-size: 12px; letter-spacing: -0.04em; } .ins-matrix th, .ins-matrix td { height: 36px; } .ins-matrix td button { line-height: 36px; } }
+/* Champion banners hung in a row (BannerRafters): wraps; on a phone two to a row. */
+.rafters { display: grid; gap: 22px 14px; grid-template-columns: repeat(auto-fill, minmax(min(var(--bw, 150px), calc(50% - 7px)), 1fr)); justify-items: center; padding: 6px 0 4px; }
+.rafters .banner-mark { max-width: 100%; height: auto !important; aspect-ratio: 200 / 350; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.5)); }
+.rafters .banner-mark svg, .banner-mark svg { width: 100%; height: 100%; display: block; }
 /* Hardware that turns over to show what it's for (FlipMark): hover with a mouse, tap on a phone. */
 .flip { position: relative; display: inline-block; perspective: 900px; cursor: pointer; border-radius: 10px; -webkit-tap-highlight-color: transparent; }
 .flip.ring { border-radius: 50%; }

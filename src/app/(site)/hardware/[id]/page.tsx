@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDb } from "@/db/client";
 import { asTier, pointsLabel, publicDescription } from "@/lib/hardware";
+import { BannerRafters } from "@/components/hardware/BannerRafters";
+import { bannerFor, isBannerAward } from "@/lib/hardware/banners";
 import { loadHoldings } from "@/lib/hardware/holdings";
 import { shelfOf } from "@/lib/hardware/shelf";
 import { getHardwareStyle, getShowHardwarePoints } from "@/lib/settings";
@@ -43,7 +45,7 @@ export default async function AwardPage({ params }: { params: Promise<{ id: stri
       <PageHead crumbs={[{ href: "/hardware", label: "Hardware" }, { href: `/hardware/${id}`, label: a.name }]} kicker={`${TIER_LABEL[tier]} · ${shelfOf(a)} · ${a.cadence}`} title={a.name} />
       <div className="cols c12 sec" style={{ marginTop: 24, alignItems: "start" }}>
         <figure className={`panel edge tc-${tier}`} style={{ margin: 0, display: "grid", justifyItems: "center", gap: 12, padding: 22 }}>
-          <HardwareMark style={style} award={{ id, name: a.name, tier, pts: showPts ? pointsLabel(a.points) : "" }} step={ladder ? "gold" : null} state={a.status === "disabled" ? "paused" : hs.length ? "earned" : "locked"} width={big} />
+          <HardwareMark style={style} award={{ id, name: a.name, tier, pts: showPts ? pointsLabel(a.points) : "" }} step={ladder ? "gold" : null} state={a.status === "disabled" ? "paused" : hs.length ? "earned" : "locked"} width={big} banner={isBannerAward(id) && hs[0] ? bannerFor(L, hs[0], holdings) : null} />
           <figcaption className="tags" style={{ justifyContent: "center" }}>
             <span className="tag" style={{ borderColor: `var(--t-${tier})`, color: `var(--t-${tier})` }}>{TIER_LABEL[tier]}</span>
             {a.status === "disabled" && <span className="tag">Paused: no new grants</span>}
@@ -78,6 +80,12 @@ export default async function AwardPage({ params }: { params: Promise<{ id: stri
           )}
         </div>
       </div>
+
+      {isBannerAward(id) && hs.length > 0 && (
+        <Sec id="rafters" title={`Every banner (${hs.length})`} note="Newest first. Each one carries that season's team, record and seed, and a star for every title of its kind the owner had won by then.">
+          <BannerRafters banners={hs.flatMap((h) => { const b = bannerFor(L, h, holdings); return b ? [{ key: `${h.season}-${h.clubId}`, banner: b }] : []; })} width={150} />
+        </Sec>
+      )}
 
       <Sec title="Who holds it">
         {board.length ? (

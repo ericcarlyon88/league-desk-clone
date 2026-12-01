@@ -29,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${display.variable} ${serif.variable} ${mono.variable}`} style={theme}>
       <body>
         {/* Seasons the league has run before this one: the Founder award shows a star for each. */}
-        <FounderProvider value={{ since: cfg.firstSeason, seasons: Math.max(0, currentSeason() - cfg.firstSeason) }}>{children}</FounderProvider>
+        <FounderProvider value={{ since: cfg.firstSeason, seasons: Math.max(0, currentSeason() - cfg.firstSeason), league: cfg.leagueName }}>{children}</FounderProvider>
       </body>
     </html>
   );
