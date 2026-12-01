@@ -7,9 +7,9 @@ import { finishLabel, madePlayoffs, oppOf, resultFor, scoreFor, standings } from
 import { ordinal, plural, pts, record, winPct } from "@/lib/site/format";
 import { loadHoldings, rankings, type Holding } from "@/lib/hardware/holdings";
 import { shelfOf, SHELVES } from "@/lib/hardware/shelf";
-import { asTier, heldState, pointsLabel, type AwardRow } from "@/lib/hardware";
+import { asTier, heldState, pointsLabel, publicDescription, type AwardRow } from "@/lib/hardware";
 import { getHardwareStyle, getShowHardwarePoints } from "@/lib/settings";
-import { HardwareMark } from "@/components/hardware/HardwareMark";
+import { FlipMark } from "@/components/hardware/FlipMark";
 import { SortTable } from "@/components/site/client";
 import { Chip, EmptyState, Matchup, OwnerWho, PageHead, Sec, Tile, Tiles } from "@/components/site/ui";
 
@@ -96,7 +96,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
                     return (
                       <figure key={award.id + (step ?? "")} className="hw">
                         {list.length > 1 && <span className="ct">×{list.length}</span>}
-                        <HardwareMark style={style} award={{ id: award.id, name: award.name, tier: asTier(award.tier), pts: showPts ? pointsLabel(list[0]!.points) : "" }} step={step} state={heldState(award.status)} width={110} />
+                        <FlipMark style={style} award={{ id: award.id, name: award.name, tier: asTier(award.tier), pts: showPts ? pointsLabel(list[0]!.points) : "" }} step={step} state={heldState(award.status)} width={110} back={{ title: `${award.name}${step ? ` · ${step}` : ""}`, rule: publicDescription(award.description) }} />
                         <figcaption>
                           <b>{award.name}{step ? ` · ${step}` : ""}</b>
                           <span title={list.map((h) => h.reason).join("\n")}>{list.length > 3 ? `${list.length} times, ${list[list.length - 1]!.season}–${list[0]!.season}` : when.join(", ")}</span>

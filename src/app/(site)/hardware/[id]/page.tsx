@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDb } from "@/db/client";
-import { asTier, pointsLabel } from "@/lib/hardware";
+import { asTier, pointsLabel, publicDescription } from "@/lib/hardware";
 import { loadHoldings } from "@/lib/hardware/holdings";
 import { shelfOf } from "@/lib/hardware/shelf";
 import { getHardwareStyle, getShowHardwarePoints } from "@/lib/settings";
@@ -36,7 +36,7 @@ export default async function AwardPage({ params }: { params: Promise<{ id: stri
   const prev = visible[i - 1], next = visible[i + 1];
   const ladder = a.steps?.length ? a.steps : null;
   const big = isCompact(style) ? 170 : 180;
-  const desc = a.description.replace(/\s*\((proposed|formerly)[^)]*\)/gi, "");
+  const desc = publicDescription(a.description);
 
   return (
     <>
