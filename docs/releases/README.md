@@ -5,6 +5,7 @@ publishing; the first line is the release title.
 
 | Release | Date | What |
 |---|---|---|
+| [v0.1.18](v0.1.18.md) | draft | Champion banners (League, East, West) on owner pages; owner names Ryan Six and Brandon Martinson |
 | [v0.1.17](v0.1.17.md) | draft | Rivalries, close games, schedule swap, perfect lineups, power history, trades, got away, loyal, career arcs; no sideways scrolling |
 | [v0.1.16](v0.1.16.md) | Dec 1, 2026 | Founder hardware gets its own look; list views match the chosen art |
 | [v0.1.15](v0.1.15.md) | Dec 1, 2026 | Hardware cards flip to show their rule; update number in the footer; phase 5 added |
