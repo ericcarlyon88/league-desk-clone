@@ -29,6 +29,8 @@ export type SeasonInfo = {
   seedingRule: string | null;
   divisions: { id: number; name: string }[];
   verifiedAt: Date | null;
+  /** ESPN's trade deadline for the season, when it has one. */
+  tradeDeadline: Date | null;
 };
 
 export type TeamSeason = {
@@ -83,7 +85,7 @@ export async function buildLeague(db: Db): Promise<League> {
 
   const seasons: SeasonInfo[] = ss.map((s) => {
     const v = s.verification as { decidedThrough?: number } | null;
-    const settings = s.settings as { scheduleSettings?: { playoffSeedingRule?: string; divisions?: { id: number; name: string }[] } } | null;
+    const settings = s.settings as { scheduleSettings?: { playoffSeedingRule?: string; divisions?: { id: number; name: string }[] }; tradeSettings?: { deadlineDate?: number } } | null;
     const regularWeeks = s.regularSeasonWeeks ?? 0;
     const complete = s.status === "complete";
     const decidedThrough = complete ? Math.max(s.lastScoredWeek ?? 0, regularWeeks) : (v?.decidedThrough ?? 0);
@@ -100,6 +102,7 @@ export async function buildLeague(db: Db): Promise<League> {
       seedingRule: settings?.scheduleSettings?.playoffSeedingRule ?? null,
       divisions: settings?.scheduleSettings?.divisions?.map((d) => ({ id: d.id, name: d.name })) ?? [],
       verifiedAt: s.verifiedAt,
+      tradeDeadline: settings?.tradeSettings?.deadlineDate ? new Date(settings.tradeSettings.deadlineDate) : null,
     };
   });
   const seasonBy = new Map(seasons.map((s) => [s.year, s]));

@@ -3,7 +3,8 @@ import Link from "next/link";
 import type { KeyGame } from "@/lib/analytics/key-games";
 import type { League } from "@/lib/site/model";
 import { pct, record } from "@/lib/site/format";
-import { TeamWho } from "./ui";
+import { ClinchTag, TeamWho } from "./ui";
+import { clinchLabel, seasonClinch } from "@/lib/site/clinch";
 
 export const LEVEL_LABEL = { key: "Key Playoff Game", watch: "Game to Watch" } as const;
 
@@ -41,7 +42,10 @@ export function KeyGameCard({ L, season, k, compact }: { L: League; season: numb
       <div className="kg-teams">
         {[h, a].map((s) => (
           <div key={s.clubId} className="kg-team">
-            <TeamWho L={L} season={season} clubId={s.clubId} sub={`${record(s.wins, s.losses, s.ties)}${seed(s.clubId) ? ` · ${seed(s.clubId)} seed` : ""}`} />
+            <div>
+              <TeamWho L={L} season={season} clubId={s.clubId} sub={`${record(s.wins, s.losses, s.ties)}${seed(s.clubId) ? ` · ${seed(s.clubId)} seed` : ""}`} />
+              <ClinchTag label={clinchLabel(seasonClinch(L).get(s.clubId))} />
+            </div>
             <div className="kg-odds">
               <span className="num">{pct(s.winProb)}</span>
               <small>to win</small>

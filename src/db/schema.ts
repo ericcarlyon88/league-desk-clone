@@ -21,6 +21,11 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
+export type EspnTeamExtras = {
+  draftProjectedRank: number | null;
+  counters: { acquisitions: number; drops: number; trades: number; lineupMoves: number; irMoves: number; budgetSpent: number } | null;
+};
+
 // ---------------------------------------------------------------------------------------------------------------
 // League history
 // ---------------------------------------------------------------------------------------------------------------
@@ -92,6 +97,12 @@ export const seasonTeams = pgTable(
     espnPointsAgainstCenti: integer("espn_points_against_centi"),
     playoffSeed: integer("playoff_seed"),
     finalRank: integer("final_rank"),
+    /**
+     * Extra numbers ESPN states for the team-season, kept as ESPN gives them: draftProjectedRank (ESPN's draft-day
+     * projection, recent seasons only) and counters (ESPN's own acquisitions, drops, trades, lineup moves, IR moves,
+     * budget spent). Shown labelled as ESPN's.
+     */
+    espnExtras: jsonb("espn_extras").$type<EspnTeamExtras>(),
   },
   (t) => [primaryKey({ columns: [t.season, t.clubId] })],
 );
@@ -194,6 +205,10 @@ export const draftPicks = pgTable(
     clubId: integer("club_id").notNull().references(() => clubs.id),
     playerId: integer("player_id").notNull().references(() => players.id),
     keeper: boolean("keeper").notNull().default(false),
+    /** ESPN picked the player for the team (autodraft). */
+    autoDrafted: boolean("auto_drafted").notNull().default(false),
+    /** Auction leagues: the winning bid. Null in snake drafts. */
+    bidAmount: integer("bid_amount"),
   },
   (t) => [primaryKey({ columns: [t.season, t.overallPick] })],
 );
@@ -422,6 +437,19 @@ export const auditLog = pgTable(
   },
   (t) => [index("audit_log_at").on(t.at)],
 );
+
+/**
+ * The latest live (unverified) ESPN data for the current week: rosters with injury status and projections, and the
+ * free-agent pool. Replaced on each fetch; shown only on the live pages, always labelled as live, never mixed with
+ * verified results.
+ */
+export const liveSnapshots = pgTable("live_snapshots", {
+  kind: text("kind").primaryKey(),
+  season: integer("season").notNull(),
+  scoringPeriod: integer("scoring_period").notNull(),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+  data: jsonb("data").notNull(),
+});
 
 /** Site-wide settings an admin can change. One row per key (see src/lib/settings.ts). */
 export const siteSettings = pgTable("site_settings", {

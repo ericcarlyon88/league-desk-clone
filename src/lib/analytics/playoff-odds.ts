@@ -1,6 +1,8 @@
 /**
  * Playoff chances: the rest of the regular season and the playoff bracket played out many times.
  *
+ * Seeding follows ESPN: division winners first, then everyone else by record and points.
+ *
  * Model (stated on the page): each team's weekly score is drawn from a normal distribution with that team's mean and
  * spread so far this season, each pulled toward the league average by four weeks' worth of "average" games (so two
  * hot weeks don't make a team a lock). Standings rank by wins (ties count half), then points for, the league's ESPN
@@ -17,6 +19,11 @@ export type OddsInput = {
   /** Remaining regular-season games (home/away club ids; scores ignored). */
   remaining: { week: number; homeClubId: number; awayClubId: number }[];
   playoffTeams: number;
+  /**
+   * Each club's division. ESPN seeds division winners first (by record, then points), then everyone else by record
+   * and points: checked against every finished season. Omit for a league without divisions.
+   */
+  divisionOf?: Map<number, number | null>;
   sims?: number;
   seed?: number;
 };
@@ -59,6 +66,23 @@ export function bracketOrder(p: number): number[] {
     order = order.flatMap((s) => [s, n + 1 - s]);
   }
   return order;
+}
+
+/** ESPN's seeding: division winners first, then the rest; each group by record, then points for. */
+export function seedOrder(clubs: number[], wins: Map<number, number>, pf: Map<number, number>, divisionOf?: Map<number, number | null>): number[] {
+  const cmp = (a: number, b: number) => wins.get(b)! - wins.get(a)! || pf.get(b)! - pf.get(a)! || a - b;
+  const all = [...clubs].sort(cmp);
+  if (!divisionOf || ![...divisionOf.values()].some((d) => d != null)) return all;
+  const seen = new Set<number | null>();
+  const winners: number[] = [];
+  for (const c of all) {
+    const d = divisionOf.get(c) ?? null;
+    if (d != null && !seen.has(d)) {
+      seen.add(d);
+      winners.push(c);
+    }
+  }
+  return [...winners, ...all.filter((c) => !winners.includes(c))];
 }
 
 export const byeCount = (playoffTeams: number) => {
@@ -165,7 +189,7 @@ export function simulate(input: OddsInput): { teams: TeamOdds[]; games: GameImpa
     });
     made.fill(0);
     bye.fill(0);
-    const ranked = [...clubs].sort((a, b) => w.get(b)! - w.get(a)! || p.get(b)! - p.get(a)! || a - b);
+    const ranked = seedOrder(clubs, w, p, input.divisionOf);
     ranked.forEach((c, i) => {
       seedCt.get(c)![i]!++;
       if (i < field) {

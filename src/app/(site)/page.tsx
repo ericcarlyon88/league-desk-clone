@@ -12,6 +12,8 @@ import { HardwareMark } from "@/components/hardware/HardwareMark";
 import { asTier, heldState, pointsLabel } from "@/lib/hardware";
 import { EmptyState, Matchup, Notice, PageHead, Sec, TeamWho, Tile, Tiles } from "@/components/site/ui";
 import { KeyGameCard } from "@/components/site/key-game";
+import { ClinchTag } from "@/components/site/ui";
+import { clinchLabel, seasonClinch } from "@/lib/site/clinch";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +39,8 @@ export default async function Home() {
   const high = scores[0];
   const table = standings(L, s.year);
   const odds = seasonOdds(L);
+  const clinch = seasonClinch(L);
+  const deadline = s.tradeDeadline && s.tradeDeadline.getTime() > Date.now() ? s.tradeDeadline : null;
   const watchWeek = odds?.keys.length ? Math.min(...odds.keys.map((k) => k.week)) : 0;
   const watchList = odds ? odds.keys.filter((k) => k.week === watchWeek && k.level) : [];
   const nextWeek = s.decidedThrough + 1;
@@ -71,6 +75,7 @@ export default async function Home() {
         {high && (
           <Tile label={`Week ${lastWeek} high`} variant="m" value={pts(high.centi)} sub={L.team(s.year, high.clubId)?.name} />
         )}
+        {deadline && <Tile label="Trade deadline" variant="s" value={deadline.toLocaleDateString("en-US", { timeZone: cfg.timezone, weekday: "short", month: "short", day: "numeric" })} sub={`${Math.ceil((deadline.getTime() - Date.now()) / 86_400_000)} days left`} />}
         {inRegular && <Tile label="Playoff spots" value={s.playoffTeams} sub={`${plural(s.regularWeeks - s.decidedThrough, "week")} to play`} />}
         {leaderPF && <Tile label="Points leader" variant="s" value={leaderPF.team.name} sub={`${pts(leaderPF.stats.pointsForCenti)} points for`} />}
         {prevChamp && prev && <Tile hi label={`${prev.year} champion`} variant="s" value={prevChamp.name} sub={prevChamp.ownerName ?? ""} href={`/seasons/${prev.year}`} />}
@@ -107,7 +112,7 @@ export default async function Home() {
                 {table.map((r, i) => (
                   <tr key={r.team.clubId} className={i === s.playoffTeams - 1 && !s.complete ? "cut" : undefined}>
                     <td className="rk">{r.rank}</td>
-                    <td><TeamWho L={L} season={s.year} clubId={r.team.clubId} /></td>
+                    <td><TeamWho L={L} season={s.year} clubId={r.team.clubId} /><ClinchTag label={clinchLabel(clinch.get(r.team.clubId))} /></td>
                     <td className="num">{record(r.stats.wins, r.stats.losses, r.stats.ties)}</td>
                     <td className="num">{pts(r.stats.pointsForCenti)}</td>
                   </tr>

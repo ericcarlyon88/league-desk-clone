@@ -31,6 +31,7 @@ export function seasonOdds(L: League): SeasonOdds | null {
   const key = `${s.year}:${s.standingsThrough}:${L.gamesOf(s.year).length}`;
   if (memo.has(key)) return memo.get(key)!;
   const clubs = L.teamsOf(s.year).map((t) => t.clubId);
+  const divisionOf = new Map(L.teamsOf(s.year).map((t) => [t.clubId, t.divisionId] as const));
   const regular = L.gamesOf(s.year).filter((g) => !g.isPlayoff && g.awayClubId !== null && g.matchupPeriod <= s.regularWeeks);
   const future = L.schedule.filter((g) => g.season === s.year && !g.isPlayoff && g.matchupPeriod <= s.regularWeeks);
   const run = (through: number, sims: number) =>
@@ -39,10 +40,11 @@ export function seasonOdds(L: League): SeasonOdds | null {
       played: regular.filter((g) => g.matchupPeriod <= through),
       remaining: [...regular.filter((g) => g.matchupPeriod > through), ...future].map((g) => ({ week: g.matchupPeriod, homeClubId: g.homeClubId, awayClubId: g.awayClubId! })),
       playoffTeams: s.playoffTeams,
+      divisionOf,
       sims,
     });
   const remainingNow = [...regular.filter((g) => g.matchupPeriod > s.standingsThrough), ...future].map((g) => ({ week: g.matchupPeriod, homeClubId: g.homeClubId, awayClubId: g.awayClubId! }));
-  const main = simulate({ clubs, played: regular.filter((g) => g.matchupPeriod <= s.standingsThrough), remaining: remainingNow, playoffTeams: s.playoffTeams, sims: 20000 });
+  const main = simulate({ clubs, played: regular.filter((g) => g.matchupPeriod <= s.standingsThrough), remaining: remainingNow, playoffTeams: s.playoffTeams, divisionOf, sims: 20000 });
   const odds = main.teams;
   const keys = keyGames({
     games: main.games,

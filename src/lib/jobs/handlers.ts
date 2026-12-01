@@ -7,11 +7,15 @@ import { resolvePlayerNames } from "@/lib/import/player-names";
 import { importSeason } from "@/lib/import/season";
 import { verifyBackup, writeBackup } from "@/lib/integrity/backup";
 import { runAwardRules } from "@/lib/hardware/engine";
+import { refreshLive } from "@/lib/espn/live-week";
 import type { JobHandler, Recurring } from "./runner";
 
 export const RECURRING: Recurring[] = [
   // After Monday night's game, before the Tuesday recap is drafted (6:00).
   { kind: "refresh-season", time: "05:00", days: [2] },
+  // Live rosters, injuries and free agents for the week in play (unverified; shown on the live pages only).
+  { kind: "refresh-live", time: "07:00" },
+  { kind: "refresh-live", time: "11:30", days: [0] },
   { kind: "backup", time: "03:00" },
   { kind: "prune-sessions", time: "03:30" },
 ];
@@ -41,6 +45,13 @@ export const HANDLERS: Record<string, JobHandler> = {
     const check = await verifyBackup(open, file, { live: true });
     if (!check.ok) throw new Error(`backup ${file} did not restore identically`);
     return { file, seasons: check.seasons.length };
+  },
+
+  /** Live data for the week in play: rosters with injuries and projections, and free agents. Read-only. */
+  "refresh-live": async ({ db, payload }) => {
+    const cfg = league();
+    const year = (payload as { season?: number } | null)?.season ?? currentSeason();
+    return refreshLive(db, process.env.ESPN_LEAGUE_ID || cfg.espnLeagueId, espnAuthFromEnv(), year);
   },
 
   /** Runs every award rule over the verified seasons (also queued from Admin > Hardware). */
