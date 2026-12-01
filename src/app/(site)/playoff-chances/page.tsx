@@ -7,6 +7,7 @@ import { byeCount } from "@/lib/analytics/playoff-odds";
 import { SortTable } from "@/components/site/client";
 import { EmptyState, LineChart, PageHead, Sec, Spark, TeamWho, Tile, Tiles } from "@/components/site/ui";
 import { KeyGameCard } from "@/components/site/key-game";
+import { OddsAccuracy } from "@/components/site/accuracy";
 import { ClinchTag } from "@/components/site/ui";
 import { clinchLabel, seasonClinch } from "@/lib/site/clinch";
 import { KEY_ANY_MIN, KEY_TOP_MIN, WATCH_MIN } from "@/lib/analytics/key-games";
@@ -33,6 +34,7 @@ export default async function PlayoffChances() {
           <EmptyState title="No chances to show right now">{why}</EmptyState>
           {s && <p style={{ marginTop: 16 }}><Link className="btn" href={`/seasons/${s.year}#playoffs`}>{s.year} bracket and standings</Link></p>}
         </div>
+        <OddsAccuracy L={L} />
       </>
     );
   }
@@ -112,13 +114,15 @@ export default async function PlayoffChances() {
         />
       </Sec>
 
-      <Sec title="The bubble" note="Playoff chance after each week for the teams closest to the line.">
+      <Sec title="The bubble" note="Playoff chance after each week for the teams closest to the line. Tap a team below the chart to follow its line.">
         <div className="panel">
           <LineChart
             label="Playoff chance by week for teams near the playoff line"
             xLabels={xLabels}
-            yFormat={(v) => `${Math.round(v * 100)}%`}
-            series={bubble.map((c) => ({ name: L.team(s.year, c)?.name ?? String(c), values: (odds.trend.get(c) ?? []).map((v) => v) }))}
+            yFormat="pct"
+            yDomain={[0, 1]}
+            height={300}
+            series={bubble.map((c) => ({ name: L.team(s.year, c)?.name ?? String(c), color: L.ownerColor(L.team(s.year, c)?.ownerId), values: odds.trend.get(c) ?? [] }))}
           />
         </div>
       </Sec>
@@ -130,8 +134,11 @@ export default async function PlayoffChances() {
           <li><span><b>Clinched and Eliminated are proven, not estimated.</b> They hold for every possible result of the remaining games, ties included, with any tie on record going against the team. Checked against the last six weeks of every past season: never wrong.</span></li>
           <li><span><b>&ldquo;In every run&rdquo; is not &ldquo;clinched&rdquo;.</b> It means no simulated run left the team out. A clinch is a promise about every possible result; this is an estimate.</span></li>
           <li><span><b>Verified results only.</b> Chances move only when a week&rsquo;s scores are checked against ESPN, usually Tuesday.</span></li>
+          <li><span><b>Tested on every past season.</b> See how often past chances came true, below.</span></li>
         </ul>
       </Sec>
+
+      <OddsAccuracy L={L} />
     </>
   );
 }

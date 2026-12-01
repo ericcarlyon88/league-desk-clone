@@ -36,11 +36,12 @@ today's status. Eric ticks the boxes in the plan himself; a phase starts only af
 
 Clean-up: disable the `testviewer` account on Admin › Admins.
 
-## Phase 4. Analytics and playoff chances: next
+## Phase 4. Analytics and playoff chances: one check left (Eric's review)
 
 - [ ] Eric has reviewed the season and owner pages and the numbers match what he knows _(analytics v1 is built)_
-- [ ] Back-test: teams given about 70% made it about 70% of the time _(playoff chances page built Nov 30; the
-  back-test over past seasons isn't run yet)_
+- [x] Back-test: teams given about 70% made it about 70% of the time _(Nov 30: every finished season replayed
+  from week 7, 800 forecasts. Given 70-80%: made it 73.5%. None of 228 "certain" forecasts wrong. Title chances are
+  weak (skill 16%), said on the page. See `docs/backtest-playoff-odds.md`; also on the Playoff chances page.)_
 - [x] Clinched and eliminated flags are never wrong in any past season _(Nov 30: proven flags, division-winner
   seeding included; replayed over the last six weeks of every finished season, 265 flags, 0 wrong)_
 

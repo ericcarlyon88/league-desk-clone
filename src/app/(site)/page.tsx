@@ -14,6 +14,7 @@ import { EmptyState, Matchup, Notice, PageHead, Sec, TeamWho, Tile, Tiles } from
 import { KeyGameCard } from "@/components/site/key-game";
 import { ClinchTag } from "@/components/site/ui";
 import { clinchLabel, seasonClinch } from "@/lib/site/clinch";
+import { divisionLabel, hasDivisions } from "@/components/site/divisions";
 
 export const dynamic = "force-dynamic";
 
@@ -102,17 +103,18 @@ export default async function Home() {
       )}
 
       <div className="cols c21">
-        <Sec id="standings" title="Standings" more={{ href: `/seasons/${s.year}`, label: "Full table" }} note={`Through week ${s.standingsThrough}. Top ${s.playoffTeams} make the playoffs (dashed line).`}>
+        <Sec id="standings" title="Standings" more={{ href: `/seasons/${s.year}`, label: "Full table" }} note={`Through week ${s.standingsThrough}. Top ${s.playoffTeams} make the playoffs (dashed line).${hasDivisions(s) ? " Division winners are seeded first." : ""}`}>
           <div className="tbl">
-            <table style={{ "--tmin": "340px" } as React.CSSProperties}>
+            <table style={{ "--tmin": hasDivisions(s) ? "370px" : "340px" } as React.CSSProperties}>
               <thead>
-                <tr><th scope="col">#</th><th scope="col">Team</th><th scope="col" className="num">W-L</th><th scope="col" className="num">PF</th></tr>
+                <tr><th scope="col">#</th><th scope="col">Team</th>{hasDivisions(s) && <th scope="col" title="Division">Div</th>}<th scope="col" className="num">W-L</th><th scope="col" className="num">PF</th></tr>
               </thead>
               <tbody>
                 {table.map((r, i) => (
                   <tr key={r.team.clubId} className={i === s.playoffTeams - 1 && !s.complete ? "cut" : undefined}>
                     <td className="rk">{r.rank}</td>
                     <td><TeamWho L={L} season={s.year} clubId={r.team.clubId} /><ClinchTag label={clinchLabel(clinch.get(r.team.clubId))} /></td>
+                    {hasDivisions(s) && <td title={divisionLabel(s, r.team.divisionId)}>{divisionLabel(s, r.team.divisionId, true)}</td>}
                     <td className="num">{record(r.stats.wins, r.stats.losses, r.stats.ties)}</td>
                     <td className="num">{pts(r.stats.pointsForCenti)}</td>
                   </tr>

@@ -42,7 +42,7 @@ Related docs:
 | 1. Foundation | **Complete** (Nov 28) |
 | 2. Data backbone | **Built.** All 14 seasons verified; names, transactions, backups and replay all pass. Left: the Tuesday 2026 refresh staying verified (first one on the server is **Tue Dec 1**), Eric's 3-season spot check. The 2013 to 2016 hand lineup fill was skipped by Eric for now. |
 | 3. Platform backbone | **Complete on the test server** (Nov 30). All server checks passed (details below). Eric still ticks the boxes in the plan. |
-| 4. Analytics and playoff chances | **Built, waiting for Eric's review.** Analytics v1 on the season, owner, Records and Stats pages; the playoff chances page (a simulation) built Nov 30. Back-test not run yet. |
+| 4. Analytics and playoff chances | **Built, waiting for Eric's review.** Analytics v1 on the season, owner, Records and Stats pages; the playoff chances page (a simulation) built Nov 30. Back-test passed Nov 30 (`docs/backtest-playoff-odds.md`, also on the page); clinch flags proven. Only Eric's review is left. |
 | 5. Articles on a schedule | Not started (tables exist, no writer yet). The public and admin article pages are built, with empty states. |
 | 6. Hardware | Catalog and art **approved and built** (PR #13). **Award rules built** for all 58 awards (Nov 30); the ESPN cross-check passes for every finished season. See `hardware-design/RULES-HANDOVER.md`. |
 | 7. Launch | **Every page built in the round-1 look** (Nov 30, branch `design/ui-round-1`). Waiting for Eric's review on his phone, then a release. |

@@ -26,6 +26,8 @@ export type OddsInput = {
   divisionOf?: Map<number, number | null>;
   sims?: number;
   seed?: number;
+  /** Weeks of league-average games each team's scoring is pulled toward (default 4). */
+  prior?: number;
 };
 
 export type TeamOdds = {
@@ -136,7 +138,7 @@ export function simulate(input: OddsInput): { teams: TeamOdds[]; games: GameImpa
   const all = [...scores.values()].flat();
   const leagueMean = all.length ? all.reduce((a, b) => a + b, 0) / all.length : 10000;
   const leagueVar = all.length ? all.reduce((a, b) => a + (b - leagueMean) ** 2, 0) / all.length : 2500 ** 2;
-  const PRIOR = 4;
+  const PRIOR = input.prior ?? 4;
   const model = new Map<number, { mean: number; sd: number }>();
   for (const c of clubs) {
     const s = scores.get(c)!;
