@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { KeyGame } from "@/lib/analytics/key-games";
 import type { League } from "@/lib/site/model";
 import { pct, record } from "@/lib/site/format";
-import { ClinchTag, TeamWho } from "./ui";
+import { Chip, ClinchTag, TeamWho } from "./ui";
 import { clinchLabel, seasonClinch } from "@/lib/site/clinch";
 
 export const LEVEL_LABEL = { key: "Key Playoff Game", watch: "Game to Watch" } as const;
@@ -55,31 +55,47 @@ export function KeyGameCard({ L, season, k, compact }: { L: League; season: numb
         <div className="bar kg-bar" role="img" aria-label={`Model: ${name(h.clubId)} ${pct(h.winProb)}, ${name(a.clubId)} ${pct(a.winProb)}`}><i style={{ width: `${h.winProb * 100}%` }} /></div>
       </div>
 
-      <div className="tbl kg-table" style={{ marginTop: 12 }}>
-        <table style={{ "--tmin": "0px" } as React.CSSProperties}>
-          <caption className="sr">Playoff chances depending on who wins</caption>
-          <thead>
-            <tr>
-              <th scope="col">Playoff chance</th>
-              <th scope="col" className="num">Now</th>
-              <th scope="col" className="num">If {abbr(name(h.clubId))} wins</th>
-              <th scope="col" className="num">If {abbr(name(a.clubId))} wins</th>
-              <th scope="col" className="kg-roots">Roots for</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.c} className={r.side ? "kg-side" : undefined}>
-                <th scope="row" style={{ fontWeight: r.side ? 700 : 400 }}>{name(r.c)}</th>
-                <td className="num">{pct(r.now, r.now === 0 || r.now === 1)}</td>
-                {cell(r.ifH, r.ifA)}
-                {cell(r.ifA, r.ifH)}
-                <td className="kg-roots">{r.side ? <span className="muted">Playing</span> : Math.abs(r.ifH - r.ifA) < 0.005 ? "—" : abbr(name(r.ifH > r.ifA ? h.clubId : a.clubId))}</td>
-              </tr>
+      {/* Fixed layout, no scrolling: names wrap, and each result column is headed by the winner's chip. */}
+      <table className="kg-table">
+        <caption className="sr">Playoff chances depending on who wins</caption>
+        <colgroup>
+          <col />
+          <col className="kg-n" />
+          <col className="kg-n" />
+          <col className="kg-n" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Playoff chance</th>
+            <th scope="col" className="num">Now</th>
+            {[h, a].map((s) => (
+              <th key={s.clubId} scope="col" className="num">
+                <span className="sr">If {name(s.clubId)} wins</span>
+                <span className="kg-if" aria-hidden title={`If ${name(s.clubId)} wins`}>
+                  <Chip L={L} ownerId={L.team(season, s.clubId)?.ownerId} size={22} />
+                  <small>wins</small>
+                </span>
+              </th>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.c} className={r.side ? "kg-side" : undefined}>
+              <th scope="row">
+                <span className={r.side ? "kg-name playing" : "kg-name"}>{name(r.c)}</span>
+                {r.side && <small className="muted">Playing</small>}
+              </th>
+              <td className="num">{pct(r.now, r.now === 0 || r.now === 1)}</td>
+              {cell(r.ifH, r.ifA)}
+              {cell(r.ifA, r.ifH)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="kg-key">
+        <span className="w">Green</span>: the result that helps that team.
+      </p>
       {k.byeSwing >= 0.1 && (
         <p className="tnote">Bye chances: {name(h.clubId)} {pct(h.ifWin.bye)} with a win, {pct(h.ifLose.bye)} with a loss; {name(a.clubId)} {pct(a.ifWin.bye)} with a win, {pct(a.ifLose.bye)} with a loss.</p>
       )}
@@ -94,10 +110,4 @@ export function KeyGameCard({ L, season, k, compact }: { L: League; season: numb
       )}
     </article>
   );
-}
-
-/** Short team label for table headers: the first word or two, at most 14 characters. */
-function abbr(name: string) {
-  const s = name.replace(/[^\p{L}\p{N}' .&-]/gu, "").trim();
-  return s.length <= 14 ? s : `${s.slice(0, 13)}…`;
 }
