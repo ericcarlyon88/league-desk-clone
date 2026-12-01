@@ -27,7 +27,8 @@
     "fingerprint": "tsx scripts/fingerprint.ts",
     "awards": "tsx scripts/award-rules.ts",
     "live": "tsx scripts/live.ts",
-    "backtest": "tsx scripts/backtest-odds.ts"
+    "backtest": "tsx scripts/backtest-odds.ts",
+    "check:players": "tsx scripts/check-players.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.14",

@@ -9,6 +9,7 @@ const NAV = [
   { href: "/owners", label: "Owners" },
   { href: "/records", label: "Records" },
   { href: "/stats", label: "Stats" },
+  { href: "/players", label: "Players" },
   { href: "/hardware", label: "Hardware" },
   { href: "/articles", label: "Articles" },
   { href: "/playoff-chances", label: "Playoffs" },

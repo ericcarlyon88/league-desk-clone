@@ -154,3 +154,37 @@ export async function transactionsOf(db: Db, year: number) {
     })),
   }));
 }
+
+/**
+ * Every lineup line of every verified season, for the Players pages. Weeks beyond what the verifier confirmed are
+ * filtered out by the caller (the league model knows each season's decided weeks).
+ */
+export async function allPlayerLines(db: Db) {
+  return db
+    .select({
+      season: lineupEntries.season,
+      week: lineupEntries.scoringPeriod,
+      clubId: lineupEntries.clubId,
+      playerId: lineupEntries.playerId,
+      slot: lineupEntries.slot,
+      started: lineupEntries.started,
+      pointsCenti: lineupEntries.pointsCenti,
+      projectedCenti: lineupEntries.projectedCenti,
+    })
+    .from(lineupEntries)
+    .innerJoin(seasons, and(eq(seasons.year, lineupEntries.season), isNotNull(seasons.verifiedAt)));
+}
+
+/** Names and positions of every player who has a lineup line or a draft pick in a verified season. */
+export async function playerDirectory(db: Db) {
+  return db.select({ id: players.id, name: players.fullName, position: players.position }).from(players);
+}
+
+/** Every draft pick of every verified season. */
+export async function allPicks(db: Db) {
+  return db
+    .select({ season: draftPicks.season, overallPick: draftPicks.overallPick, round: draftPicks.round, roundPick: draftPicks.roundPick, clubId: draftPicks.clubId, playerId: draftPicks.playerId, autoDrafted: draftPicks.autoDrafted, keeper: draftPicks.keeper })
+    .from(draftPicks)
+    .innerJoin(seasons, and(eq(seasons.year, draftPicks.season), isNotNull(seasons.verifiedAt)))
+    .orderBy(asc(draftPicks.season), asc(draftPicks.overallPick));
+}

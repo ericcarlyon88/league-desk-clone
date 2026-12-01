@@ -5,6 +5,7 @@ publishing; the first line is the release title.
 
 | Release | Date | What |
 |---|---|---|
+| [v0.1.12](v0.1.12.md) | draft | Players: every player, filters, a page for each player |
 | [v0.1.11](v0.1.11.md) | draft | Key game cards fit without sideways scrolling |
 | [v0.1.10](v0.1.10.md) | Nov 30, 2026 | Playoff chances back-test, one-team stats, divisions in the standings, clearer charts |
 | [v0.1.9](v0.1.9.md) | Nov 30, 2026 | Clinched & eliminated, This Week (live), waiver wire, draft & manager history; division-winner seeding fix |

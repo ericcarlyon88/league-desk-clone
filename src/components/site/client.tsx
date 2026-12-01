@@ -135,8 +135,14 @@ export type Col = { key: string; label: string; num?: boolean; sortable?: boolea
 export type Row = { key: string; cells: ReactNode[]; values: (string | number | null)[]; className?: string };
 
 /** A sortable table. Rows are rendered on the server; sorting only reorders them. */
-export function SortTable({ cols, rows: allRows, initial, dir: initialDir, minWidth, long, caption, cutAfter, only }: { cols: Col[]; rows: Row[]; initial?: string; dir?: "asc" | "desc"; minWidth?: number; long?: boolean; caption?: string; /** Draw the playoff line after this many rows while in the initial order. */ cutAfter?: number; /** Show only the row with this key (one team picked). */ only?: string }) {
-  const rows = useMemo(() => (only ? allRows.filter((r) => r.key === only) : allRows), [allRows, only]);
+export function SortTable({ cols, rows: allRows, initial, dir: initialDir, minWidth, long, caption, cutAfter, only, search }: { cols: Col[]; rows: Row[]; initial?: string; dir?: "asc" | "desc"; minWidth?: number; long?: boolean; caption?: string; /** Draw the playoff line after this many rows while in the initial order. */ cutAfter?: number; /** Show only the row with this key (one team picked). */ only?: string; /** Show a search box over the first column, with this label. */ search?: string }) {
+  const [q, setQ] = useState("");
+  const rows = useMemo(() => {
+    const base = only ? allRows.filter((r) => r.key === only) : allRows;
+    const needle = q.trim().toLowerCase();
+    return needle ? base.filter((r) => String(r.values[0] ?? "").toLowerCase().includes(needle)) : base;
+  }, [allRows, only, q]);
+  if (q.trim()) cutAfter = undefined;
   if (only) cutAfter = undefined;
   const [sort, setSort] = useState<{ key: string | undefined; dir: "asc" | "desc" }>({ key: initial, dir: initialDir ?? "desc" });
   const idx = cols.findIndex((c) => c.key === sort.key);
@@ -156,7 +162,7 @@ export function SortTable({ cols, rows: allRows, initial, dir: initialDir, minWi
     if (sort.key === c.key) setSort({ key: c.key, dir: sort.dir === "asc" ? "desc" : "asc" });
     else setSort({ key: c.key, dir: c.firstAsc || text ? "asc" : "desc" });
   };
-  return (
+  const table = (
     <div className={long ? "tbl long" : "tbl"} tabIndex={long ? 0 : undefined} role={long ? "region" : undefined} aria-label={long ? caption : undefined}>
       <table style={minWidth ? ({ "--tmin": `${minWidth}px` } as React.CSSProperties) : undefined}>
         {caption && <caption className="sr">{caption}</caption>}
@@ -181,7 +187,19 @@ export function SortTable({ cols, rows: allRows, initial, dir: initialDir, minWi
           ))}
         </tbody>
       </table>
+      {!rows.length && <p className="muted" style={{ padding: 16 }}>No match{q ? ` for “${q}”` : ""}.</p>}
     </div>
+  );
+  if (!search) return table;
+  return (
+    <>
+      <label className="tsearch">
+        <span>{search}</span>
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a name" autoComplete="off" />
+        <small className="muted" aria-live="polite">{rows.length} shown</small>
+      </label>
+      {table}
+    </>
   );
 }
 
