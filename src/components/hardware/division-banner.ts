@@ -30,25 +30,35 @@ export type BannerData = {
 };
 
 /**
- * League Champions banners step up with the owner's title count: titles 1 and 2 are the standard black and gold;
- * titles 3 and 4 add a gold laurel round the year, a double gold border and gold fringe; title 5 and on turn the
- * felt gold with black lettering and a crown.
+ * League Champions and division banners step up with the owner's title count (division titles count East and West
+ * together). Titles 1 and 2 are standard; titles 3 and 4 add a laurel round the year, a solid double border and
+ * fringe; title 5 and on add a crown on a deeper felt (League Champions: gold felt with black lettering; East: wine
+ * red with a gold year; West: midnight blue with a brighter electric glow). East's extras are gold, West's chrome.
  */
 export const championTier = (titleNo: number): 1 | 2 | 3 => (titleNo >= 5 ? 3 : titleNo >= 3 ? 2 : 1);
 /** Kept for the design preview script. */
 export type DivisionBannerData = Omit<BannerData, "kind"> & { division: string; year: number; team: string; owner: string; record: string; titleNo: number };
 
-type Palette = { top: string; mid: string; deep: string; trim: [string, string, string]; glow: string; ribbonText: string; year: string; ink?: string; soft?: string; ribbonFill?: string; word?: string };
+type Palette = {
+  top: string; mid: string; deep: string; trim: [string, string, string]; glow: string; ribbonText: string; year: string;
+  ink?: string; soft?: string; ribbonFill?: string; word?: string;
+  /** From title 3: laurel, inner border, fringe and crown colour. */
+  accent?: string; fringe?: string; yearStroke?: string; starFill?: string; starStroke?: string; glowOpacity?: number;
+};
 
 const PALETTES: Record<string, Palette> = {
   // Candy apple red: a deep, glossy red with a lit top edge.
-  east: { top: "#ff2a3d", mid: "#d0021b", deep: "#7a0010", trim: ["#fff3c4", "#f2c14e", "#9a6b12"], glow: "#ff5a68", ribbonText: "#a5001a", year: "#ffffff" },
+  east: { top: "#ff2a3d", mid: "#d0021b", deep: "#7a0010", trim: ["#fff3c4", "#f2c14e", "#9a6b12"], glow: "#ff5a68", ribbonText: "#a5001a", year: "#ffffff", accent: "#f2c14e" },
+  // East, five titles and on: wine red, gold year and crown.
+  "east-legend": { top: "#e3192e", mid: "#8f0015", deep: "#320007", trim: ["#fff3c4", "#f2c14e", "#9a6b12"], glow: "#ff6b78", ribbonText: "#8f0015", year: "#f5c542", accent: "#f2c14e" },
   // Electric blue: saturated, bright, with a cold glow.
-  west: { top: "#36b6ff", mid: "#0a6cff", deep: "#05246e", trim: ["#ffffff", "#c9d6e8", "#6b7c94"], glow: "#5ad1ff", ribbonText: "#0a4fd6", year: "#ffffff" },
+  west: { top: "#36b6ff", mid: "#0a6cff", deep: "#05246e", trim: ["#ffffff", "#c9d6e8", "#6b7c94"], glow: "#5ad1ff", ribbonText: "#0a4fd6", year: "#ffffff", accent: "#e6eef8" },
+  // West, five titles and on: midnight blue under a brighter electric glow, chrome crown.
+  "west-legend": { top: "#1a63f0", mid: "#06248a", deep: "#010824", trim: ["#ffffff", "#c9d6e8", "#6b7c94"], glow: "#6fe3ff", ribbonText: "#0838b0", year: "#ffffff", accent: "#e6eef8", glowOpacity: 0.85 },
   // League champions: black felt, gold everything.
-  champion: { top: "#34302a", mid: "#15130f", deep: "#000000", trim: ["#fff3c4", "#f2c14e", "#9a6b12"], glow: "#f2c14e", ribbonText: "#3d2a00", year: "#f5c542" },
+  champion: { top: "#34302a", mid: "#15130f", deep: "#000000", trim: ["#fff3c4", "#f2c14e", "#9a6b12"], glow: "#f2c14e", ribbonText: "#3d2a00", year: "#f5c542", accent: "#f2c14e", glowOpacity: 0.28 },
   // Five titles and on: gold felt, black lettering.
-  legend: { top: "#ffe48f", mid: "#e6b031", deep: "#8a5a00", trim: ["#fff8dc", "#1b1200", "#000000"], glow: "#fff3c4", ribbonText: "#f5c542", year: "#1b1200", ink: "#1b1200", soft: "#3d2a00", ribbonFill: "#1b1200", word: "#1b1200" },
+  legend: { top: "#ffe48f", mid: "#e6b031", deep: "#8a5a00", trim: ["#fff8dc", "#1b1200", "#000000"], glow: "#fff3c4", ribbonText: "#f5c542", year: "#1b1200", ink: "#1b1200", soft: "#3d2a00", ribbonFill: "#1b1200", word: "#1b1200", accent: "#1b1200", fringe: "#8a5a00", yearStroke: "#fff3c4", starFill: "#1b1200", starStroke: "#fff3c4", glowOpacity: 0.28 },
   // Founding members: the Original card's navy, with gold.
   founder: { top: "#2d4fb0", mid: "#1d3a8a", deep: "#040a1f", trim: ["#fff3c4", "#f2c14e", "#9a6b12"], glow: "#a5b4fc", ribbonText: "#1d3a8a", year: "#f5c542", word: "#f2c14e" },
   other: { top: "#fcd34d", mid: "#d97706", deep: "#5c2c03", trim: ["#fff7e0", "#e5e7eb", "#6b7280"], glow: "#fde68a", ribbonText: "#92400e", year: "#ffffff" },
@@ -59,7 +69,9 @@ export const paletteFor = (b: Pick<BannerData, "kind" | "division" | "titleNo" |
     ? PALETTES.founder!
     : b.kind === "champion"
       ? b.year !== undefined && championTier(b.titleNo ?? 1) === 3 ? PALETTES.legend! : PALETTES.champion!
-      : (PALETTES[(b.division ?? "").trim().toLowerCase()] ?? PALETTES.other!);
+      : (PALETTES[`${(b.division ?? "").trim().toLowerCase()}${b.year !== undefined && championTier(b.titleNo ?? 1) === 3 ? "-legend" : ""}`] ??
+          PALETTES[(b.division ?? "").trim().toLowerCase()] ??
+          PALETTES.other!);
 
 /** Text without emoji and joiners, for lettering on felt. */
 const plain = (s: string) => s.replace(/[\p{Extended_Pictographic}‍️]/gu, "").replace(/\s+/g, " ").trim();
@@ -127,7 +139,8 @@ export function renderBanner(b: BannerData, opts: { uid?: string; motion?: boole
   const owner = plain(b.owner ?? "").toUpperCase();
   const word = b.kind === "champion" ? "CHAMPIONS" : b.kind === "founder" ? "ORIGINAL" : plain(b.division ?? "").toUpperCase();
   const ribbon = b.kind === "champion" ? "LEAGUE CHAMPIONS" : b.kind === "founder" ? "FOUNDING MEMBER" : "DIVISION CHAMPIONS";
-  const tier = b.kind === "champion" && !generic ? championTier(b.titleNo ?? 1) : 1;
+  const tier = (b.kind === "champion" || b.kind === "division") && !generic ? championTier(b.titleNo ?? 1) : 1;
+  const accent = p.accent ?? "#f2c14e";
   const ink = p.ink ?? "#fff";
   const soft = p.soft ?? p.trim[0];
   const league = plain(b.league).toUpperCase();
@@ -170,17 +183,17 @@ export function renderBanner(b: BannerData, opts: { uid?: string; motion?: boole
         t(100, below + 18, 9.5, `${b.seasons ?? count} SEASONS · STILL HERE`, `font-weight="700" letter-spacing="1.4" fill="${ink}"`)
       : t(100, 191, fit(team, 128, 17), team, `font-weight="800" letter-spacing="0.6" fill="${ink}"`) +
         t(100, 205, fit(owner, 120, 10), owner, `font-weight="600" letter-spacing="1.4" fill="${soft}" opacity="0.9"`) +
-        `<g fill="${tier === 3 ? "#1b1200" : p.trim[1]}" stroke="${tier === 3 ? "#fff3c4" : p.trim[2]}" stroke-width="0.5">${starRow}</g>` +
+        `<g fill="${p.starFill ?? p.trim[1]}" stroke="${p.starStroke ?? p.trim[2]}" stroke-width="0.5">${starRow}</g>` +
         t(100, stars > 6 ? 252 : 240, 7.5, `${ordinal(titleNo).toUpperCase()} ${b.kind === "champion" ? "LEAGUE" : "DIVISION"} TITLE`, `font-weight="600" letter-spacing="1.2" fill="${ink}" opacity="0.85"`) +
         t(100, stars > 6 ? 268 : 258, 11, `${b.record ?? ""}${b.seed ? ` · #${b.seed} SEED` : ""}`, `font-weight="700" letter-spacing="1.6" fill="${ink}"`) +
-        (b.kind === "champion" && b.final ? t(100, stars > 6 ? 282 : 274, 9, `FINAL ${b.final}`, `font-weight="700" letter-spacing="1.2" fill="${tier === 3 ? "#1b1200" : p.trim[1]}"`) : "");
+        (b.kind === "champion" && b.final ? t(100, stars > 6 ? 282 : 274, 9, `FINAL ${b.final}`, `font-weight="700" letter-spacing="1.2" fill="${p.starFill ?? p.trim[1]}"`) : "");
 
   // The foot: a trophy for champions, the gold tag for a division winner who also won the league, else a star.
   const foot =
     b.kind === "founder"
       ? `<g transform="translate(86 286) scale(1.15)"><path d="${OAK}" fill="none" stroke="${p.trim[1]}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g>`
       : b.kind === "champion"
-      ? `<g transform="translate(100 300)"><path d="${CUP}" fill="none" stroke="${tier === 3 ? "#1b1200" : p.trim[1]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>`
+      ? `<g transform="translate(100 300)"><path d="${CUP}" fill="none" stroke="${p.starFill ?? p.trim[1]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>`
       : b.champion
         ? `<g transform="translate(100 296)"><path d="M-44 -9h88l-6 9 6 9h-88l6-9z" fill="#f5c542" stroke="#7a5200" stroke-width="0.8"/>${t(0, 3, 8, "LEAGUE CHAMPION", `font-weight="800" letter-spacing="0.6" fill="#3d2a00"`)}</g>`
         : `<path d="${star(100, 298, 6)}" fill="${p.trim[1]}" opacity="0.9"/>`;
@@ -194,7 +207,7 @@ export function renderBanner(b: BannerData, opts: { uid?: string; motion?: boole
     `<linearGradient id="${id}-sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
     `<pattern id="${id}-weave" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 4L4 0" stroke="#000" stroke-opacity="0.12" stroke-width="0.6"/></pattern>` +
     `<clipPath id="${id}-clip"><path d="${body}"/></clipPath>` +
-    `<radialGradient id="${id}-glow" cx="0.5" cy="0.35" r="0.65"><stop offset="0" stop-color="${p.glow}" stop-opacity="${b.kind === "champion" ? 0.28 : 0.55}"/><stop offset="1" stop-color="${p.glow}" stop-opacity="0"/></radialGradient>` +
+    `<radialGradient id="${id}-glow" cx="0.5" cy="0.35" r="0.65"><stop offset="0" stop-color="${p.glow}" stop-opacity="${p.glowOpacity ?? 0.55}"/><stop offset="1" stop-color="${p.glow}" stop-opacity="0"/></radialGradient>` +
     `</defs>` +
     `<rect x="8" y="10" width="184" height="7" rx="3.5" fill="url(#${id}-rod)"/>` +
     `<circle cx="9" cy="13.5" r="5" fill="url(#${id}-trim)"/><circle cx="191" cy="13.5" r="5" fill="url(#${id}-trim)"/>` +
@@ -209,23 +222,23 @@ export function renderBanner(b: BannerData, opts: { uid?: string; motion?: boole
     `<path d="M22 22h9v270h-9zM169 22h9v270h-9z" fill="${b.kind === "champion" ? p.trim[2] : p.deep}" opacity="${b.kind === "champion" ? 0.35 : 0.45}"/>` +
     (motion ? `<rect x="-120" y="0" width="90" height="350" fill="url(#${id}-sheen)" transform="skewX(-18)"><animate attributeName="x" values="-160;260" dur="6.5s" repeatCount="indefinite"/></rect>` : "") +
     `</g>` +
-    (tier >= 2 ? fringe(tier === 3 ? "#8a5a00" : "#f2c14e") : "") +
+    (tier >= 2 ? fringe(p.fringe ?? accent) : "") +
     `<path d="${body}" fill="none" stroke="url(#${id}-trim)" stroke-width="3.2" stroke-linejoin="round"/>` +
     (tier >= 2
-      ? `<path d="${inner}" fill="none" stroke="${tier === 3 ? "#1b1200" : "#f2c14e"}" stroke-width="1.8" stroke-linejoin="round"/>`
+      ? `<path d="${inner}" fill="none" stroke="${accent}" stroke-width="1.8" stroke-linejoin="round"/>`
       : `<path d="${inner}" fill="none" stroke="${p.trim[0]}" stroke-opacity="0.75" stroke-width="0.9" stroke-dasharray="2.2 1.6"/>`) +
     (tier === 3
       ? t(100, 41, fit(league, 118, 9.5), league, `font-weight="700" letter-spacing="1.6" fill="${ink}" opacity="0.92"`) +
-        `<g transform="translate(100 57)"><path d="${CROWN}" fill="#1b1200"/><circle cx="-17" cy="-7" r="1.8" fill="#1b1200"/><circle cx="0" cy="-10" r="1.8" fill="#1b1200"/><circle cx="17" cy="-7" r="1.8" fill="#1b1200"/></g>`
+        `<g transform="translate(100 57)"><path d="${CROWN}" fill="${accent}"/><circle cx="-17" cy="-7" r="1.8" fill="${accent}"/><circle cx="0" cy="-10" r="1.8" fill="${accent}"/><circle cx="17" cy="-7" r="1.8" fill="${accent}"/></g>`
       : t(100, 47, fit(league, 118, 9.5), league, `font-weight="700" letter-spacing="1.6" fill="${soft}" opacity="0.92"`) +
         `<path d="M48 54h104" stroke="${p.trim[1]}" stroke-width="0.8" opacity="0.8"/>`) +
     // Laurel sprays either side of the year, clear of the digits.
-    (tier >= 2 ? laurel(100, tier === 3 ? 88 : 84, 56, tier === 3 ? "#1b1200" : "#f2c14e") : b.kind === "founder" && !generic ? laurel(100, 88, 50, "#f2c14e") : "") +
+    (tier >= 2 ? laurel(100, tier === 3 ? 88 : 84, 56, accent) : b.kind === "founder" && !generic ? laurel(100, 88, 50, "#f2c14e") : "") +
     (generic
       ? `<g fill="${p.trim[1]}"><path d="${star(76, 84, 9)}"/><path d="${star(100, 80, 11)}"/><path d="${star(124, 84, 9)}"/></g>`
       : b.kind === "founder"
         ? t(100, 76, 12, "EST.", `font-weight="700" letter-spacing="3" fill="${soft}"`) + t(100, 103, 30, String(b.since ?? b.year), `font-weight="800" letter-spacing="1" fill="${p.year}" stroke="${p.deep}" stroke-width="1.2" paint-order="stroke"`)
-        : t(100, tier === 3 ? 102 : tier === 2 ? 97 : 98, tier >= 2 ? 38 : 46, String(b.year), `font-weight="800" letter-spacing="1" fill="${p.year}" stroke="${tier === 3 ? "#fff3c4" : p.deep}" stroke-width="1.2" paint-order="stroke"`)) +
+        : t(100, tier === 3 ? 102 : tier === 2 ? 97 : 98, tier >= 2 ? 38 : 46, String(b.year), `font-weight="800" letter-spacing="1" fill="${p.year}" stroke="${p.yearStroke ?? p.deep}" stroke-width="1.2" paint-order="stroke"`)) +
     t(100, 136, word.length > 6 ? fit(word, 108, 28) : fit(word, 132, 36), word, `font-weight="800" letter-spacing="${word.length > 6 ? 1 : 3}" fill="none" stroke="${p.word ?? (b.kind === "champion" ? p.trim[1] : "#fff")}" stroke-width="1.3"`) +
     `<path d="M26 146h148v20H26z" fill="${p.ribbonFill ?? `url(#${id}-trim)`}"/><path d="M26 146l-8 10 8 10zM174 146l8 10-8 10z" fill="${p.trim[2]}"/>` +
     t(100, 160.5, 11, ribbon, `font-weight="800" letter-spacing="2.2" fill="${p.ribbonText}"`) +
