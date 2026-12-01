@@ -63,9 +63,11 @@ export type Draft = {
   ownerId: number | null;
   rivalOwnerId: number | null;
   reason: string;
+  /** Player awards (All-League): the NFL player, so one club can hold several picks in a season. Part of the key only. */
+  playerId?: number | null;
 };
 
 export type Rule = (ctx: Ctx) => Draft[];
 
-export const naturalKey = (d: Pick<Draft, "awardId" | "step" | "season" | "week" | "clubId" | "rivalOwnerId">) =>
-  [d.awardId, d.step ?? "", d.season, d.week ?? "", d.clubId, d.rivalOwnerId ?? ""].join("|");
+export const naturalKey = (d: Pick<Draft, "awardId" | "step" | "season" | "week" | "clubId" | "rivalOwnerId" | "playerId">) =>
+  [d.awardId, d.step ?? "", d.season, d.week ?? "", d.clubId, d.rivalOwnerId ?? ""].join("|") + (d.playerId != null ? `|p${d.playerId}` : "");

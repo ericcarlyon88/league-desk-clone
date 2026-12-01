@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { getLeague, type League } from "@/lib/site/model";
 import { getPlayers, playerDetail, type Move, type PlayerDetail } from "@/lib/site/players";
 import { ordinal, plural, pts, signedPts } from "@/lib/site/format";
+import { getDb } from "@/db/client";
+import { getSeasonHonours, honoursOf } from "@/lib/hardware/honours-data";
+import { HonourBadges } from "@/components/hardware/HonourBadges";
 import { Bars, EmptyState, OwnerWho, PageHead, Sec, TeamWho, Tile, Tiles } from "@/components/site/ui";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +22,7 @@ export default async function PlayerPage({ params, searchParams }: { params: Pro
   const D = await getPlayers(L);
   const p = Number.isInteger(id) ? playerDetail(L, D, id) : null;
   if (!p) notFound();
+  const honours = honoursOf(await getSeasonHonours(await getDb()), id);
   const t = p.total;
   const owners = new Map<number, number>();
   for (const r of p.all) {
@@ -36,7 +40,9 @@ export default async function PlayerPage({ params, searchParams }: { params: Pro
         crumbs={[{ href: "/players", label: "Players" }, { href: `/players/${id}`, label: p.info.name }]}
         kicker={[p.info.position, span, owners.size ? plural(owners.size, "owner") : null].filter(Boolean).join(" · ")}
         title={p.info.name}
-      />
+      >
+        <HonourBadges h={honours} />
+      </PageHead>
       {t && t.starts > 0 ? (
         <Tiles>
           <Tile hi label="Started pts" variant="m" value={pts(t.startedCenti)} sub="All verified games, for league teams" />

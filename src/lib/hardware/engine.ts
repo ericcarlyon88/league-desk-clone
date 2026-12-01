@@ -23,7 +23,7 @@ import { RULES, naturalKey, type Ctx, type Draft, type SeasonCtx, type Threshold
 import { finalOf, loserOf, regularGames, sides, winnerOf } from "./rules/util";
 
 /** Awards added after seasons were first locked (Dec 1, 2026): granted into the locked seasons once. */
-export const NEW_SINCE_LOCK = new Set(["champion-banner", "division-banner-east", "division-banner-west", "founder-banner"]);
+export const NEW_SINCE_LOCK = new Set(["champion-banner", "division-banner-east", "division-banner-west", "founder-banner", "manager-of-the-year", "season-mvp", "all-league-first", "all-league-second"]);
 
 export type Report = {
   ranAt: string;

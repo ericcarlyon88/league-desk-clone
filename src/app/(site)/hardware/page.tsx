@@ -7,6 +7,11 @@ import { getHardwareStyle, getShowHardwarePoints } from "@/lib/settings";
 import { getLeague, type League } from "@/lib/site/model";
 import { TIER_LABEL, TIER_ORDER } from "@/components/hardware/hardware-art";
 import { HardwareExplorer } from "@/components/hardware/HardwareExplorer";
+import { LockerRoom } from "@/components/hardware/LockerRoom";
+import { SeasonHonours } from "@/components/hardware/SeasonHonours";
+import { buildLockers } from "@/lib/hardware/lockers";
+import { getSeasonHonours } from "@/lib/hardware/honours-data";
+import { honoursView } from "@/lib/hardware/honours-view";
 import { Tab, Tabs } from "@/components/site/client";
 import { EmptyState, OwnerWho, PageHead, Sec, Tile, Tiles } from "@/components/site/ui";
 
@@ -17,7 +22,8 @@ export const metadata = { title: "Hardware" };
 export default async function Hardware() {
   const db = await getDb();
   const L = await getLeague();
-  const [style, showPoints, { awards, holdings }] = await Promise.all([getHardwareStyle(db), getShowHardwarePoints(db), loadHoldings(db)]);
+  const [style, showPoints, { awards, holdings }, honours] = await Promise.all([getHardwareStyle(db), getShowHardwarePoints(db), loadHoldings(db), getSeasonHonours(db)]);
+  const { lockers, icons } = buildLockers(L, holdings, showPoints);
   const items = explorerItems(awards, holdings, L, showPoints);
   const current = L.current?.year;
   const won = items.filter((i) => i.times > 0);
@@ -30,10 +36,11 @@ export default async function Hardware() {
     <>
       <PageHead
         kicker={`${items.length} awards · computed from verified ESPN data`}
-        title="Hardware"
-        lede="Every trophy, honour, gameball and penalty in the league. Each has one exact rule, worked out by code from verified results. Its tier sets its order and colour."
+        title="The Locker Room"
+        lede="Every owner's hardware in one place. Each locker shows their banners at the top, title trophies on the shelf and a count of everything else on the door. Open one to see the best of it."
       >
         <div className="yearnav">
+          <Link className="btn" href="/trophy-case">Trophy case</Link>
           <Link className="btn" href="/hardware/ledger">Every trophy awarded</Link>
           <Link className="btn" href="#rules">Ground rules</Link>
         </div>
@@ -46,6 +53,13 @@ export default async function Hardware() {
       </Tiles>
 
       <Tabs label="Hardware views">
+        <Tab id="lockers" title="Lockers">
+          {lockers.length ? <LockerRoom lockers={lockers} icons={icons} /> : <EmptyState title="The lockers are empty">Trophies appear when the award rules run on verified seasons.</EmptyState>}
+        </Tab>
+        <Tab id="honours" title="Season honours">
+          <p className="tnote" style={{ marginTop: 0 }}>Each season&rsquo;s best performers. NFL players are credited to the owner who started them (regular season, complete lineups only). How they&rsquo;re picked is in the <Link href="#rules">ground rules</Link>.</p>
+          {honours.length ? <SeasonHonours years={honoursView(L, honours)} /> : <EmptyState title="No season honours yet">They appear once a regular season is verified.</EmptyState>}
+        </Tab>
         <Tab id="catalog" title="Catalog">
           <HardwareExplorer
             items={items}
@@ -55,7 +69,7 @@ export default async function Hardware() {
             style={style}
           />
         </Tab>
-        <Tab id="room" title="Trophy room">
+        <Tab id="room" title="By shelf">
           <TrophyRoom L={L} holdings={holdings} />
         </Tab>
         <Tab id="rankings" title="Player Rankings">
@@ -71,6 +85,9 @@ export default async function Hardware() {
           <li><span><b>Incomplete lineups are skipped.</b> Some 2013 to 2016 weeks are missing players in ESPN&rsquo;s history. Lineup awards skip those team-weeks.</span></li>
           <li><span><b>Trophies follow the owner, and they are permanent.</b> A paused award keeps every trophy already won; so does a retired one.</span></li>
           <li><span><b>Ties share.</b> Exact ties to the hundredth give the award to everyone tied.</span></li>
+          <li><span><b>Season MVP, by Wins Added</b> (quarterbacks, running backs, receivers and tight ends): every week a player started, swap him for a typical starter at his position that week and measure how much his team&rsquo;s all-play win share drops, against every other score that week. Added up over the regular season. Points that decided games count most; points in blowouts count little. He&rsquo;s credited to the owner he added the most wins for. The best defence gets a note, not the award.</span></li>
+          <li><span><b>Manager of the Year:</b> the best average rank across record, points scored and all-play record. Ties go to points scored.</span></li>
+          <li><span><b>All-League First and Second Teams:</b> by points in weeks started. Each team has 1 QB, 2 RB, 3 WR, 1 TE, 1 FLEX, 1 K and 1 D/ST. FLEX is the most points from the FLEX slot by a back, receiver or tight end not already picked (2018 on, when ESPN records the slot). Each pick is credited to the owner who started him for the most points. On player pages the All-League badge steps up with career selections: 1&ndash;2, 3&ndash;4 with a laurel, 5 or more as an All-League Legend.</span></li>
           <li><span><b>Founder</b> sits above every ranked tier: the original members still playing. It carries no points.</span></li>
           {showPoints && <li><span><b>Hardware Score</b> adds up the points of every award held; each milestone step adds its own points and Waiver Wire awards subtract. Ties break by more Champs Cups, then more Runner-up finishes, then fewer Sackos.</span></li>}
         </ul>

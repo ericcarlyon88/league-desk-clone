@@ -970,6 +970,58 @@
       "shelf": "Banners",
       "pts": 0,
       "ptsLabel": ""
+    },
+    {
+      "id": "manager-of-the-year",
+      "name": "Manager of the Year",
+      "tier": "legendary",
+      "cadence": "Season · Once a season",
+      "desc": "Best average rank across regular-season wins, points for and all-play wins. Ties go to points for.",
+      "data": [
+        "SCORES"
+      ],
+      "shelf": "Season honors",
+      "pts": 30,
+      "ptsLabel": "+30"
+    },
+    {
+      "id": "season-mvp",
+      "name": "Season MVP",
+      "tier": "starter",
+      "cadence": "Season · Once a season",
+      "desc": "The quarterback, running back, receiver or tight end who added the most wins: each week he started, his team's all-play win share with him against a typical starter at his position, summed over the regular season. Credited to the owner he added the most wins for.",
+      "data": [
+        "LINEUPS"
+      ],
+      "shelf": "Season honors",
+      "pts": 10,
+      "ptsLabel": "+10"
+    },
+    {
+      "id": "all-league-first",
+      "name": "All-League First Team",
+      "tier": "bench",
+      "cadence": "Season · Per player",
+      "desc": "A First Team pick (1 QB, 2 RB, 3 WR, 1 TE, 1 FLEX, 1 K, 1 D/ST) by points in weeks started. Credited to the owner who started him for the most points.",
+      "data": [
+        "LINEUPS"
+      ],
+      "shelf": "Season honors",
+      "pts": 3,
+      "ptsLabel": "+3"
+    },
+    {
+      "id": "all-league-second",
+      "name": "All-League Second Team",
+      "tier": "bench",
+      "cadence": "Season · Per player",
+      "desc": "A Second Team pick, the next best at each spot by points in weeks started. Credited to the owner who started him for the most points.",
+      "data": [
+        "LINEUPS"
+      ],
+      "shelf": "Season honors",
+      "pts": 2,
+      "ptsLabel": "+2"
     }
   ]
 }

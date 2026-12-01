@@ -5,13 +5,13 @@ import { AWARDS, GLYPHS, renderCard, renderRing } from "@/components/hardware/ha
 import { heldState, listAwards, pointsLabel } from "./index";
 
 describe("hardware catalog", () => {
-  it("seeds the 62 approved awards (58 + 4 banners) in catalog order with their points", async () => {
+  it("seeds the 66 approved awards (62 + 4 banners) in catalog order with their points", async () => {
     const { db, close } = await openDb({ url: "", dir: "" });
     try {
       await seedDefaults(db);
       await seedDefaults(db); // idempotent
       const list = await listAwards(db);
-      expect(list).toHaveLength(62);
+      expect(list).toHaveLength(66);
       expect(list[0]?.id).toBe("original");
       expect(list[0]?.tier).toBe("founder");
       expect(list[0]?.points).toBe(0);

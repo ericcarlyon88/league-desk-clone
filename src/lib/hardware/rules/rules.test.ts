@@ -4,6 +4,7 @@ import { RULES } from "./index";
 import { SEASON_RULES } from "./season";
 import { WEEKLY_RULES } from "./weekly";
 import { CAREER_RULES } from "./career";
+import { HONOUR_RULES } from "./honours";
 import { basicSeason, ctxOf, game, line, season } from "./fixture.test-helper";
 
 const run = (id: string, ctx = ctxOf([basicSeason()])) => RULES[id]!(ctx);
@@ -13,7 +14,7 @@ describe("award rules: coverage", () => {
   it("has exactly one rule for every award in the approved spec", () => {
     const ids = (spec as { awards: { id: string }[] }).awards.map((a) => a.id).sort();
     expect(Object.keys(RULES).sort()).toEqual(ids);
-    expect(Object.keys(SEASON_RULES).length + Object.keys(WEEKLY_RULES).length + Object.keys(CAREER_RULES).length).toBe(62);
+    expect(Object.keys(SEASON_RULES).length + Object.keys(WEEKLY_RULES).length + Object.keys(CAREER_RULES).length + Object.keys(HONOUR_RULES).length).toBe(66);
   });
 });
 
