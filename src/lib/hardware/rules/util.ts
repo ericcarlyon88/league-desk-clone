@@ -14,8 +14,10 @@ export function p(centi: number): string {
 
 export const ownerOf = (s: SeasonCtx, clubId: number) => s.teams.find((t) => t.clubId === clubId)?.ownerId ?? null;
 
-export function grant(s: SeasonCtx, awardId: string, clubId: number, reason: string, opts: { week?: number | null; step?: Step | null; rivalOwnerId?: number | null } = {}): Draft {
-  return { awardId, step: opts.step ?? null, season: s.year, week: opts.week ?? null, clubId, ownerId: ownerOf(s, clubId), rivalOwnerId: opts.rivalOwnerId ?? null, reason };
+export function grant(s: SeasonCtx, awardId: string, clubId: number, reason: string, opts: { week?: number | null; step?: Step | null; rivalOwnerId?: number | null; playerId?: number | null } = {}): Draft {
+  const d: Draft = { awardId, step: opts.step ?? null, season: s.year, week: opts.week ?? null, clubId, ownerId: ownerOf(s, clubId), rivalOwnerId: opts.rivalOwnerId ?? null, reason };
+  if (opts.playerId != null) d.playerId = opts.playerId;
+  return d;
 }
 
 /** Every item tied for the best value (exact ties share). */

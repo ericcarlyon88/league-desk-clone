@@ -12,6 +12,7 @@ const NAV = [
   { href: "/stats", label: "Stats" },
   { href: "/players", label: "Players" },
   { href: "/hardware", label: "Hardware" },
+  { href: "/trophy-case", label: "Trophy Case" },
   { href: "/articles", label: "Articles" },
   { href: "/playoff-chances", label: "Playoffs" },
 ];

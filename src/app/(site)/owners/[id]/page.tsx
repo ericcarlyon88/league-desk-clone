@@ -84,7 +84,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
       />
       <Tiles>
         <Tile hi label="Regular season" value={record(me.reg.w, me.reg.l, me.reg.t)} sub={`${winPct(me.reg.w, me.reg.l, me.reg.t)} win %`} />
-        <Tile label="Titles" value={me.titles.length} sub={me.titles.length ? me.titles.join(", ") : me.bestFinish ? `Best finish ${ordinal(me.bestFinish)}` : "—"} />
+        <Tile label="Titles" value={me.titles.length} sub={me.titles.length ? <>{me.titles.map((y, i) => <span key={y}>{i > 0 && ", "}<Link href={`/trophy-case?set=league&year=${y}`}>{y}</Link></span>)}</> : me.bestFinish ? `Best finish ${ordinal(me.bestFinish)}` : "—"} />
         <Tile label="Playoffs" value={me.playoffs} sub={`of ${plural(me.finished, "finished season")} · playoff record ${record(me.post.w, me.post.l, me.post.t)}`} />
         <Tile label="Points for" variant="m" value={pts(me.reg.pf)} sub={me.reg.games ? `${pts(Math.round(me.reg.pf / me.reg.games))} a game` : ""} />
         <Tile label="Trophies" value={mine.length} sub={showPts && rank ? `Hardware Score ${rank.score} · rank ${rank.rank}` : "awards held, all seasons"} />

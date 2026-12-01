@@ -5,7 +5,7 @@
  * so the same code draws the live site (via HardwareMark.tsx) and the exported files (scripts/export-hardware.ts).
  *
  * - Tier decides the look: card frame metal, art colour and foil; ring stone, cut and enamel band.
- * - The award id picks the engraved icon (GLYPHS). Every one of the 58 awards in awards-spec.json has one.
+ * - The award id picks the engraved icon (GLYPHS). Every one of the 62 awards in awards-spec.json has one.
  * - Milestone ladders re-strike the card or ring in bronze, silver or gold.
  * - States follow the admin rules: earned (full colour), locked (not yet earned), paused (award disabled),
  *   retired (award archived). Only earned marks move.
@@ -99,7 +99,7 @@ const LADDER = (a: string, b: string, c: string, unit: [string, string, string])
     { step: "gold" as const, pts: c, label: unit[2] },
   ] as const;
 
-/** The 58 awards, in catalog order. scripts/export-hardware.ts checks this list against awards-spec.json. */
+/** The 62 awards, in catalog order. scripts/export-hardware.ts checks this list against awards-spec.json. */
 export const AWARDS: readonly AwardArt[] = [
   { id: "dynasty", name: "Dynasty", tier: "dynasty", pts: "+150" },
   { id: "perfect-season", name: "Perfect Season", tier: "dynasty", pts: "+125" },
@@ -109,6 +109,7 @@ export const AWARDS: readonly AwardArt[] = [
   { id: "back-to-back", name: "Back-to-Back", tier: "legendary", pts: "+40" },
   { id: "points-title", name: "Points Title", tier: "legendary", pts: "+35" },
   { id: "wire-to-wire", name: "Wire to Wire", tier: "legendary", pts: "+30" },
+  { id: "manager-of-the-year", name: "Manager of the Year", tier: "legendary", pts: "+30" },
   { id: "cinderella", name: "Cinderella", tier: "contender", pts: "+25" },
   { id: "third-place", name: "Third Place", tier: "contender", pts: "+20" },
   { id: "all-play-king", name: "All-Play King", tier: "contender", pts: "+20" },
@@ -118,6 +119,7 @@ export const AWARDS: readonly AwardArt[] = [
   { id: "draft-day-king", name: "Draft Day King", tier: "starter", pts: "+12" },
   { id: "waiver-hawk", name: "Waiver Hawk", tier: "starter", pts: "+12" },
   { id: "iron-man", name: "Iron Man", tier: "starter", pts: "+10" },
+  { id: "season-mvp", name: "Season MVP", tier: "starter", pts: "+10" },
   { id: "career-wins", name: "Career Wins", tier: "rookie", pts: "+35", steps: LADDER("+10", "+20", "+35", ["50 wins", "100 wins", "150 wins"]) },
   { id: "career-points", name: "Career Points", tier: "rookie", pts: "+35", steps: LADDER("+10", "+20", "+35", ["Bronze line", "Silver line", "Gold line"]) },
   { id: "playoff-regular", name: "Playoff Regular", tier: "rookie", pts: "+35", steps: LADDER("+10", "+20", "+35", ["5 playoff seasons", "8 playoff seasons", "11 playoff seasons"]) },
@@ -136,6 +138,8 @@ export const AWARDS: readonly AwardArt[] = [
   { id: "hard-luck-medal", name: "Hard Luck Medal", tier: "bench", pts: "+3" },
   { id: "iron-wall", name: "Iron Wall", tier: "bench", pts: "+3" },
   { id: "big-number", name: "Big Number", tier: "bench", pts: "+3" },
+  { id: "all-league-first", name: "All-League First Team", tier: "bench", pts: "+3" },
+  { id: "all-league-second", name: "All-League Second Team", tier: "bench", pts: "+2" },
   { id: "trade-baron", name: "Trade Baron", tier: "bench", pts: "+2" },
   { id: "gameball", name: "Gameball", tier: "bench", pts: "+2" },
   { id: "monster-game", name: "Monster Game", tier: "bench", pts: "+2" },
@@ -165,6 +169,13 @@ export const AWARDS: readonly AwardArt[] = [
 const CUP = "M7 4h10v4a5 5 0 0 1-10 0z M7 6H4.5a2.5 2.5 0 0 0 2.5 4 M17 6h2.5a2.5 2.5 0 0 1-2.5 4 M12 13v4 M8.5 20.5h7 M9.5 17h5";
 const BALL = "M4 20c0-9 7-16 16-16 0 9-7 16-16 16z M9 15l6-6 M10.5 11l2.5 2.5 M12.5 9l2.5 2.5 M8.5 13l2.5 2.5";
 export const GLYPHS: Record<string, string> = {
+  // Clipboard with a star: the manager.
+  "manager-of-the-year": "M8 4H6v17h12V4h-2 M9 2.5h6v3H9z M12 9.5l1.3 2.6 2.9.4-2.1 2 .5 2.9L12 16l-2.6 1.4.5-2.9-2.1-2 2.9-.4z",
+  // Star over a football: the player.
+  "season-mvp": "M12 2l1.6 3.3 3.6.5-2.6 2.5.6 3.6L12 10.2 8.8 11.9l.6-3.6-2.6-2.5 3.6-.5z M5 20c0-3.5 3-6 7-6s7 2.5 7 6c-4 1.3-10 1.3-14 0z M9.5 17.5h5",
+  // A one and a two on a shield: the teams.
+  "all-league-first": "M12 2.5l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-6z M10.5 9l2-1.5V16 M10.5 16h4",
+  "all-league-second": "M12 2.5l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-6z M9.8 10a2.2 2.2 0 1 1 3.6 1.7L9.8 16h4.6",
   "the-champs-cup": CUP,
   "runner-up": "M8 2.5l3 6 M16 2.5l-3 6 M12 9a5.5 5.5 0 1 1 0 11a5.5 5.5 0 1 1 0-11z M10.4 13.1a1.6 1.6 0 1 1 2.7 1.3l-2.7 2.4h3.2",
   "third-place": "M8 2.5l3 6 M16 2.5l-3 6 M12 9a5.5 5.5 0 1 1 0 11a5.5 5.5 0 1 1 0-11z M10.5 12.4h3l-1.6 1.9a1.5 1.5 0 1 1-1.5 2",
