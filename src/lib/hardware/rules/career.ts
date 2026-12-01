@@ -115,6 +115,9 @@ export const original: Rule = (ctx) => {
     .map((t) => grant(s, "original", t.clubId, `Founding member: played in ${s.year} and still playing in ${now.year}`));
 };
 
+/** The founders' banner: the same owners as Original. */
+export const founderBanner: Rule = (ctx) => original(ctx).map((d) => ({ ...d, awardId: "founder-banner" }));
+
 export const ironMan: Rule = (ctx) => {
   const run = new Map<number, { last: number; n: number }>();
   const out: Draft[] = [];
@@ -138,6 +141,7 @@ export const CAREER_RULES: Record<string, Rule> = {
   dynasty,
   landlord,
   original,
+  "founder-banner": founderBanner,
   "iron-man": ironMan,
 };
 

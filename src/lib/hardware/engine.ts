@@ -22,6 +22,9 @@ import { listAwards } from "./index";
 import { RULES, naturalKey, type Ctx, type Draft, type SeasonCtx, type Thresholds } from "./rules";
 import { finalOf, loserOf, regularGames, sides, winnerOf } from "./rules/util";
 
+/** Awards added after seasons were first locked (Dec 1, 2026): granted into the locked seasons once. */
+export const NEW_SINCE_LOCK = new Set(["champion-banner", "division-banner-east", "division-banner-west", "founder-banner"]);
+
 export type Report = {
   ranAt: string;
   seasons: number[];
@@ -73,6 +76,7 @@ export async function buildContext(db: Db): Promise<{ seasons: SeasonCtx[] }> {
       coverage: s.lineupCoverage,
       slotCounts,
       teams: teams.map((t) => ({ clubId: t.clubId, ownerId: t.ownerId, seed: t.playoffSeed, finalRank: complete ? t.finalRank : null, divisionId: t.divisionId })),
+      divisions: ((s.settings as { scheduleSettings?: { divisions?: { id: number; name: string }[] } } | null)?.scheduleSettings?.divisions ?? []).map((x) => ({ id: x.id, name: x.name })),
       games: games.filter((g) => g.awayClubId !== null && g.winner !== "undecided" && g.matchupPeriod <= decidedThrough),
       lines: lines ? lines.filter((l) => l.scoringPeriod <= decidedThrough).map((l) => ({ week: l.scoringPeriod, clubId: l.clubId, playerId: l.playerId, name: l.name, position: l.position, slot: l.slot, started: l.started, pts: l.pointsCenti, proj: l.projectedCenti })) : null,
       moves: moves ? moves.map((m) => ({ id: m.id, week: m.scoringPeriod, type: m.type, clubId: m.clubId, items: m.items.map((i) => ({ playerId: i.playerId, action: i.action as "add" | "drop" | "trade", fromClubId: i.fromClubId, toClubId: i.toClubId })) })) : null,
@@ -172,6 +176,10 @@ export async function runAwardRules(db: Db, actor = "rules"): Promise<Report> {
   const locked = new Set(((await readSetting<number[]>(db, "hardware_locked_seasons")) ?? []).map(Number));
 
   const isCareer = (id: string) => (byId.get(id)?.cadence ?? "").startsWith("Career");
+  // Awards that have already had their one pass over the locked seasons. The first time this runs, every award
+  // except those added since (NEW_SINCE_LOCK) counts as done, so existing trophies in locked seasons never change.
+  const storedBackfill = await readSetting<string[]>(db, "hardware_backfilled_awards");
+  const backfilled = new Set(storedBackfill ?? [...byId.keys()].filter((id) => !NEW_SINCE_LOCK.has(id)));
   let skippedPaused = 0;
   const existingKeys = new Set((await db.select({ k: awardGrants.naturalKey }).from(awardGrants)).map((r) => r.k).filter((k): k is string => k != null));
   const candidates = computeDrafts(ctx, flagged).filter((d) => {
@@ -181,12 +189,12 @@ export async function runAwardRules(db: Db, actor = "rules"): Promise<Report> {
       skippedPaused++;
       return false;
     }
-    return !locked.has(d.season) || isCareer(d.awardId);
+    return !locked.has(d.season) || isCareer(d.awardId) || !backfilled.has(d.awardId);
   });
 
   // Owner milestones are once per owner (per step, per rival), whichever club or ESPN account earned them: an owner
   // merged from two accounts must not hold two "Career Wins · Bronze".
-  const PER_OWNER = new Set(["career-wins", "career-points", "playoff-regular", "gameball-collector", "landlord", "original", "iron-man"]);
+  const PER_OWNER = new Set(["career-wins", "career-points", "playoff-regular", "gameball-collector", "landlord", "original", "founder-banner", "iron-man"]);
   const ownerKey = (g: { awardId: string; step: string | null; ownerId: number | null; rivalOwnerId: number | null }) => `${g.awardId}|${g.step ?? ""}|${g.ownerId}|${g.rivalOwnerId ?? ""}`;
   const held = new Set(
     (await db.select({ awardId: awardGrants.awardId, step: awardGrants.step, ownerId: awardGrants.ownerId, rivalOwnerId: awardGrants.rivalOwnerId, key: awardGrants.naturalKey }).from(awardGrants).where(inArray(awardGrants.awardId, [...PER_OWNER])))
@@ -236,6 +244,8 @@ export async function runAwardRules(db: Db, actor = "rules"): Promise<Report> {
   // Finished, verified, unflagged seasons are locked after their first full run.
   const nowLocked = [...new Set([...locked, ...seasons.filter((s) => s.complete && !flagged.has(s.year)).map((s) => s.year)])].sort((a, b) => a - b);
   await writeSetting(db, "hardware_locked_seasons", nowLocked, actor);
+  // Every enabled award has now had its pass over the locked seasons.
+  await writeSetting(db, "hardware_backfilled_awards", [...new Set([...backfilled, ...[...byId.values()].filter((a) => a.status === "enabled").map((a) => a.id)])].sort(), actor);
 
   const report: Report = {
     ranAt: new Date().toISOString(),

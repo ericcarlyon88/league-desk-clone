@@ -15,7 +15,7 @@ export function season(over: Partial<SeasonCtx> = {}): SeasonCtx {
     year: 2020, complete: true, teamCount: 4, regularWeeks: 2, standingsThrough: 2, decidedThrough: 3, playoffTeams: 2, championClubId: 1,
     coverage: "full", slotCounts: { "0": 1, "20": 2 },
     teams: [1, 2, 3, 4].map((c) => ({ clubId: c, ownerId: c * 10, seed: c, finalRank: c, divisionId: null })),
-    games: [], lines: null, moves: null, picks: [],
+    divisions: [], games: [], lines: null, moves: null, picks: [],
     ...over,
   };
 }

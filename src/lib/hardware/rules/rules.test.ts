@@ -13,7 +13,7 @@ describe("award rules: coverage", () => {
   it("has exactly one rule for every award in the approved spec", () => {
     const ids = (spec as { awards: { id: string }[] }).awards.map((a) => a.id).sort();
     expect(Object.keys(RULES).sort()).toEqual(ids);
-    expect(Object.keys(SEASON_RULES).length + Object.keys(WEEKLY_RULES).length + Object.keys(CAREER_RULES).length).toBe(58);
+    expect(Object.keys(SEASON_RULES).length + Object.keys(WEEKLY_RULES).length + Object.keys(CAREER_RULES).length).toBe(62);
   });
 });
 
@@ -130,5 +130,42 @@ describe("career awards", () => {
     const d = run("landlord", ctxOf([s]));
     expect(d).toHaveLength(1);
     expect(d[0]!.rivalOwnerId).toBe(20);
+  });
+});
+
+describe("banner rules", () => {
+  // Clubs 1 and 3 in East (id 0), 2 and 4 in West (id 1). basicSeason: 1 is 2-0, 3 is 1-1, 2 is 1-1, 4 is 0-2.
+  const divided = () =>
+    basicSeason({
+      teams: [1, 2, 3, 4].map((c) => ({ clubId: c, ownerId: c * 10, seed: c, finalRank: c, divisionId: c % 2 ? 0 : 1 })),
+      divisions: [{ id: 0, name: "East" }, { id: 1, name: "West" }],
+    });
+  it("gives each named division's winner its own banner", () => {
+    const ctx = ctxOf([divided()]);
+    expect(clubs("division-banner-east", ctx)).toEqual([1]);
+    expect(clubs("division-banner-west", ctx)).toEqual([2]);
+    expect(run("division-banner-east", ctx)[0]!.reason).toMatch(/^Won the East division, 2-0/);
+  });
+  it("matches Division Title's winners exactly", () => {
+    const ctx = ctxOf([divided()]);
+    const banners = [...clubs("division-banner-east", ctx), ...clubs("division-banner-west", ctx)].sort();
+    expect(banners).toEqual(clubs("division-title", ctx));
+  });
+  it("gives nothing to a league without those divisions", () => {
+    expect(run("division-banner-east")).toEqual([]);
+  });
+  it("hangs the league champion's banner on the same team as The Champs Cup", () => {
+    expect(clubs("champion-banner")).toEqual(clubs("the-champs-cup"));
+    expect(clubs("champion-banner")).toEqual([1]);
+  });
+});
+
+describe("founder banner", () => {
+  it("goes to exactly the owners who hold Original", () => {
+    const first = season({ year: 2019 });
+    const now = season({ year: 2020, teams: [1, 2].map((c) => ({ clubId: c, ownerId: c * 10, seed: c, finalRank: c, divisionId: null })) });
+    const ctx = ctxOf([first, now]);
+    expect(clubs("founder-banner", ctx)).toEqual(clubs("original", ctx));
+    expect(clubs("founder-banner", ctx)).toEqual([1, 2]);
   });
 });

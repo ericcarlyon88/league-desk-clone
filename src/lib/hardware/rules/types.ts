@@ -28,6 +28,8 @@ export type SeasonCtx = {
   coverage: string | null;
   slotCounts: Record<string, number>;
   teams: Team[];
+  /** The season's divisions (id and ESPN's name), empty for a league without divisions. */
+  divisions: { id: number; name: string }[];
   /** Verified, decided games with two teams (regular season and playoffs). */
   games: Game[];
   /** Lineup lines, or null when ESPN has none for the season. */

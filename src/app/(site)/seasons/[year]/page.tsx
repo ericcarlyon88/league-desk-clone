@@ -11,6 +11,9 @@ import { loadHoldings } from "@/lib/hardware/holdings";
 import { asTier, heldState, pointsLabel, publicDescription } from "@/lib/hardware";
 import { getHardwareStyle, getShowHardwarePoints } from "@/lib/settings";
 import { FlipMark } from "@/components/hardware/FlipMark";
+import { shortRule } from "@/lib/hardware/short-rules";
+import { BannerRafters } from "@/components/hardware/BannerRafters";
+import { bannerFor, isBannerAward } from "@/lib/hardware/banners";
 import { SortTable, Tab, Tabs } from "@/components/site/client";
 import { ClinchTag, EmptyState, Matchup, Notice, PageHead, Sec, TeamWho, Tile, Tiles } from "@/components/site/ui";
 import { clinchLabel, seasonClinch } from "@/lib/site/clinch";
@@ -74,7 +77,14 @@ export default async function SeasonPage({ params, searchParams }: { params: Pro
   const idx = L.seasons.findIndex((x) => x.year === year);
   const newer = L.seasons[idx - 1]?.year;
   const older = L.seasons[idx + 1]?.year;
-  const seasonGrants = held.holdings.filter((h) => h.season === year);
+  const seasonBanners = held.holdings
+    .filter((h) => h.season === year && isBannerAward(h.awardId))
+    .sort((a, b) => (a.awardId === "champion-banner" ? -1 : b.awardId === "champion-banner" ? 1 : a.awardId.localeCompare(b.awardId)))
+    .flatMap((h) => {
+      const b = bannerFor(L, h, held.holdings);
+      return b ? [{ key: `${h.awardId}-${h.clubId}`, banner: b }] : [];
+    });
+  const seasonGrants = held.holdings.filter((h) => h.season === year && !isBannerAward(h.awardId));
 
   return (
     <>
@@ -138,12 +148,18 @@ export default async function SeasonPage({ params, searchParams }: { params: Pro
           <Bracket L={L} year={year} />
         </Tab>
         <Tab id="awards" title="Awards">
+          {seasonBanners.length > 0 && (
+            <div style={{ marginBottom: 28 }}>
+              <h3 className="subhead" style={{ marginTop: 0 }}>Banners</h3>
+              <BannerRafters banners={seasonBanners} width={150} />
+            </div>
+          )}
           {seasonGrants.length ? (
             <div className="shelf" style={{ "--w": "120px" } as React.CSSProperties}>
               {groupGrants(seasonGrants).map(({ h, holders }) => (
                 <figure key={h.awardId + (h.step ?? "")} className="hw">
                   {holders.length > 1 && <span className="ct">×{holders.length}</span>}
-                  <FlipMark style={style} award={{ id: h.award.id, name: h.award.name, tier: asTier(h.award.tier), pts: showPts ? pointsLabel(h.points) : "" }} step={(h.step as "bronze" | "silver" | "gold" | null) ?? null} state={heldState(h.award.status)} width={120} back={{ title: h.award.name, rule: publicDescription(h.award.description) }} />
+                  <FlipMark style={style} award={{ id: h.award.id, name: h.award.name, tier: asTier(h.award.tier), pts: showPts ? pointsLabel(h.points) : "" }} step={(h.step as "bronze" | "silver" | "gold" | null) ?? null} state={heldState(h.award.status)} width={120} back={{ title: h.award.name, rule: shortRule(h.award) }} />
                   <figcaption>
                     <b>{h.award.name}</b>
                     <span>{holders.slice(0, 4).map((x) => L.team(year, x.clubId)?.name ?? "").join(", ")}{holders.length > 4 ? ` +${holders.length - 4}` : ""}</span>

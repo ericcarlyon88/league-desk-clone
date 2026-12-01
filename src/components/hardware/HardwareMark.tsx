@@ -11,6 +11,8 @@
 import { useEffect, useId, useMemo, useState, type CSSProperties, type PointerEvent } from "react";
 import { renderStyled, viewBoxOf } from "./hardware-styles";
 import { useFounder } from "./founder-context";
+import { BannerMark } from "./BannerMark";
+import { BANNER_AWARDS, type BannerData } from "./division-banner";
 import {
   type HardwareStyle,
   type MarkState,
@@ -27,6 +29,8 @@ export interface HardwareMarkProps {
   width: number;
   /** Ambient motion and tilt. Default true; reduced-motion visitors always get still art. */
   animate?: boolean;
+  /** Banner awards: the season's banner. Without it, the award's stand-in banner is drawn. */
+  banner?: BannerData | null;
   className?: string;
 }
 
@@ -42,7 +46,20 @@ function usePrefersReducedMotion() {
   return reduced;
 }
 
-export function HardwareMark({ style, award, step = null, state = "earned", width, animate = true, className }: HardwareMarkProps) {
+export function HardwareMark(props: HardwareMarkProps) {
+  const founder = useFounder();
+  const kind = BANNER_AWARDS[props.award.id];
+  // Champion and division banners have their own art, whatever the chosen style; same height as a card would be.
+  if (kind) {
+    const vb = viewBoxOf(props.style);
+    const h = Math.round((props.width * vb[3]) / vb[2]);
+    const banner = props.banner ?? { kind: kind.kind, division: kind.division, league: founder?.league ?? "" };
+    return <BannerMark banner={banner} width={Math.round((h * 200) / 350)} animate={props.animate} className={props.className} />;
+  }
+  return <StyledMark {...props} />;
+}
+
+function StyledMark({ style, award, step = null, state = "earned", width, animate = true, className }: HardwareMarkProps) {
   const uid = useId().replace(/[^A-Za-z0-9_-]/g, "");
   const reduced = usePrefersReducedMotion();
   const motion = animate && !reduced && state === "earned";

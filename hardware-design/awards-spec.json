@@ -916,6 +916,60 @@
       ],
       "ptsLabel": "−2",
       "isNew": true
+    },
+    {
+      "id": "champion-banner",
+      "name": "League Champions Banner",
+      "tier": "allpro",
+      "cadence": "Season · Once a season",
+      "desc": "A banner for the league champion: the year, that season's team, the title game and one star for every league title the owner has won. Hangs beside The Champs Cup; worth no extra points.",
+      "data": [
+        "GAMES"
+      ],
+      "shelf": "Banners",
+      "pts": 0,
+      "ptsLabel": ""
+    },
+    {
+      "id": "division-banner-east",
+      "name": "East Division Champions",
+      "tier": "starter",
+      "cadence": "Season · Once a season",
+      "desc": "A banner for the East division winner (the division's top seed): the year, that season's team, record and seed, and one star for every division title the owner has won. Hangs beside Division Title; worth no extra points.",
+      "data": [
+        "GAMES",
+        "DIVISIONS"
+      ],
+      "shelf": "Banners",
+      "pts": 0,
+      "ptsLabel": ""
+    },
+    {
+      "id": "division-banner-west",
+      "name": "West Division Champions",
+      "tier": "starter",
+      "cadence": "Season · Once a season",
+      "desc": "A banner for the West division winner (the division's top seed): the year, that season's team, record and seed, and one star for every division title the owner has won. Hangs beside Division Title; worth no extra points.",
+      "data": [
+        "GAMES",
+        "DIVISIONS"
+      ],
+      "shelf": "Banners",
+      "pts": 0,
+      "ptsLabel": ""
+    },
+    {
+      "id": "founder-banner",
+      "name": "Founding Member Banner",
+      "tier": "founder",
+      "cadence": "Career · Once",
+      "desc": "A banner for every owner who played in the league's first season and still owns a team: the year it began, their first team and a star for every season they've played. Hangs beside Original; worth no extra points.",
+      "data": [
+        "GAMES"
+      ],
+      "shelf": "Banners",
+      "pts": 0,
+      "ptsLabel": ""
     }
   ]
 }
