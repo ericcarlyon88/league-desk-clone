@@ -8,9 +8,9 @@ import { getLeague, type League, type SeasonInfo } from "@/lib/site/model";
 import { finishLabel, playoffRounds, standings, weekScores } from "@/lib/site/derive";
 import { milli, ordinal, pts, record } from "@/lib/site/format";
 import { loadHoldings } from "@/lib/hardware/holdings";
-import { asTier, heldState, pointsLabel } from "@/lib/hardware";
+import { asTier, heldState, pointsLabel, publicDescription } from "@/lib/hardware";
 import { getHardwareStyle, getShowHardwarePoints } from "@/lib/settings";
-import { HardwareMark } from "@/components/hardware/HardwareMark";
+import { FlipMark } from "@/components/hardware/FlipMark";
 import { SortTable, Tab, Tabs } from "@/components/site/client";
 import { ClinchTag, EmptyState, Matchup, Notice, PageHead, Sec, TeamWho, Tile, Tiles } from "@/components/site/ui";
 import { clinchLabel, seasonClinch } from "@/lib/site/clinch";
@@ -143,7 +143,7 @@ export default async function SeasonPage({ params, searchParams }: { params: Pro
               {groupGrants(seasonGrants).map(({ h, holders }) => (
                 <figure key={h.awardId + (h.step ?? "")} className="hw">
                   {holders.length > 1 && <span className="ct">×{holders.length}</span>}
-                  <HardwareMark style={style} award={{ id: h.award.id, name: h.award.name, tier: asTier(h.award.tier), pts: showPts ? pointsLabel(h.points) : "" }} step={(h.step as "bronze" | "silver" | "gold" | null) ?? null} state={heldState(h.award.status)} width={120} />
+                  <FlipMark style={style} award={{ id: h.award.id, name: h.award.name, tier: asTier(h.award.tier), pts: showPts ? pointsLabel(h.points) : "" }} step={(h.step as "bronze" | "silver" | "gold" | null) ?? null} state={heldState(h.award.status)} width={120} back={{ title: h.award.name, rule: publicDescription(h.award.description) }} />
                   <figcaption>
                     <b>{h.award.name}</b>
                     <span>{holders.slice(0, 4).map((x) => L.team(year, x.clubId)?.name ?? "").join(", ")}{holders.length > 4 ? ` +${holders.length - 4}` : ""}</span>

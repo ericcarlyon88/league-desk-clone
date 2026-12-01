@@ -10,7 +10,7 @@ today's status. Eric ticks the boxes in the plan himself; a phase starts only af
 - [x] CI is green on the pull request
 - [x] PR #1 merged to `main`
 
-## Phase 2. Data backbone: built; Eric's spot check left (the hand fill is skipped by choice)
+## Phase 2. Data backbone: complete (Dec 1; the 2013 to 2016 hand fill is skipped by choice)
 
 - [x] All 14 seasons say VERIFIED _(Nov 28; still true after import run 3, Nov 29)_
 - [x] Running the import twice gives the same database
@@ -23,7 +23,7 @@ today's status. Eric ticks the boxes in the plan himself; a phase starts only af
 - [x] 2026 refreshes after each week and stays verified _(Dec 1: the server's first automatic refresh, Tue 5:00, imported
   and verified; confirmed by Eric on Data health. From v0.1.13 the week is also refreshed after each set of games.)_
 - [x] A backup restores to an identical database
-- [ ] Spot check: Eric compares three seasons he remembers well against the site _(not recorded yet)_
+- [x] Spot check: Eric compares three seasons he remembers well against the site _(Dec 1: Eric, "everything looks good")_
 
 ## Phase 3. Platform backbone: all server checks passed (Nov 30)
 
@@ -37,30 +37,39 @@ today's status. Eric ticks the boxes in the plan himself; a phase starts only af
 
 Clean-up: disable the `testviewer` account on Admin › Admins.
 
-## Phase 4. Analytics and playoff chances: one check left (Eric's review)
+## Phase 4. Analytics and playoff chances: complete (Dec 1)
 
-- [ ] Eric has reviewed the season and owner pages and the numbers match what he knows _(analytics v1 is built)_
+- [x] Eric has reviewed the season and owner pages and the numbers match what he knows _(Dec 1)_
 - [x] Back-test: teams given about 70% made it about 70% of the time _(Nov 30: every finished season replayed
   from week 7, 800 forecasts. Given 70-80%: made it 73.5%. None of 228 "certain" forecasts wrong. Title chances are
   weak (skill 16%), said on the page. See `docs/backtest-playoff-odds.md`; also on the Playoff chances page.)_
 - [x] Clinched and eliminated flags are never wrong in any past season _(Nov 30: proven flags, division-winner
   seeding included; replayed over the last six weeks of every finished season, 265 flags, 0 wrong)_
 
-## Phase 5. Articles on a schedule
+## Phase 5. Players and live game day: built, checks open (added Dec 1)
+
+- [ ] Eric has reviewed the Players pages and the numbers match what he knows _(Players shipped in v0.1.12)_
+- [ ] Player totals add up to every counted team score _(`npm run check:players`, Nov 30: 1,964 team-weeks, 0 off)_
+- [ ] A full NFL week of game-day refreshes runs on time on the server: before and after each set of games, then the
+  week verified _(shipped in v0.1.13; first full week Thu Dec 3 to Tue Dec 8)_
+
+## Phase 6. Articles on a schedule
 
 - [ ] Every number and name in a test article is matched to the database
 - [ ] An article with a planted wrong number is held, not published
 - [ ] A full week of slots runs on the test site on time
 
-## Phase 6. Hardware
+## Phase 7. Hardware
 
 - [x] Eric approves the catalog and the art direction _(58 awards in 9 tiers, Nov 29; v2 Chrome cards and Halo
   rings, admin page and public page built in PR #13, Nov 30)_
 - [x] Every automatic award matches the verified data for every season _(award rules built for all 58 awards,
   Nov 30; `npm run awards -- --check` shows the computed champion, runner-up and last place equal ESPN's in all 13
   finished seasons, 2013 to 2025. Eric still to review the grants on the owner pages.)_
+- [ ] Hardware cards flip over to show what each award is for: on hover with a mouse, on tap on a phone _(built Dec 1,
+  v0.1.15)_
 
-## Phase 7. Launch
+## Phase 8. Launch
 
 - [ ] Phone layout reviewed on Eric's phone _(every page is built in the app in the round-1 look, Nov 30; checked at
   390 px wide with no sideways scrolling. Waiting for Eric's review on his phone.)_
