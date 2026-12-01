@@ -281,13 +281,22 @@ tr.me td { background: color-mix(in srgb, var(--gold) 6%, transparent); }
 .kg-odds small { display: block; font-size: var(--fs-mono-s); color: var(--muted); }
 .kg-bar { height: 6px; background: color-mix(in srgb, var(--danger) 45%, var(--ink-3)); }
 .keygame tr.kg-side th, .keygame tr.kg-side td { background: color-mix(in srgb, var(--danger) 7%, transparent); }
-.keygame tbody th { font: 600 15px/1.2 var(--serif); text-transform: none; letter-spacing: 0; color: var(--paper); background: transparent; position: static; white-space: normal; }
 .kg-why { margin-top: 12px; }
-.kg-table th, .kg-table td { padding: 7px 8px; }
-.kg-table thead th { white-space: normal; line-height: 1.15; vertical-align: bottom; font-size: 12px; }
-.kg-table td.num { font-size: 13px; }
-/* On phones the green/red numbers already show who each team roots for. */
-@media (max-width: 480px) { .kg-table .kg-roots { display: none; } }
+/* The chances table always fits its card: fixed columns, names wrap, no sideways scrolling. */
+.kg-table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 14px; }
+.kg-table col.kg-n { width: 3.9em; }
+.kg-table th, .kg-table td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.kg-table thead th { font: 600 11px/1.15 var(--display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); text-align: left; vertical-align: bottom; white-space: normal; }
+.kg-table thead th.num { text-align: right; }
+.kg-table td.num { font: 500 14px/1.2 var(--mono); text-align: right; white-space: nowrap; }
+.kg-table tbody th { text-align: left; font-weight: 400; white-space: normal; text-transform: none; letter-spacing: 0; position: static; background: transparent; }
+.kg-name { display: block; font: 600 15px/1.2 var(--serif); color: var(--paper); white-space: normal; overflow-wrap: anywhere; text-transform: none; letter-spacing: 0; }
+.kg-name.playing { font-weight: 800; }
+.kg-table tbody th small { display: block; font-size: 12px; margin-top: 2px; }
+.kg-if { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.kg-if small { font-size: 10px; letter-spacing: 0.08em; }
+.kg-table tbody tr:last-child > * { border-bottom: 0; }
+.kg-key { margin-top: 8px; font-size: 13px; color: var(--muted); }
 .kg-why li::before { background: var(--danger); }
 .mu.flag { border: 2px solid var(--danger); }
 .mu.flag.watch { border-style: dashed; }
