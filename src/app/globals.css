@@ -376,6 +376,15 @@ dl.facts dd { margin: 0; }
 .chart .series.quiet { stroke: var(--line-2); stroke-width: 1.5; }
 .chart .dot { fill: var(--gold); }
 .chartfig { margin: 0; }
+.pname { display: block; min-width: 0; }
+.pname a { text-decoration: none; }
+.pname b { display: block; font: 700 16px/1.15 var(--display); text-transform: uppercase; letter-spacing: 0.02em; color: var(--paper); }
+.pname a:hover b, .pname a:focus-visible b { color: var(--gold); }
+.pname small { display: block; font-size: 12px; margin-top: 2px; }
+.tsearch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; font: 600 var(--fs-label)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.tsearch input { flex: 1 1 220px; min-height: 40px; max-width: 360px; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--ink-2); color: var(--paper); font: 500 15px/1.2 var(--mono); text-transform: none; letter-spacing: 0; }
+.tsearch input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.tsearch small { font: 500 12px var(--mono); text-transform: none; letter-spacing: 0; }
 .teampick { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; font: 600 var(--fs-label)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .teampick select { min-height: 40px; max-width: 100%; padding: 6px 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--ink-2, #14171f); color: var(--paper); font: 500 15px/1.2 var(--mono); text-transform: none; letter-spacing: 0; }
 .focusbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--gold); border-radius: 10px; }

@@ -115,7 +115,7 @@ deploy/                  server kit
 ```
 
 Pages (all in the round-1 look): `/`, `/seasons`, `/seasons/[year]`, `/owners`, `/owners/[id]`, `/records`,
-`/stats`, `/hardware`, `/articles`, `/articles/[slug]`, `/playoff-chances`, `/about`, and admin: `/admin`,
+`/stats`, `/players`, `/players/[id]`, `/hardware`, `/articles`, `/articles/[slug]`, `/playoff-chances`, `/about`, and admin: `/admin`,
 `/admin/health`, `/admin/articles`, `/admin/hardware`, `/admin/admins`, `/admin/audit`, `/admin/login`,
 `/admin/setup`.
 
