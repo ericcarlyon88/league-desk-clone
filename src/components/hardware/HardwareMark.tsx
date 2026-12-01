@@ -10,6 +10,7 @@
  */
 import { useEffect, useId, useMemo, useState, type CSSProperties, type PointerEvent } from "react";
 import { renderStyled, viewBoxOf } from "./hardware-styles";
+import { useFounder } from "./founder-context";
 import {
   type HardwareStyle,
   type MarkState,
@@ -45,6 +46,7 @@ export function HardwareMark({ style, award, step = null, state = "earned", widt
   const uid = useId().replace(/[^A-Za-z0-9_-]/g, "");
   const reduced = usePrefersReducedMotion();
   const motion = animate && !reduced && state === "earned";
+  const founder = useFounder();
   const vb = viewBoxOf(style);
   const height = Math.round((width * vb[3]) / vb[2]);
 
@@ -61,8 +63,9 @@ export function HardwareMark({ style, award, step = null, state = "earned", widt
         uid,
         small: style === "rings" && width < 56,
         bandText: width >= 120,
+        founder: award.tier === "founder" ? (founder ?? undefined) : undefined,
       }),
-    [style, award.id, award.tier, award.name, award.pts, step, state, motion, uid, width],
+    [style, award.id, award.tier, award.name, award.pts, step, state, motion, uid, width, founder],
   );
 
   // Pointer tilt: cards and rings wider than 80 px, earned only.

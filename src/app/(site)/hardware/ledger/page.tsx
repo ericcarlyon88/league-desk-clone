@@ -3,7 +3,8 @@ import { getDb } from "@/db/client";
 import { asTier, pointsLabel } from "@/lib/hardware";
 import { loadHoldings } from "@/lib/hardware/holdings";
 import { SHELVES, shelfOf } from "@/lib/hardware/shelf";
-import { getShowHardwarePoints } from "@/lib/settings";
+import { getHardwareStyle, getShowHardwarePoints } from "@/lib/settings";
+import { isCompact } from "@/components/hardware/hardware-styles";
 import { getLeague } from "@/lib/site/model";
 import { HardwareMark } from "@/components/hardware/HardwareMark";
 import { EmptyState, PageHead, Sec, TeamWho } from "@/components/site/ui";
@@ -19,7 +20,7 @@ export default async function Ledger({ searchParams }: { searchParams: Promise<Q
   const q = await searchParams;
   const db = await getDb();
   const L = await getLeague();
-  const [showPts, { awards, holdings }] = await Promise.all([getShowHardwarePoints(db), loadHoldings(db)]);
+  const [showPts, { awards, holdings }, style] = await Promise.all([getShowHardwarePoints(db), loadHoldings(db), getHardwareStyle(db)]);
   const season = Number(q.season) || undefined;
   const owner = Number(q.owner) || undefined;
   const award = awards.some((a) => a.id === q.award) ? q.award : undefined;
@@ -94,7 +95,7 @@ export default async function Ledger({ searchParams }: { searchParams: Promise<Q
                       <td className="nowrap"><Link href={`/seasons/${h.season}${h.week ? `?week=${h.week}#results` : ""}`}>{h.season}{h.week ? ` wk ${h.week}` : ""}</Link></td>
                       <td>
                         <Link href={`/hardware/${h.awardId}`} className="who">
-                          <HardwareMark style="rings" award={{ id: h.awardId, name: h.award.name, tier: asTier(h.award.tier), pts: "" }} step={(h.step as "bronze" | "silver" | "gold" | null) ?? null} width={32} animate={false} />
+                          <HardwareMark style={style} award={{ id: h.awardId, name: h.award.name, tier: asTier(h.award.tier), pts: "" }} step={(h.step as "bronze" | "silver" | "gold" | null) ?? null} width={isCompact(style) ? 36 : 30} animate={false} />
                           <span><b>{h.award.name}</b>{h.step && <small>{h.step}</small>}</span>
                         </Link>
                       </td>

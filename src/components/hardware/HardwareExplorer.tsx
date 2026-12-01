@@ -182,7 +182,7 @@ export function HardwareExplorer({ items, shelves, tiers, owners, style }: { ite
                 <tr key={a.id}>
                   <td>
                     <Link href={`/hardware/${a.id}`} className="who">
-                      <HardwareMark style="rings" award={{ id: a.id, name: a.name, tier: a.tier, pts: "" }} state={a.status === "disabled" ? "paused" : a.times ? "earned" : "locked"} width={34} animate={false} />
+                      <HardwareMark style={style} award={{ id: a.id, name: a.name, tier: a.tier, pts: "" }} step={a.ladder ? "gold" : null} state={a.status === "disabled" ? "paused" : a.times ? "earned" : "locked"} width={isCompact(style) ? 40 : 34} animate={false} />
                       <span><b>{a.name}</b><small>{a.cadence}</small></span>
                     </Link>
                   </td>

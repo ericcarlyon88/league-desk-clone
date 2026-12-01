@@ -34,6 +34,7 @@ import {
   type MetalKey,
   type TierKey,
 } from "./hardware-art";
+import { founderOverlay } from "./founder";
 
 type Palette = { base: string; deep: string; light: string; trim: MetalKey; text: string };
 
@@ -338,6 +339,14 @@ export const viewBoxOf = (style: HardwareStyle) => STYLES.find((s) => s.key === 
 export const isCompact = (style: HardwareStyle) => style === "rings" || style === "pins";
 
 export function renderStyled(style: HardwareStyle, opts: MarkOptions): string {
+  const svg = renderBase(style, opts);
+  // The Founder award gets its own laurel and season stars on top of any style, when earned.
+  if (opts.tier !== "founder" || (opts.state ?? "earned") !== "earned") return svg;
+  const at = svg.lastIndexOf("</svg>");
+  return svg.slice(0, at) + founderOverlay(style, opts, cleanUid(opts.uid), opts.animate ?? true) + svg.slice(at);
+}
+
+function renderBase(style: HardwareStyle, opts: MarkOptions): string {
   switch (style) {
     case "rings":
       return renderRing(opts);
