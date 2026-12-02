@@ -118,7 +118,7 @@ export default async function SeasonPage({ params, searchParams }: { params: Pro
       </Tiles>
 
       <Tabs label={`${year} season`}>
-        <Tab id="standings" title="Standings">
+        <Tab id="standings" intro="The table as it stands (or finished). The dashed line is the playoff cut." title="Standings">
           <StandingsTable L={L} s={s} rows={rows} bench={bench} fullData={fullData} />
           {hasDivisions(s) && (
             <>
@@ -128,7 +128,7 @@ export default async function SeasonPage({ params, searchParams }: { params: Pro
             </>
           )}
         </Tab>
-        <Tab id="results" title="Results">
+        <Tab id="results" intro="Every game, one week at a time. Pick a week; each team&rsquo;s top scorer is shown." title="Results">
           <nav className="chips" aria-label="Pick a week">
             {weeks.map((w) => (
               <Link key={w} href={`/seasons/${year}?week=${w}#results`} aria-current={w === week ? "page" : undefined} scroll={false}>
@@ -158,15 +158,15 @@ export default async function SeasonPage({ params, searchParams }: { params: Pro
           })()}
           <WeekNotes L={L} year={year} week={week} games={weekGames} />
         </Tab>
-        <Tab id="playoffs" title="Playoffs">
+        <Tab id="playoffs" intro="The playoff bracket, round by round." title="Playoffs">
           <Bracket L={L} year={year} />
         </Tab>
         {yearHonours.length > 0 && (
-          <Tab id="honours" title="Honours">
+          <Tab id="honours" intro="This season&rsquo;s Season MVP, Manager of the Year and All-League teams." title="Honours">
             <SeasonHonours years={yearHonours} />
           </Tab>
         )}
-        <Tab id="awards" title="Awards">
+        <Tab id="awards" intro="Banners and every trophy given out this season." title="Awards">
           {seasonBanners.length > 0 && (
             <div style={{ marginBottom: 28 }}>
               <h3 className="subhead" style={{ marginTop: 0 }}>Banners</h3>
@@ -191,7 +191,7 @@ export default async function SeasonPage({ params, searchParams }: { params: Pro
             <EmptyState title="No awards for this season yet">Awards appear when the award rules run on this season&rsquo;s verified results.</EmptyState>
           )}
         </Tab>
-        <Tab id="draft" title="Draft">
+        <Tab id="draft" intro="The draft, round by round: who each team took and how each pick scored." title="Draft">
           {known.length ? (
             <div className="cols c2">
               {([["Draft steals", [...known].sort((a, b) => b.surplus! - a.surplus!).slice(0, 8)], ["Early-round busts", [...known].filter((v) => v.round <= 3).sort((a, b) => a.surplus! - b.surplus!).slice(0, 8)]] as const).map(([title, list]) => (
@@ -220,7 +220,7 @@ export default async function SeasonPage({ params, searchParams }: { params: Pro
             <EmptyState title="No draft data">ESPN has no draft and player data for this season, or every team has a week with an incomplete lineup.</EmptyState>
           )}
         </Tab>
-        <Tab id="moves" title="Moves">
+        <Tab id="moves" intro="Every add, drop and trade this season." title="Moves">
           <Moves L={L} year={year} moves={moves} />
         </Tab>
       </Tabs>

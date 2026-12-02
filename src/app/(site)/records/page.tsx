@@ -67,7 +67,7 @@ export default async function Records() {
       </Tiles>
 
       <Tabs label="Record book">
-        <Tab id="champions" title="Champions & honours">
+        <Tab id="champions" intro="Every finished season&rsquo;s champion, Season MVP and Manager of the Year, newest first." title="Champions & honours">
           <Sec title="Every season" more={{ href: "/trophy-case", label: "The Trophy case" }} note="The champion, the Season MVP and the Manager of the Year for every finished season.">
             <ol className="roll">
               {L.seasons.filter((s) => s.complete).map((s) => {
@@ -95,10 +95,10 @@ export default async function Records() {
             </ol>
           </Sec>
         </Tab>
-        <Tab id="owners" title="Owners">
+        <Tab id="owners" intro="Everyone who has run a team. Each card shows titles, record, playoff seasons and trophies; tap one for the owner&rsquo;s page." title="Owners">
           <OwnersBoard L={L} sums={sums} rank={ownerRank} showPts={showPts} />
         </Tab>
-        <Tab id="games" title="Single game">
+        <Tab id="games" intro="The highest and lowest scores, biggest blowouts and closest games in league history." title="Single game">
           <div className="cols c2">
             <GameList L={L} title="Highest scores" list={r.highScores} value={(s) => pts(s.forCenti)} />
             <GameList L={L} title="Lowest scores" list={r.lowScores} value={(s) => pts(s.forCenti)} />
@@ -111,7 +111,7 @@ export default async function Records() {
           </div>
           <p className="tnote">Regular season, playoffs and placement games. Byes don&rsquo;t count.</p>
         </Tab>
-        <Tab id="seasons" title="Season">
+        <Tab id="seasons" intro="The best and worst full seasons: win %, points a game, luck and all-play record." title="Season">
           <div className="cols c2">
             <SeasonList L={L} title="Best records" rows={byPct.slice(0, 10)} value={(x) => `${record(x.stats.wins, x.stats.losses, x.stats.ties)} (${winPct(x.stats.wins, x.stats.losses, x.stats.ties)})`} />
             <SeasonList L={L} title="Worst records" rows={byPct.slice(-10).reverse()} value={(x) => `${record(x.stats.wins, x.stats.losses, x.stats.ties)} (${winPct(x.stats.wins, x.stats.losses, x.stats.ties)})`} />
@@ -123,14 +123,14 @@ export default async function Records() {
           </div>
           <p className="tnote">Regular season only. Per-game numbers, since seasons were 13 or 14 weeks. Luck: wins minus the wins an average schedule gives.</p>
         </Tab>
-        <Tab id="streaks" title="Streaks">
+        <Tab id="streaks" intro="The longest winning and losing runs by an owner, across seasons." title="Streaks">
           <div className="cols c2">
             <StreakList L={L} title="Longest winning streaks" list={winStreaks} />
             <StreakList L={L} title="Longest losing streaks" list={lossStreaks} />
           </div>
           <p className="tnote">Regular-season games in a row, carried across seasons for the same owner. A tie ends a streak.</p>
         </Tab>
-        <Tab id="advanced" title="Advanced" sub={["close", "rivalries", "managers"]}>
+        <Tab id="advanced" intro="Deeper records: every owner against every other, the closest games, and how each manager runs their team." title="Advanced" sub={["close", "rivalries", "managers"]}>
           <SubTabs
             label="Advanced records"
             views={[

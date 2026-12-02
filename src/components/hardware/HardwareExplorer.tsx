@@ -4,7 +4,7 @@
  * Filters are kept in the URL (?q=&shelf=&tier=&owner=&show=&sort=&view=) so a view can be shared.
  */
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { HardwareMark } from "./HardwareMark";
 import { isCompact } from "./hardware-styles";
 import type { HardwareStyle, TierKey } from "./hardware-art";
@@ -49,6 +49,9 @@ export function HardwareExplorer({ items, shelves, tiers, owners, style }: { ite
   const [show, setShow] = useState<"all" | "won" | "notyet">("all");
   const [sort, setSort] = useState<Sort>("prestige");
   const [view, setView] = useState<"grid" | "list">("grid");
+  /** Search and filters stay folded until asked for (or a shared link already uses them). */
+  const [openF, setOpenF] = useState(false);
+  const qRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
@@ -56,6 +59,7 @@ export function HardwareExplorer({ items, shelves, tiers, owners, style }: { ite
     setShelf(p.get("shelf") ?? "");
     setTier(p.get("tier") ?? "");
     setOwner(p.get("owner") ?? "");
+    if (p.get("q") || p.get("shelf") || p.get("tier") || p.get("owner")) setOpenF(true);
     const sh = p.get("show");
     if (sh === "won" || sh === "notyet") setShow(sh);
     const so = p.get("sort") as Sort | null;
@@ -104,11 +108,26 @@ export function HardwareExplorer({ items, shelves, tiers, owners, style }: { ite
 
   return (
     <div>
-      <div className="panel stack" style={{ gap: 12 }}>
+      <div className="xbar">
+        <button type="button" className="btn" aria-expanded={openF} aria-controls="catalog-filters" onClick={() => { const next = !openF; setOpenF(next); if (next) setTimeout(() => qRef.current?.focus(), 0); }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" strokeWidth="2.2" /><path d="M15.5 15.5 21 21" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
+          {openF ? "Hide search and filters" : "Search and filter"}
+        </button>
+        <div className="seg" role="group" aria-label="Won or not">
+          {([["all", `All ${items.length}`], ["won", `Won ${won}`], ["notyet", `Not yet ${items.length - won}`]] as const).map(([k, l]) => (
+            <button key={k} type="button" aria-pressed={show === k} onClick={() => setShow(k)}>{l}</button>
+          ))}
+        </div>
+        <div className="seg" role="group" aria-label="View">
+          <button type="button" aria-pressed={view === "grid"} onClick={() => setView("grid")}>Grid</button>
+          <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}>List</button>
+        </div>
+      </div>
+      <div className="panel stack" id="catalog-filters" hidden={!openF} style={{ gap: 12, marginTop: 12 }}>
         <div className="form-row">
           <label className="field" style={{ flex: "2 1 220px" }}>
             <span>Search</span>
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Award, rule or tier" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Award, rule or tier" ref={qRef} />
           </label>
           <label className="field" style={{ flex: "1 1 150px" }}>
             <span>Tier</span>
@@ -134,17 +153,6 @@ export function HardwareExplorer({ items, shelves, tiers, owners, style }: { ite
         <div className="chips" role="group" aria-label="Shelf">
           <button type="button" aria-pressed={!shelf} onClick={() => setShelf("")}>Every shelf</button>
           {shelves.map((s) => <button key={s} type="button" aria-pressed={shelf === s} onClick={() => setShelf(shelf === s ? "" : s)}>{s}</button>)}
-        </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "space-between", alignItems: "center" }}>
-          <div className="seg" role="group" aria-label="Won or not">
-            {([["all", `All ${items.length}`], ["won", `Won ${won}`], ["notyet", `Not yet ${items.length - won}`]] as const).map(([k, l]) => (
-              <button key={k} type="button" aria-pressed={show === k} onClick={() => setShow(k)}>{l}</button>
-            ))}
-          </div>
-          <div className="seg" role="group" aria-label="View">
-            <button type="button" aria-pressed={view === "grid"} onClick={() => setView("grid")}>Grid</button>
-            <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}>List</button>
-          </div>
         </div>
       </div>
 

@@ -15,6 +15,7 @@ const NAV = [
   { href: "/trophy-case", label: "Trophy Case" },
   { href: "/articles", label: "Articles" },
   { href: "/playoff-chances", label: "Playoffs" },
+  { href: "/league", label: "League Info" },
 ];
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
@@ -50,7 +51,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
             <span className="ver">{version === "dev" ? "Development build" : `Update ${version}`}</span>
           </p>
           <nav aria-label="Footer">
-            <Link href="/hardware#rules">Rules &amp; scoring</Link>
+            <Link href="/league">League info, rules &amp; scoring</Link>
             <Link href="/about">About the numbers</Link>
             <Link href="/admin/login">Admin sign-in</Link>
           </nav>
