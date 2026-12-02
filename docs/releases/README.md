@@ -5,6 +5,7 @@ publishing; the first line is the release title.
 
 | Release | Date | What |
 |---|---|---|
+| [v0.1.22](v0.1.22.md) | draft | Player Rankings by trophies held while points are private |
 | [v0.1.21](v0.1.21.md) | draft | Locker Room keeps points private; top 3 banners per locker with counts |
 | [v0.1.20](v0.1.20.md) | draft | The Locker Room, Season honours (MVP, Manager of the Year, All-League), player badges, Trophy case page |
 | [v0.1.19](v0.1.19.md) | draft | Division banners step up at titles 3 and 5; banners say CHAMPION |

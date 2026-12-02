@@ -31,8 +31,11 @@ export async function loadHoldings(db: Db): Promise<{ awards: AwardRow[]; holdin
 
 export type RankingRow = { ownerId: number; score: number; count: number; cups: number; runnerUps: number; sackos: number; rank: number };
 
-/** Player Rankings from real grants. `season` limits to that season's grants (This Season); omit for All-Time. */
-export function rankings(holdings: Holding[], season?: number): RankingRow[] {
+/**
+ * Player Rankings from real grants. `season` limits to that season's grants (This Season); omit for All-Time.
+ * `by` "count" ranks by trophies held, for when the league keeps the Hardware Score private.
+ */
+export function rankings(holdings: Holding[], season?: number, by: "score" | "count" = "score"): RankingRow[] {
   const m = new Map<number, RankingRow>();
   for (const h of holdings) {
     if (h.ownerId == null || (season !== undefined && h.season !== season)) continue;
@@ -44,7 +47,7 @@ export function rankings(holdings: Holding[], season?: number): RankingRow[] {
     if (h.awardId === "the-sacko") r.sackos++;
     m.set(h.ownerId, r);
   }
-  const cmp = (a: RankingRow, b: RankingRow) => b.score - a.score || b.cups - a.cups || b.runnerUps - a.runnerUps || a.sackos - b.sackos;
+  const cmp = (a: RankingRow, b: RankingRow) => (by === "score" ? b.score - a.score : b.count - a.count) || b.cups - a.cups || b.runnerUps - a.runnerUps || a.sackos - b.sackos;
   const out = [...m.values()].sort((a, b) => cmp(a, b) || a.ownerId - b.ownerId);
   out.forEach((r, i) => (r.rank = i > 0 && cmp(out[i - 1]!, r) === 0 ? out[i - 1]!.rank : i + 1));
   return out;

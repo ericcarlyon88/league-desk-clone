@@ -28,7 +28,8 @@ export default async function Hardware() {
   const current = L.current?.year;
   const won = items.filter((i) => i.times > 0);
   const rarest = [...won].sort((a, b) => a.times - b.times || a.order - b.order)[0];
-  const all = rankings(holdings);
+  const by = showPoints ? "score" : "count";
+  const all = rankings(holdings, undefined, by);
   const most = [...all].sort((a, b) => b.count - a.count)[0];
   const ownersWithHw = L.owners.filter((o) => holdings.some((h) => h.ownerId === o.id)).sort((a, b) => a.name.localeCompare(b.name));
 
@@ -73,7 +74,7 @@ export default async function Hardware() {
           <TrophyRoom L={L} holdings={holdings} />
         </Tab>
         <Tab id="rankings" title="Player Rankings">
-          <Rankings L={L} rows={rankings(holdings, current)} title={`This season (${current ?? "—"})`} showPoints={showPoints} />
+          <Rankings L={L} rows={rankings(holdings, current, by)} title={`This season (${current ?? "—"})`} showPoints={showPoints} />
           <Rankings L={L} rows={all} title="All-time" showPoints={showPoints} />
         </Tab>
       </Tabs>
@@ -161,7 +162,7 @@ function Rankings({ L, rows, title, showPoints }: { L: League; rows: RankingRow[
       ) : (
         <EmptyState title="No rankings yet">Rankings come from real trophies only, so they start once the award rules have run.</EmptyState>
       )}
-      <p className="tnote">{showPoints ? "Ranked by Hardware Score" : "Ranked by the league's Hardware Score, which the league keeps private"}. Ties break by more Champs Cups, then more Runner-up finishes, then fewer Sackos; still level means a shared rank.</p>
+      <p className="tnote">{showPoints ? "Ranked by Hardware Score" : "Ranked by trophies held"}. Ties break by more Champs Cups, then more Runner-up finishes, then fewer Sackos; still level means a shared rank.</p>
     </Sec>
   );
 }
