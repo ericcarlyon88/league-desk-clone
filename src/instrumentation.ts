@@ -9,6 +9,9 @@ export async function register() {
     const { startInlineWorker } = await import("./lib/jobs/inline");
     startInlineWorker();
   }
+  // Compute the playoff chances and players data now, not on the first visit (and keep them fresh).
+  const { startWarming } = await import("./lib/site/warm");
+  startWarming();
   // First run: print the setup code for /admin/setup in this window.
   const [{ getDb }, { needsSetup, setupCode }] = await Promise.all([import("./db/client"), import("./lib/auth/setup")]);
   if (await needsSetup(await getDb())) setupCode();

@@ -4,8 +4,8 @@
  * shelf, the door counts everything else. Open one to see its highlights; "Show everything" lists the lot.
  */
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import type { Locker, LockerItem } from "@/lib/hardware/lockers";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Locker, LockerGroup, LockerItem } from "@/lib/hardware/lockers";
 
 const Svg = ({ html, className }: { html: string; className?: string }) => <span className={className} aria-hidden dangerouslySetInnerHTML={{ __html: html }} />;
 
@@ -98,7 +98,9 @@ function LockerDoor({ o, icons, open, onOpen }: { o: Locker; icons: Record<strin
   );
 }
 
-export function LockerRoom({ lockers, icons }: { lockers: Locker[]; icons: Record<string, string> }) {
+type Extra = { banners: string[]; groups: LockerGroup[]; icons: Record<string, string> };
+
+export function LockerRoom({ lockers, icons: given }: { lockers: Locker[]; icons: Record<string, string> }) {
   const [openId, setOpenId] = useState(lockers[0]?.id);
   const [view, setView] = useState<"wall" | "list">("wall");
   const panel = useRef<HTMLElement>(null);
@@ -111,7 +113,29 @@ export function LockerRoom({ lockers, icons }: { lockers: Locker[]; icons: Recor
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     panel.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }, [openId]);
+  // Rafters and full lists for lockers other than the first arrive when the locker is opened.
+  const [extra, setExtra] = useState<Record<number, Extra>>({});
+  const icons = useMemo(() => Object.assign({}, given, ...Object.values(extra).map((e) => e.icons)) as Record<string, string>, [given, extra]);
+  const [everything, setEverything] = useState(false);
+  useEffect(() => {
+    setEverything(false);
+    const x = lockers.find((l) => l.id === openId);
+    if (!x || x.full || extra[x.id]) return;
+    let live = true;
+    fetch(`/api/lockers/${x.id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: Extra | null) => {
+        if (live && d?.banners) setExtra((m) => ({ ...m, [x.id]: d }));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openId, lockers]);
   const o = lockers.find((x) => x.id === openId);
+  const banners = o ? (o.full ? o.banners : (extra[o.id]?.banners ?? [])) : [];
+  const groups = o ? (o.full ? o.groups : (extra[o.id]?.groups ?? [])) : [];
   const active = lockers.filter((x) => x.current), former = lockers.filter((x) => !x.current);
   const door = (x: Locker) => <LockerDoor key={x.id} o={x} icons={icons} open={x.id === openId} onOpen={() => setOpenId(x.id)} />;
   const row = (x: Locker) => (
@@ -148,14 +172,14 @@ export function LockerRoom({ lockers, icons }: { lockers: Locker[]; icons: Recor
             <div className="lk-stats">
               {o.score != null && <div><b>{signed(o.score)}</b><span>Hardware Score</span></div>}
               {o.score != null ? <div><b>{o.rank ? `#${o.rank}` : "—"}</b><span>Rank</span></div> : <div><b>{o.total}</b><span>Trophies</span></div>}
-              <div><b>{o.banners.length}</b><span>Banners</span></div>
+              <div><b>{o.bannerCount}</b><span>Banners</span></div>
               <div><b>{allLeague}</b><span>All-League</span></div>
             </div>
           </div>
-          {o.banners.length > 0 && (
+          {o.bannerCount > 0 && (
             <div className="lk-sec">
               <h4>Banners</h4>
-              <div className="lk-rafters">{o.banners.map((b, i) => <Svg key={i} html={b} />)}</div>
+              <div className="lk-rafters" style={{ minHeight: 216 }}>{banners.map((b, i) => <Svg key={i} html={b} />)}</div>
             </div>
           )}
           {o.highlights.length > 0 ? (
@@ -167,14 +191,15 @@ export function LockerRoom({ lockers, icons }: { lockers: Locker[]; icons: Recor
             <p className="muted lk-sec">Nothing here yet.</p>
           )}
           {o.total > 0 && (
-            <details className="lk-more" key={o.id}>
+            <details className="lk-more" key={o.id} onToggle={(e) => setEverything(e.currentTarget.open)}>
               <summary>Show everything ({o.total} pieces)</summary>
-              {o.groups.map((g) => (
-                <div key={g.title} className="lk-sec">
-                  <h4>{g.title}</h4>
-                  <Cards items={g.items} icons={icons} />
-                </div>
-              ))}
+              {everything &&
+                groups.map((g) => (
+                  <div key={g.title} className="lk-sec">
+                    <h4>{g.title}</h4>
+                    <Cards items={g.items} icons={icons} />
+                  </div>
+                ))}
             </details>
           )}
         </section>

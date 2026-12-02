@@ -2,7 +2,7 @@
 /** Small interactive pieces: site nav (current page), tabs, sortable tables. */
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Children, isValidElement, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Children, isValidElement, useEffect, useMemo, useRef, useState, useTransition, type KeyboardEvent, type ReactNode } from "react";
 
 export type NavItem = { href: string; label: string };
 
@@ -61,34 +61,63 @@ export function AdminNav({ items }: { items: NavItem[] }) {
 /**
  * Tabs: <Tabs label="…"><Tab id="standings" title="Standings">…</Tab>…</Tabs>. The URL hash picks the open tab.
  * `sub` lists the ids of <SubTabs> views inside a tab, so a link like #swap opens the tab that holds it.
+ *
+ * Lazy (from <PageTabs>): the server sends only the open tab's content. Opening another asks the server for it
+ * (?tab=id) and keeps what has loaded, so switching back is instant.
  */
 export function Tab(_: { id: string; title: string; sub?: string[]; /** One plain line on what this tab shows and how to read it. */ intro?: ReactNode; children: ReactNode }) {
   return null;
 }
 
-export function Tabs({ label, children, sticky = true }: { label: string; children: ReactNode; sticky?: boolean }) {
+type TabInfo = { id: string; title: string; sub?: string[]; intro?: ReactNode; children: ReactNode };
+
+export function Tabs({ label, children, sticky = true, active: given, lazy = false }: { label: string; children: ReactNode; sticky?: boolean; active?: string; lazy?: boolean }) {
   const tabs = useMemo(
     () =>
       Children.toArray(children)
         .filter(isValidElement)
-        .map((c) => c.props as { id: string; title: string; sub?: string[]; intro?: ReactNode; children: ReactNode }),
+        .map((c) => c.props as TabInfo),
     [children],
   );
-  const [active, setActive] = useState(tabs[0]?.id);
+  const router = useRouter();
+  const path = usePathname() ?? "/";
+  const [pending, startTransition] = useTransition();
+  // Content of every tab loaded so far (lazy tabs arrive one at a time).
+  const loaded = useRef(new Map<string, ReactNode>());
+  for (const t of tabs) if (t.children != null) loaded.current.set(t.id, t.children);
+  const [active, setActive] = useState(given ?? tabs[0]?.id);
+  useEffect(() => {
+    if (given) setActive(given);
+  }, [given]);
+  const urlFor = (id: string, hash = "") => {
+    const q = new URLSearchParams(window.location.search);
+    if (id === tabs[0]?.id) q.delete("tab");
+    else q.set("tab", id);
+    return `${path}${q.size ? `?${q}` : ""}${hash}`;
+  };
+  const open = (id: string, hash = "") => {
+    setActive(id);
+    if (!lazy) {
+      history.replaceState(null, "", `#${id}`);
+      return;
+    }
+    if (loaded.current.has(id)) history.replaceState(null, "", urlFor(id, hash));
+    else startTransition(() => router.replace(urlFor(id, hash), { scroll: false }));
+  };
   useEffect(() => {
     const fromHash = () => {
       const h = window.location.hash.slice(1);
       const t = tabs.find((x) => x.id === h || x.sub?.includes(h));
-      if (t) setActive(t.id);
+      if (t && t.id !== active) open(t.id, t.sub?.includes(h) ? `#${h}` : "");
     };
     fromHash();
     window.addEventListener("hashchange", fromHash);
     return () => window.removeEventListener("hashchange", fromHash);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tabs]);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const select = (id: string, focus = false) => {
-    setActive(id);
-    history.replaceState(null, "", `#${id}`);
+    open(id);
     if (focus) refs.current[tabs.findIndex((t) => t.id === id)]?.focus();
   };
   const onKey = (e: KeyboardEvent) => {
@@ -129,7 +158,7 @@ export function Tabs({ label, children, sticky = true }: { label: string; childr
       {tabs.map((t) => (
         <div key={t.id} className="tabpanel" role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={t.id !== active}>
           {t.intro && <p className="tab-intro">{t.intro}</p>}
-          {t.children}
+          {loaded.current.get(t.id) ?? (t.id === active && <p className="muted tab-loading" aria-live="polite">{pending ? "Loading…" : ""}</p>)}
         </div>
       ))}
     </>
@@ -408,4 +437,15 @@ export function FitTables() {
     return () => { window.removeEventListener("resize", soon); mo.disconnect(); clearTimeout(t); };
   }, []);
   return null;
+}
+
+/** A <details> whose contents are drawn only once it is first opened (keeps big hidden lists out of the page). */
+export function LazyDetails({ summary, className, style, children }: { summary: ReactNode; className?: string; style?: React.CSSProperties; children: ReactNode }) {
+  const [seen, setSeen] = useState(false);
+  return (
+    <details className={className} style={style} onToggle={(e) => e.currentTarget.open && setSeen(true)}>
+      {summary}
+      {seen && children}
+    </details>
+  );
 }

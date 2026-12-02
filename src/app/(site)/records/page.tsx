@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageTabs } from "@/components/site/page-tabs";
 import { getLeague, type League } from "@/lib/site/model";
 import { getDb } from "@/db/client";
 import { namedLineupsOf, picksOf } from "@/lib/data/league";
@@ -6,7 +7,7 @@ import { CareerManagers } from "@/components/site/history";
 import { gameRecords, streaks, type Side } from "@/lib/analytics/records";
 import { standings } from "@/lib/site/derive";
 import { milli, plural, pts, record, winPct } from "@/lib/site/format";
-import { SubTabs, Tab, Tabs } from "@/components/site/client";
+import { SubTabs, Tab } from "@/components/site/client";
 import { OwnersBoard } from "@/components/site/owners-board";
 import { ownerSummaries } from "@/lib/site/owners";
 import { loadHoldings, rankings } from "@/lib/hardware/holdings";
@@ -20,7 +21,8 @@ import { EmptyState, OwnerWho, PageHead, Sec, TeamWho, Tile, Tiles } from "@/com
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Records" };
 
-export default async function Records() {
+export default async function Records({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab } = await searchParams;
   const L = await getLeague();
   if (!L.games.length) return <PageHead title="Records"><EmptyState title="No games yet">Records appear once a season is verified.</EmptyState></PageHead>;
   const ownerOf = (s: number, c: number) => L.team(s, c)?.ownerId;
@@ -77,7 +79,7 @@ export default async function Records() {
         {r.closest[0] && <Tile label="Closest game" variant="m" value={pts(r.closest[0].forCenti - r.closest[0].againstCenti)} sub={`${L.team(r.closest[0].season, r.closest[0].clubId)?.name} · ${r.closest[0].season}`} />}
       </Tiles>
 
-      <Tabs label="Record book">
+      <PageTabs label="Record book" tab={tab}>
         <Tab id="champions" intro="Every finished season&rsquo;s champion, Season MVP and Manager of the Year, newest first." title="Champions & honours">
           <Sec title="Every season" more={{ href: "/trophy-case", label: "The Trophy case" }} note="The champion, the Season MVP and the Manager of the Year for every finished season.">
             <ol className="roll">
@@ -157,7 +159,7 @@ export default async function Records() {
             ]}
           />
         </Tab>
-      </Tabs>
+      </PageTabs>
     </>
   );
 }

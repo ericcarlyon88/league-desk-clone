@@ -73,7 +73,7 @@ export default async function PlayerPage({ params, searchParams }: { params: Pro
                 <tbody>
                   {[...p.picks].sort((a, b) => b.season - a.season).map((d) => (
                     <tr key={d.season}>
-                      <td><Link href={`/seasons/${d.season}#draft`}>{d.season}</Link></td>
+                      <td><Link href={`/seasons/${d.season}?tab=draft`}>{d.season}</Link></td>
                       <td><TeamWho L={L} season={d.season} clubId={d.clubId} size={28} />{d.autoDrafted && <span className="tag" style={{ marginTop: 4 }}>Autodrafted</span>}{d.keeper && <span className="tag gold" style={{ marginTop: 4 }}>Keeper</span>}</td>
                       <td className="num">{d.round}.{String(d.roundPick).padStart(2, "0")}</td>
                       <td className="num">{ordinal(d.overallPick)}</td>
@@ -157,7 +157,7 @@ function BestGames({ L, p }: { L: League; p: PlayerDetail }) {
             {top.map((g, i) => (
               <tr key={`${g.season}-${g.week}-${g.clubId}`}>
                 <td className="rk">{i + 1}</td>
-                <td><Link href={`/seasons/${g.season}?week=${g.week}#results`}>{g.season} · week {g.week}</Link>{g.kind === "postseason" && <span className="tag gold" style={{ marginLeft: 6 }}>Postseason</span>}</td>
+                <td><Link href={`/seasons/${g.season}?week=${g.week}&tab=results`}>{g.season} · week {g.week}</Link>{g.kind === "postseason" && <span className="tag gold" style={{ marginLeft: 6 }}>Postseason</span>}</td>
                 <td><TeamWho L={L} season={g.season} clubId={g.clubId} size={28} /></td>
                 <td className="num">{pts(g.pointsCenti)}</td>
                 <td className="num">{g.projectedCenti === null ? "—" : pts(g.projectedCenti)}</td>

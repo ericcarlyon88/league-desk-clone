@@ -34,6 +34,10 @@ export type Locker = {
   rank: number | null;
   total: number;
   banners: string[];
+  /** How many banners hang in the rafters (the art itself is sent only for the open locker). */
+  bannerCount: number;
+  /** False when banners and groups were left out (they load from /api/lockers/<id> when the locker opens). */
+  full: boolean;
   /** Locker front: up to 3 banner kinds (League Champion, then East, then West), the newest of each, with a count. */
   rail: { name: string; count: number; svg: string }[];
   cups: { id: string; name: string; count: number }[];
@@ -93,7 +97,8 @@ export function buildLockers(L: League, holdings: Holding[], showPoints: boolean
       const milestones = group((h) => on("Founders")(h) || on("Milestones")(h));
       const gameballs = group(on("Gameballs"));
       const scars = group(on("Scars"));
-      const strip = ({ points: _p, ...x }: Item): LockerItem => x;
+      // The page shows at most 12 reasons per item (in its tooltip), so only those are sent.
+      const strip = ({ points: _p, reasons, ...x }: Item): LockerItem => ({ ...x, reasons: reasons.slice(0, 12) });
       const count = (xs: Item[]) => xs.reduce((a, x) => a + x.count, 0);
 
       const tierOf = new Map(mine.map((h) => [h.awardId, h.award.tier]));
@@ -128,6 +133,8 @@ export function buildLockers(L: League, holdings: Holding[], showPoints: boolean
         rank: showPoints ? (r?.rank ?? null) : null,
         total: mine.length,
         banners,
+        bannerCount: banners.length,
+        full: true,
         rail,
         cups: SHELF_CUPS.flatMap((id) => {
           const c = crowns.find((x) => x.id === id);

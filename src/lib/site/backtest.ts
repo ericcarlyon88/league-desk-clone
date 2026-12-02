@@ -31,14 +31,15 @@ export function backtestSeasons(L: League): BacktestSeason[] {
 
 export type SiteBacktest = { report: BacktestReport; playoffsPage: Calibration };
 
-let memo: { key: string; value: SiteBacktest | null } | null = null;
+// On globalThis so the start-up warm-up (src/lib/site/warm.ts) and the pages share it.
+const holder = globalThis as { __ldBacktestMemo?: { key: string; value: SiteBacktest | null } };
 
 export function siteBacktest(L: League): SiteBacktest | null {
   const seasons = backtestSeasons(L);
   const key = seasons.map((s) => `${s.year}:${s.games.length}`).join(",");
-  if (memo?.key === key) return memo.value;
+  if (holder.__ldBacktestMemo?.key === key) return holder.__ldBacktestMemo.value;
   const report = seasons.length ? backtest(seasons, { fromWeek: ODDS_FROM_WEEK - 1, sims: BACKTEST_SIMS }) : null;
   const value = report ? { report, playoffsPage: calibrate(report.forecasts.map((f) => ({ p: f.playoffs, hit: f.madePlayoffs })), PAGE_BINS) } : null;
-  memo = { key, value };
+  holder.__ldBacktestMemo = { key, value };
   return value;
 }

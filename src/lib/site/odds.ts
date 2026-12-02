@@ -19,7 +19,9 @@ export type SeasonOdds = {
   keys: KeyGame[];
 };
 
-const memo = new Map<string, SeasonOdds | null>();
+// On globalThis: the server's start-up warm-up (src/instrumentation.ts) is bundled apart from the pages and must fill
+// the same memo they read.
+const memo: Map<string, SeasonOdds | null> = ((globalThis as { __ldOddsMemo?: Map<string, SeasonOdds | null> }).__ldOddsMemo ??= new Map());
 
 export function oddsAvailable(s: SeasonInfo | undefined): s is SeasonInfo {
   return !!s && !s.complete && s.standingsThrough >= ODDS_FROM_WEEK - 1 && s.standingsThrough < s.regularWeeks;

@@ -223,7 +223,7 @@ export function CareerManagers({ L, autos }: { L: League; autos: Map<number, num
           ],
         }))}
       />
-      <p className="tnote">Per-season averages cover the seasons ESPN has counts for. See each season&rsquo;s numbers on <Link href="/stats#managers">Stats › Managers</Link>.</p>
+      <p className="tnote">Per-season averages cover the seasons ESPN has counts for. See each season&rsquo;s numbers on <Link href="/stats?tab=advanced#managers">Stats › Managers</Link>.</p>
     </Sec>
   );
 }

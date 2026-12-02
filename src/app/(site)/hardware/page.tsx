@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageTabs } from "@/components/site/page-tabs";
 import { isActiveTeamName, latestTeamName, logoSrc } from "@/components/site/TeamLogo";
 import { getDb } from "@/db/client";
 import { loadHoldings, rankings, type Holding, type RankingRow } from "@/lib/hardware/holdings";
@@ -15,24 +16,29 @@ import { powerRankings } from "@/lib/site/power";
 import { PowerExplainer, PowerTable } from "@/components/site/power-table";
 import { getSeasonHonours } from "@/lib/hardware/honours-data";
 import { honoursView } from "@/lib/hardware/honours-view";
-import { Tab, Tabs } from "@/components/site/client";
+import { Tab } from "@/components/site/client";
 import { EmptyState, OwnerWho, PageHead, Sec, Tile, Tiles } from "@/components/site/ui";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Hardware" };
 
 /** The public catalog: explore every award, see who holds what, and the rankings. */
-export default async function Hardware() {
+export default async function Hardware({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab } = await searchParams;
   const db = await getDb();
   const L = await getLeague();
   const [style, showPoints, { awards, holdings }, honours] = await Promise.all([getHardwareStyle(db), getShowHardwarePoints(db), loadHoldings(db), getSeasonHonours(db)]);
   const built = buildLockers(L, holdings, showPoints);
-  const icons = built.icons;
   // Each locker's plate carries the owner's latest team logo (INACTIVE for former owners' old names).
-  const lockers = built.lockers.map((o) => {
+  // Only the first (open) locker comes complete; the others' rafters and full lists load when opened
+  // (/api/lockers/<id>). Award art is sent for what shows without opening anything.
+  const lockers = built.lockers.map((o, i) => {
     const team = latestTeamName(L, o.id);
-    return team ? { ...o, team, logo: logoSrc(team, { inactive: !isActiveTeamName(L, team) }) } : o;
+    const x = i === 0 ? o : { ...o, banners: [], groups: [], full: false };
+    return team ? { ...x, team, logo: logoSrc(team, { inactive: !isActiveTeamName(L, team) }) } : x;
   });
+  const shown = new Set(lockers.flatMap((o) => [...o.cups.map((c) => c.id), ...o.highlights.map((h) => h.id), ...o.groups.flatMap((g) => g.items.map((x) => x.id))]));
+  const icons = Object.fromEntries(Object.entries(built.icons).filter(([id]) => shown.has(id)));
   const power = L.current ? powerRankings(L.gamesOf(L.current.year), L.current.standingsThrough) : [];
   const items = explorerItems(awards, holdings, L, showPoints);
   const current = L.current?.year;
@@ -63,7 +69,7 @@ export default async function Hardware() {
         {current && <Tile label={`${current} so far`} value={holdings.filter((h) => h.season === current).length} sub="trophies this season" href={`/hardware/ledger?season=${current}`} />}
       </Tiles>
 
-      <Tabs label="Hardware views">
+      <PageTabs label="Hardware views" tab={tab}>
         <Tab id="lockers" intro="One locker per owner. Banners hang at the top, title trophies sit on the shelf, and the door counts everything else. Tap a locker to open it: its 8 best pieces show first." title="Lockers">
           {lockers.length ? <LockerRoom lockers={lockers} icons={icons} /> : <EmptyState title="The lockers are empty">Trophies appear when the award rules run on verified seasons.</EmptyState>}
         </Tab>
@@ -97,7 +103,7 @@ export default async function Hardware() {
             <TrophyRoom L={L} holdings={holdings} />
           </details>
         </Tab>
-      </Tabs>
+      </PageTabs>
 
     </>
   );

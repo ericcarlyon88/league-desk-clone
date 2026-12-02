@@ -67,14 +67,16 @@ export function HardwareExplorer({ items, shelves, tiers, owners, style }: { ite
     if (p.get("view") === "list") setView("list");
   }, []);
   useEffect(() => {
-    const p = new URLSearchParams();
-    if (q) p.set("q", q);
-    if (shelf) p.set("shelf", shelf);
-    if (tier) p.set("tier", tier);
-    if (owner) p.set("owner", owner);
-    if (show !== "all") p.set("show", show);
-    if (sort !== "prestige") p.set("sort", sort);
-    if (view !== "grid") p.set("view", view);
+    // Keep the page's other parameters (?tab=catalog); set or clear only the explorer's own.
+    const p = new URLSearchParams(window.location.search);
+    const put = (k: string, v: string | false) => (v ? p.set(k, v) : p.delete(k));
+    put("q", q);
+    put("shelf", shelf);
+    put("tier", tier);
+    put("owner", owner);
+    put("show", show !== "all" && show);
+    put("sort", sort !== "prestige" && sort);
+    put("view", view !== "grid" && view);
     const qs = p.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`);
   }, [q, shelf, tier, owner, show, sort, view]);
