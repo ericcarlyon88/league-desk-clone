@@ -44,7 +44,7 @@ Related docs:
 | 3. Platform backbone | **Complete on the test server** (Nov 30). All server checks passed (details below). Eric still ticks the boxes in the plan. |
 | 4. Analytics and playoff chances | **Complete** (Dec 1). Back-test passed (`docs/backtest-playoff-odds.md`), clinch flags proven, Eric reviewed the pages. |
 | 5. Players and live game day | **Built** (v0.1.12 Players, v0.1.13 game-day refreshes). Checks open: Eric's review of Players, and a full NFL week of refreshes on the server (Dec 3 to 8). |
-| 6. Articles on a schedule | Not started (tables exist, no writer yet). The public and admin article pages are built, with empty states. |
+| 6. Articles on a schedule | Built (v0.1.27): Claude writes from fact packs, the code fact check holds anything not in the data. Needs ANTHROPIC_API_KEY. |
 | 7. Hardware | Catalog and art **approved and built** (PR #13). **Award rules built** for all 58 awards (Nov 30); the ESPN cross-check passes for every finished season. See `hardware-design/RULES-HANDOVER.md`. |
 | 8. Launch | **Every page built in the round-1 look** (Nov 30, branch `design/ui-round-1`). Waiting for Eric's review on his phone, then a release. |
 
@@ -84,6 +84,7 @@ Merged PRs, for reference: #1 app and importer · #2 data backbone · #3 admin s
 | Backups | nightly `pg_dump`, restore-checked, copied to `gs://league-desk-test-l-backups` (30 days) |
 | Alerts | `ALERT_WEBHOOK_URL` in `/etc/league-desk/env` on the VM (a Discord webhook) |
 | ESPN cookies | `ESPN_S2` / `ESPN_SWID` in `/etc/league-desk/env` on the VM, and in `.env` on Eric's PC. Never paste their values anywhere. |
+| Article writer key | `ANTHROPIC_API_KEY` in `/etc/league-desk/env` on the VM (and `.env` on Eric's PC to test). Never paste its value anywhere. |
 
 Everything about the server is in `deploy/README.md`. Gotchas:
 - Scripts in `/usr/local/bin` on the VM don't update with releases; `deploy/README.md` has the refresh steps.
