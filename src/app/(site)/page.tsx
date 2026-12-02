@@ -22,6 +22,7 @@ import { LiveScores } from "@/components/site/live-scores";
 import { liveScores } from "@/lib/site/live";
 
 import { AwardRaces, NewlyEngraved } from "@/components/site/home-honours";
+import { PhoneFold } from "@/components/site/client";
 import { getSeasonHonours } from "@/lib/hardware/honours-data";
 import { honoursView } from "@/lib/hardware/honours-view";
 
@@ -92,8 +93,20 @@ export default async function Home() {
         {prevChamp && prev && <Tile hi label={`${prev.year} champion`} variant="s" value={prevChamp.name} sub={prevChamp.ownerName ?? ""} href={`/seasons/${prev.year}`} />}
       </Tiles>
 
-      {ls && <LiveScores L={L} live={ls} />}
+      <nav className="jump" aria-label="On this page">
+        {ls && <a href="#live">Live</a>}
+        <a href="#standings">Standings</a>
+        <a href="#odds">Chances</a>
+        <a href="#scores">Results</a>
+        {race && !race.final && <a href="#races">Award races</a>}
+        <a href="#more">More</a>
+      </nav>
 
+      {ls && <div id="live"><LiveScores L={L} live={ls} /></div>}
+
+      {/* On phones the standings come first (CSS order), then last week's results. */}
+      <div className="home-flow">
+      <div className="home-results">
       <Sec id="scores" title={`Week ${lastWeek} results`} more={{ href: `/seasons/${s.year}#results`, label: "Every week" }}>
         {games.length ? (
           <div className="grid" style={{ "--min": "300px" } as React.CSSProperties}>
@@ -114,7 +127,8 @@ export default async function Home() {
         </Sec>
       )}
 
-      <div className="cols c21">
+      </div>
+      <div className="cols c21 home-standings">
         <Sec id="standings" title="Standings" more={{ href: `/seasons/${s.year}`, label: "Full table" }} note={`Through week ${s.standingsThrough}. Top ${s.playoffTeams} make the playoffs (dashed line).${hasDivisions(s) ? " Division winners are seeded first." : ""}`}>
           <div className="tbl">
             <table style={{ "--tmin": hasDivisions(s) ? "370px" : "340px" } as React.CSSProperties}>
@@ -163,10 +177,13 @@ export default async function Home() {
           </Sec>
         )}
       </div>
+      </div>
 
       <AwardRaces L={L} h={race} />
       <NewlyEngraved L={L} holdings={held.holdings} />
 
+      <div id="more">
+      <PhoneFold summary="More: latest articles and new hardware">
       <Sec id="articles" title="Latest articles" more={arts.length ? { href: "/articles", label: "All articles" } : undefined}>
         {arts.length ? (
           <div className="grid" style={{ "--min": "260px" } as React.CSSProperties}>
@@ -209,6 +226,8 @@ export default async function Home() {
           <EmptyState title="No hardware awarded yet">Trophies appear here as soon as the award rules run on verified results.</EmptyState>
         )}
       </Sec>
+      </PhoneFold>
+      </div>
     </>
   );
 }

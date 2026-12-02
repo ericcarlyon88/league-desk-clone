@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getDb } from "@/db/client";
 import { loadSeason, namedLineupsOf, picksOf, transactionsOf } from "@/lib/data/league";
 import { DraftTab, ManagersTab } from "@/components/site/history";
+import { DraftValue, PickupValue } from "@/components/site/value-board";
+import { getSeasonHonours } from "@/lib/hardware/honours-data";
 import { lineupEfficiency } from "@/lib/analytics/lineup-efficiency";
 import { getLeague, type League, type SeasonInfo } from "@/lib/site/model";
 import { standings } from "@/lib/site/derive";
@@ -40,6 +42,7 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
     if (g.homeLineupComplete) ok.add(`${g.matchupPeriod}:${g.homeClubId}`);
     if (g.awayLineupComplete) ok.add(`${g.matchupPeriod}:${g.awayClubId}`);
   }
+  const values = (await getSeasonHonours(db)).find((h) => h.year === s.year)?.players?.values ?? null;
   const usable = lines.filter((l) => l.scoringPeriod <= s.standingsThrough && ok.has(`${l.scoringPeriod}:${l.clubId}`));
 
   return (
@@ -60,8 +63,8 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
       <Tabs label={`${s.year} stats`}>
         <Tab id="scoring" title="Scoring"><Scoring L={L} s={s} regular={regular} lines={usable} f={f} /></Tab>
         <Tab id="lineups" title="Lineups"><Lineups L={L} s={s} lines={usable} slotCounts={slotCounts} regular={regular} f={f} /></Tab>
-        <Tab id="pickups" title="Pickups"><Pickups L={L} s={s} lines={usable} moves={moves} f={f} /></Tab>
-        <Tab id="draft" title="Draft"><DraftTab L={L} s={s} picks={picks} lines={lines} only={f?.clubId} /></Tab>
+        <Tab id="pickups" title="Pickups"><Pickups L={L} s={s} lines={usable} moves={moves} f={f} /><PickupValue L={L} year={s.year} adds={addsOf(moves, lines)} values={values} only={f?.clubId} /></Tab>
+        <Tab id="draft" title="Draft"><DraftValue L={L} year={s.year} picks={picks} values={values} only={f?.clubId} /><DraftTab L={L} s={s} picks={picks} lines={lines} only={f?.clubId} /></Tab>
         <Tab id="trends" title="League trends"><Trends L={L} f={f} /></Tab>
         <Tab id="advanced" title="Advanced" sub={["power", "swap", "perfect", "managers"]}>
           <SubTabs
@@ -315,6 +318,21 @@ function Lineups({ L, s, lines, slotCounts, regular, f }: { L: League; s: Season
       <p className="tnote">Efficiency: starters&rsquo; points as a share of the best legal lineup from the roster each week. Perfect weeks: nothing on the bench would have scored more. Vs projection: how far starters beat (or missed) ESPN&rsquo;s projections. As underdog: record in games where your starters were projected to score less than your opponent&rsquo;s.</p>
     </>
   );
+}
+
+/** Waiver and free-agent adds (not trades): first add week per team and player. */
+function addsOf(moves: Awaited<ReturnType<typeof transactionsOf>>, lines: Line[]) {
+  if (!moves) return [];
+  const names = new Map(lines.map((l) => [l.playerId, { name: l.name, pos: l.position }]));
+  const first = new Map<string, { clubId: number; playerId: number; name: string; pos: string | null; week: number }>();
+  for (const t of moves)
+    for (const i of t.items) {
+      if (i.action !== "add" || i.toClubId == null || t.scoringPeriod == null) continue;
+      const k = `${i.toClubId}:${i.playerId}`;
+      const cur = first.get(k);
+      if (!cur || cur.week > t.scoringPeriod) first.set(k, { clubId: i.toClubId, playerId: i.playerId, name: names.get(i.playerId)?.name ?? `Player ${i.playerId}`, pos: names.get(i.playerId)?.pos ?? null, week: t.scoringPeriod });
+    }
+  return [...first.values()];
 }
 
 function Pickups({ L, s, lines, moves, f }: { L: League; s: SeasonInfo; lines: Line[]; moves: Awaited<ReturnType<typeof transactionsOf>>; f: Focus }) {

@@ -174,6 +174,20 @@ export function SubTabs({ label, views }: { label: string; views: { id: string; 
   );
 }
 
+/** Open on wide screens, folded behind its summary on phones (decided on first paint, then the reader's choice). */
+export function PhoneFold({ summary, children }: { summary: string; children: ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (ref.current && window.matchMedia("(min-width: 761px)").matches) ref.current.open = true;
+  }, []);
+  return (
+    <details className="phone-fold" ref={ref}>
+      <summary>{summary}</summary>
+      {children}
+    </details>
+  );
+}
+
 export type Col = { key: string; label: string; num?: boolean; sortable?: boolean; /** Text columns sort A→Z first; numbers high→low first. */ type?: "text" | "num"; firstAsc?: boolean; title?: string };
 export type Row = { key: string; cells: ReactNode[]; values: (string | number | null)[]; className?: string };
 

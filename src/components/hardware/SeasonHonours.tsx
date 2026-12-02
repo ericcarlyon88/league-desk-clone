@@ -36,6 +36,7 @@ export function SeasonHonours({ years }: { years: HonoursYearView[] }) {
   if (!t) return null;
   return (
     <div className="honours">
+      {years.length > 1 && (
       <div className="hn-years" role="group" aria-label="Season">
         {years.map((x) => (
           <button key={x.year} type="button" aria-pressed={x.year === year} onClick={() => setYear(x.year)}>
@@ -44,6 +45,8 @@ export function SeasonHonours({ years }: { years: HonoursYearView[] }) {
           </button>
         ))}
       </div>
+      )}
+      {years.length > 1 && (
       <label className="hn-pick field">
         <span>Season</span>
         <select value={year} onChange={(e) => setYear(Number(e.target.value))}>
@@ -55,6 +58,7 @@ export function SeasonHonours({ years }: { years: HonoursYearView[] }) {
           ))}
         </select>
       </label>
+      )}
       {!t.final && (
         <p className="hn-note hn-live">
           <b>{t.year} so far, through week {t.through}.</b> The races as they stand, not awards: the honours are given when the regular season is verified.

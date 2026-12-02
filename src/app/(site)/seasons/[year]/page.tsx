@@ -20,6 +20,10 @@ import { clinchLabel, seasonClinch } from "@/lib/site/clinch";
 import { DivisionStandings, divisionLabel, hasDivisions } from "@/components/site/divisions";
 import type { Game } from "@/lib/analytics/types";
 
+import { getSeasonHonours } from "@/lib/hardware/honours-data";
+import { honoursView } from "@/lib/hardware/honours-view";
+import { SeasonHonours } from "@/components/hardware/SeasonHonours";
+
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ year: string }> }) {
@@ -33,7 +37,9 @@ export default async function SeasonPage({ params, searchParams }: { params: Pro
   if (!Number.isInteger(year) || !s) notFound();
   const db = await getDb();
   const { slotCounts } = await loadSeason(db, year);
-  const [held, style, showPts, moves] = await Promise.all([loadHoldings(db), getHardwareStyle(db), getShowHardwarePoints(db), transactionsOf(db, year)]);
+  const [held, style, showPts, moves, honoursAll] = await Promise.all([loadHoldings(db), getHardwareStyle(db), getShowHardwarePoints(db), transactionsOf(db, year), getSeasonHonours(db)]);
+  const yearHonours = honoursView(L, honoursAll.filter((h) => h.year === year));
+  const star = honoursAll.find((h) => h.year === year)?.players?.weekStars;
 
   const rows = standings(L, year);
   const games = L.gamesOf(year).filter((g) => g.awayClubId !== null);
@@ -142,11 +148,24 @@ export default async function SeasonPage({ params, searchParams }: { params: Pro
               />
             ))}
           </div>
+          {(() => {
+            const w = star?.find((x) => x.week === week);
+            return w ? (
+              <p className="tnote potw-line">
+                <b>Player of the week:</b> <Link href={`/players/${w.playerId}`}>{w.name}</Link> ({w.position}, {L.owner(L.team(year, w.clubId)?.ownerId)?.name ?? L.team(year, w.clubId)?.name}), {pts(w.pts)} pts, +{w.wa.toFixed(2)} wins added{w.swing ? ", turned a loss into a win" : ""}.
+              </p>
+            ) : null;
+          })()}
           <WeekNotes L={L} year={year} week={week} games={weekGames} />
         </Tab>
         <Tab id="playoffs" title="Playoffs">
           <Bracket L={L} year={year} />
         </Tab>
+        {yearHonours.length > 0 && (
+          <Tab id="honours" title="Honours">
+            <SeasonHonours years={yearHonours} />
+          </Tab>
+        )}
         <Tab id="awards" title="Awards">
           {seasonBanners.length > 0 && (
             <div style={{ marginBottom: 28 }}>

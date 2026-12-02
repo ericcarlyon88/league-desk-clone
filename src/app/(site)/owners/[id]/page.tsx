@@ -14,6 +14,7 @@ import { shortRule } from "@/lib/hardware/short-rules";
 import { BannerRafters } from "@/components/hardware/BannerRafters";
 import { bannerFor, isBannerAward } from "@/lib/hardware/banners";
 import { SortTable } from "@/components/site/client";
+import { finalHonours, getSeasonHonours } from "@/lib/hardware/honours-data";
 import { Chip, EmptyState, Matchup, OwnerWho, PageHead, Sec, Tile, Tiles } from "@/components/site/ui";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,13 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
   const owner = L.owner(id);
   if (!owner) notFound();
   const db = await getDb();
-  const [held, style, showPts] = await Promise.all([loadHoldings(db), getHardwareStyle(db), getShowHardwarePoints(db)]);
+  const [held, style, showPts, honoursAll] = await Promise.all([loadHoldings(db), getHardwareStyle(db), getShowHardwarePoints(db), getSeasonHonours(db)]);
+  // Honours credited to this owner: Manager of the Year, Season MVPs they started, All-League picks.
+  const mine2 = (year: number, club: number | undefined) => club != null && L.team(year, club)?.ownerId === id;
+  const hon = finalHonours(honoursAll);
+  const motyYears = hon.filter((h) => mine2(h.year, h.moty[0]?.clubId)).map((h) => h.year).sort((a, b) => a - b);
+  const mvps = hon.flatMap((h) => (h.players?.mvp[0] && mine2(h.year, h.players.mvp[0].mvpClubId) ? [{ year: h.year, p: h.players.mvp[0] }] : []));
+  const picksMine = hon.flatMap((h) => (h.players?.picks ?? []).filter((x) => mine2(h.year, x.player.clubId)).map((x) => ({ year: h.year, ...x })));
   const me = ownerSummaries(L).find((s) => s.ownerId === id)!;
   const mine = held.holdings.filter((h) => h.ownerId === id);
   const rank = rankings(held.holdings).find((r) => r.ownerId === id);
@@ -123,6 +130,45 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
       {myBanners.length > 0 && (
         <Sec id="banners" title="Banners" note="One for every title, newest first: League Champions in black and gold, East Division in red, West Division in blue. Each shows that season's team, record and seed, with a star for every title of its kind up to then.">
           <BannerRafters banners={myBanners} width={150} />
+        </Sec>
+      )}
+
+      {(motyYears.length > 0 || mvps.length > 0 || picksMine.length > 0) && (
+        <Sec id="honours" title="Season honours" more={{ href: "/hardware#honours", label: "Every season" }} note="Manager of the Year seasons, and the NFL players this owner started who were named Season MVP or All-League (each credited to the owner who started him most).">
+          <div className="owner-hon">
+            {motyYears.length > 0 && (
+              <div className="race">
+                <h3>Manager of the Year ×{motyYears.length}</h3>
+                <p className="race-lead">{motyYears.map((y, i) => <span key={y}>{i > 0 && ", "}<Link href={`/hardware?year=${y}#honours`}>{y}</Link></span>)}</p>
+              </div>
+            )}
+            {mvps.length > 0 && (
+              <div className="race">
+                <h3>Season MVPs started ×{mvps.length}</h3>
+                <ol>{mvps.map((m) => <li key={m.year}><span className="muted">{m.year}</span> <Link href={`/players/${m.p.playerId}`}><b>{m.p.name}</b></Link> <span className="muted">{m.p.position}</span></li>)}</ol>
+              </div>
+            )}
+          </div>
+          {picksMine.length > 0 && (
+            <>
+              <h3 className="subhead">All-League players started ({picksMine.length})</h3>
+              <div className="tbl">
+                <table style={{ "--tmin": "420px" } as React.CSSProperties}>
+                  <thead><tr><th>Season</th><th>Player</th><th>Team</th><th>Spot</th></tr></thead>
+                  <tbody>
+                    {[...picksMine].sort((a, b) => b.year - a.year || a.team - b.team).map((x) => (
+                      <tr key={`${x.year}-${x.player.playerId}`}>
+                        <td><Link href={`/hardware?year=${x.year}#honours`}>{x.year}</Link></td>
+                        <td><Link href={`/players/${x.player.playerId}`}><b>{x.player.name}</b></Link></td>
+                        <td>{x.team === 1 ? "First" : "Second"}</td>
+                        <td>{x.slot}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </Sec>
       )}
 
