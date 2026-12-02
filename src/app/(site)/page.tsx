@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TeamLogo, latestTeamName } from "@/components/site/TeamLogo";
 import { getDb } from "@/db/client";
 import { league as leagueCfg } from "@/config/league";
 import { getLeague } from "@/lib/site/model";
@@ -155,7 +156,7 @@ export default async function Home() {
                 <li key={r.team.clubId} className={i === s.playoffTeams - 1 && !s.complete ? "cut" : undefined}>
                   <span className="ms-rk">{r.rank}</span>
                   <Link className="ms-team" href={`/owners/${r.team.ownerId ?? ""}`}>
-                    <Chip L={L} ownerId={r.team.ownerId} size={30} />
+                    <TeamLogo L={L} name={r.team.name} size={32} />
                     <span>
                       <b>{r.team.name}</b>
                       <small>{L.owner(r.team.ownerId)?.name ?? r.team.ownerName}{hasDivisions(s) ? ` · ${divisionLabel(s, r.team.divisionId, true)}` : ""}</small>

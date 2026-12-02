@@ -1,5 +1,6 @@
 /** A remaining game with its playoff stakes: Key Playoff Game (★★★) or Game to Watch (★★), red-bordered. */
 import Link from "next/link";
+import { TeamLogo, latestTeamName } from "@/components/site/TeamLogo";
 import type { KeyGame } from "@/lib/analytics/key-games";
 import type { League } from "@/lib/site/model";
 import { pct, record } from "@/lib/site/format";
@@ -72,7 +73,7 @@ export function KeyGameCard({ L, season, k, compact }: { L: League; season: numb
               <th key={s.clubId} scope="col" className="num">
                 <span className="sr">If {name(s.clubId)} wins</span>
                 <span className="kg-if" aria-hidden title={`If ${name(s.clubId)} wins`}>
-                  <Chip L={L} ownerId={L.team(season, s.clubId)?.ownerId} size={22} />
+                  <TeamLogo L={L} name={L.team(season, s.clubId)?.name ?? ""} size={22} />
                   <small>wins</small>
                 </span>
               </th>

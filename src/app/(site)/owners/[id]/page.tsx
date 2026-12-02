@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TeamLogo, latestTeamName } from "@/components/site/TeamLogo";
 import { notFound } from "next/navigation";
 import { getDb } from "@/db/client";
 import { getLeague } from "@/lib/site/model";
@@ -109,11 +110,11 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
         kicker={`Owner since ${since} · ${plural(me.seasons.length, "season")}${owner.current ? "" : " · former owner"}`}
         title={
           <span style={{ display: "inline-flex", alignItems: "center", gap: 16 }}>
-            <Chip L={L} ownerId={id} size={56} />
+            {latestTeamName(L, id) ? <TeamLogo L={L} name={latestTeamName(L, id)!} size={64} /> : <Chip L={L} ownerId={id} size={56} />}
             {owner.name}
           </span>
         }
-        lede={<>Team names: {me.teamNames.map((n, i) => <span key={i}>{i > 0 && ", "}<b>{n.name}</b> ({n.from === n.to ? n.from : `${n.from} to ${n.to}`})</span>)}.</>}      >
+        lede={<>Team names: {me.teamNames.map((n, i) => <span key={i} className="tname">{i > 0 && ", "}<TeamLogo L={L} name={n.name} size={22} /><b>{n.name}</b> ({n.from === n.to ? n.from : `${n.from} to ${n.to}`})</span>)}.</>}      >
         <div className="yearnav">
           <Link className="btn" href={`/owners/compare?a=${id}`}>Compare with another owner</Link>
           <Link className="btn" href={`/hardware#lockers`}>Locker Room</Link>

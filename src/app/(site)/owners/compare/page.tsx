@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TeamLogo, latestTeamName } from "@/components/site/TeamLogo";
 import { getDb } from "@/db/client";
 import { getLeague } from "@/lib/site/model";
 import { ownerSummaries, type OwnerSummary } from "@/lib/site/owners";
@@ -75,7 +76,7 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
   const an = L.owner(A.ownerId)!.name, bn = L.owner(B.ownerId)!.name;
   const head = (id: number, name: string) => (
     <Link className="cmp-who" href={`/owners/${id}`}>
-      <Chip L={L} ownerId={id} size={48} />
+      {latestTeamName(L, id) ? <TeamLogo L={L} name={latestTeamName(L, id)!} size={52} /> : <Chip L={L} ownerId={id} size={48} />}
       <b>{name}</b>
     </Link>
   );

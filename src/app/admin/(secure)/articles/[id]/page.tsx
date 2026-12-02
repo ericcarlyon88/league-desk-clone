@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArticleBody } from "@/components/site/ArticleBody";
+import { getLeague } from "@/lib/site/model";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
@@ -21,6 +22,7 @@ export default async function AdminArticle({ params }: { params: Promise<{ id: s
   const id = Number((await params).id);
   const [a] = await (await getDb()).select().from(articles).where(eq(articles.id, id));
   if (!a) notFound();
+  const L = await getLeague();
   const fc = (a.factCheck ?? {}) as Check;
   const blocks = a.body.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
   return (
@@ -40,7 +42,7 @@ export default async function AdminArticle({ params }: { params: Promise<{ id: s
         </div>
       </PageHead>
       <div className="cols c21 sec">
-        <ArticleBody body={a.body} facts={(a.factCheck as { facts?: unknown } | null)?.facts} />
+        <ArticleBody body={a.body} facts={(a.factCheck as { facts?: unknown } | null)?.facts} activeTeams={L.current ? L.teamsOf(L.current.year).map((t) => t.name) : undefined} />
         <aside>
           <div className="factbox">
             <p className="kicker" style={{ color: a.factCheckPassed ? "var(--win)" : "var(--loss)" }}>{a.factCheckPassed ? "Fact check passed" : "Fact check failed"}</p>

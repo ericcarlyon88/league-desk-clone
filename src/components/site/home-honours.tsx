@@ -3,6 +3,7 @@
  * latest names engraved on the Trophy case.
  */
 import Link from "next/link";
+import { TeamLogo, latestTeamName } from "@/components/site/TeamLogo";
 import type { League } from "@/lib/site/model";
 import type { HonoursYearView } from "@/lib/hardware/honours-view";
 import type { Holding } from "@/lib/hardware/holdings";
@@ -31,7 +32,7 @@ export function AwardRaces({ L, h }: { L: League; h: HonoursYearView | undefined
           <div className="race">
             <h3>Manager of the Year</h3>
             <p className="race-lead">
-              {h.moty.ownerId != null && <Chip L={L} ownerId={h.moty.ownerId} size={36} />}
+              {h.moty.team ? <TeamLogo L={L} name={h.moty.team} size={40} /> : null}
               <span>
                 {h.moty.ownerId != null ? <Link href={`/owners/${h.moty.ownerId}`}><b>{h.moty.owner}</b></Link> : <b>{h.moty.owner}</b>}
                 <span className="muted"> · {h.moty.team} · {h.moty.rec}</span>

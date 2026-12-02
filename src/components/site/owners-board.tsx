@@ -3,6 +3,7 @@
  * finish by season, and the full all-time table for anyone who wants every column.
  */
 import Link from "next/link";
+import { TeamLogo, latestTeamName } from "@/components/site/TeamLogo";
 import type { League } from "@/lib/site/model";
 import type { OwnerSummary } from "@/lib/site/owners";
 import type { RankingRow } from "@/lib/hardware/holdings";
@@ -17,7 +18,7 @@ function OwnerCard({ L, s, trophies }: { L: League; s: OwnerSummary; trophies: n
   return (
     <Link className={o.current ? "ocard" : "ocard former"} href={`/owners/${s.ownerId}`} style={{ "--oc": L.ownerColor(s.ownerId) } as React.CSSProperties}>
       <span className="ocard-head">
-        <Chip L={L} ownerId={s.ownerId} size={44} />
+        {latestTeamName(L, s.ownerId) ? <TeamLogo L={L} name={latestTeamName(L, s.ownerId)!} size={48} /> : <Chip L={L} ownerId={s.ownerId} size={44} />}
         <span>
           <b>{o.name}</b>
           <small>{span(s.seasons)} · {s.seasons.length} {s.seasons.length === 1 ? "season" : "seasons"}{o.current ? "" : " · former"}</small>
