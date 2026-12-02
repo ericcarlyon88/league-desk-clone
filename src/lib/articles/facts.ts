@@ -15,7 +15,7 @@ import { powerRankings } from "@/lib/site/power";
 import { pts, record } from "@/lib/site/format";
 import { seasonStats } from "@/lib/analytics/season";
 
-export const ARTICLE_TYPES = ["recap", "power-rankings", "waiver-wire", "playoff-picture", "preview", "season-review"] as const;
+export const ARTICLE_TYPES = ["recap", "power-rankings", "waiver-wire", "playoff-picture", "preview", "playoff-preview", "championship", "season-review"] as const;
 export type ArticleType = (typeof ARTICLE_TYPES)[number];
 
 export type FactPack = {
@@ -50,10 +50,24 @@ export function weekFor(L: League, type: ArticleType): number | null {
       return s.standingsThrough >= 1 && s.standingsThrough <= s.regularWeeks ? s.standingsThrough : null;
     case "preview":
     case "waiver-wire":
-      return s.complete ? null : s.decidedThrough + 1;    case "season-review":
+      return s.complete ? null : s.decidedThrough + 1;
+    case "playoff-preview":
+      // Once, between the last regular-season week and the first playoff week.
+      return !s.complete && s.decidedThrough === s.regularWeeks ? s.regularWeeks + 1 : null;
+    case "championship":
+      return s.complete ? finalWeek(L, s.year) : null;
+    case "season-review":
       return null;
   }
 }
+
+/** The week of a season's championship game (the last week with a championship-bracket game), or null. */
+function finalWeek(L: League, year: number): number | null {
+  const ws = L.gamesOf(year).filter((g) => g.isPlayoff && (g.playoffTier === "WINNERS_BRACKET" || g.playoffTier === null) && g.awayClubId !== null).map((g) => g.matchupPeriod);
+  return ws.length ? Math.max(...ws) : null;
+}
+
+const ORDINAL = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
 
 /** Standings as they stood after `week` (regular season only): record, then points for. */
 function standingsAsOf(L: League, year: number, week: number) {
@@ -229,6 +243,9 @@ export async function factsFor(db: Db, L: League, type: ArticleType, year: numbe
     };
   }
 
+  if (type === "playoff-preview") return playoffPreviewFacts(L, year);
+  if (type === "championship") return championshipFacts(L, year);
+
   // preview: the matchups of `week`, with everything as it stood after the week before.
   const before = week - 1;
   if (before < 1 || !weekVerified(L, year, before)) return null;
@@ -261,6 +278,92 @@ export async function factsFor(db: Db, L: League, type: ArticleType, year: numbe
         const k = keys.get(`${g.homeClubId}:${g.awayClubId}`);
         return { home: side(g.homeClubId), away: side(g.awayClubId!), keyGame: k?.level ? { label: k.level === "key" ? "Key playoff game" : "Game to watch", swingPoints: Math.round(k.swing * 100) } : null };
       }),
+    },
+  };
+}
+
+/**
+ * The playoff preview: the bracket as ESPN set it after the regular season, every seed with its season, the byes, and
+ * the first-round games. Only once ESPN has made the playoff games, and only if every regular-season week is verified.
+ */
+export function playoffPreviewFacts(L: League, year: number): FactPack | null {
+  const s = L.season(year);
+  if (!s || s.decidedThrough < s.regularWeeks) return null;
+  for (let w = 1; w <= s.regularWeeks; w++) if (!weekVerified(L, year, w)) return null;
+  const week = s.regularWeeks + 1;
+  const isWinners = (g: { isPlayoff: boolean; playoffTier: string | null }) => g.isPlayoff && (g.playoffTier === "WINNERS_BRACKET" || g.playoffTier === null);
+  const seen = new Set<string>();
+  const games = [...L.gamesOf(year), ...L.schedule.filter((g) => g.season === year)]
+    .filter((g) => g.matchupPeriod === week && g.awayClubId !== null && isWinners(g))
+    .filter((g) => {
+      const k = `${g.homeClubId}:${g.awayClubId}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  if (!games.length) return null;
+  const st = new Map(L.stats(year).map((x) => [x.clubId, x]));
+  const power = new Map(powerRankings(L.gamesOf(year), s.regularWeeks).map((r) => [r.clubId, r.rank]));
+  const seeded = L.teamsOf(year).filter((t) => t.playoffSeed != null && t.playoffSeed <= s.playoffTeams).sort((a, b) => a.playoffSeed! - b.playoffSeed!);
+  if (!seeded.length) return null;
+  const side = (club: number) => {
+    const t = L.teamsOf(year).find((x) => x.clubId === club);
+    const x = st.get(club);
+    return { ...team(L, year, club), seed: t?.playoffSeed ?? null, record: x ? record(x.wins, x.losses, x.ties) : "", pointsFor: x ? pts(x.pointsForCenti) : "", powerRank: power.get(club) ?? null };
+  };
+  const playing = new Set(games.flatMap((g) => [g.homeClubId, g.awayClubId!]));
+  const at = oddsAt(L, s.regularWeeks);
+  const by = new Map((at?.odds ?? []).map((o) => [o.clubId, o]));
+  return {
+    type: "playoff-preview", season: year, week,
+    brief: `A preview of the ${year} playoffs: the bracket, every seed and how it got there, the teams with a bye, and the first-round games. Written before the games, so never say who won.`,
+    facts: {
+      season: year,
+      playoffWeek: week,
+      playoffTeams: s.playoffTeams,
+      seeds: seeded.map((t) => ({ ...side(t.clubId), firstRound: playing.has(t.clubId) ? "plays" : "bye", titleChance: by.get(t.clubId) ? pct(by.get(t.clubId)!.title) : null })),
+      firstRoundGames: games.map((g) => ({ higherSeed: side((L.teamsOf(year).find((t) => t.clubId === g.homeClubId)?.playoffSeed ?? 99) <= (L.teamsOf(year).find((t) => t.clubId === g.awayClubId)?.playoffSeed ?? 99) ? g.homeClubId : g.awayClubId!), lowerSeed: side((L.teamsOf(year).find((t) => t.clubId === g.homeClubId)?.playoffSeed ?? 99) <= (L.teamsOf(year).find((t) => t.clubId === g.awayClubId)?.playoffSeed ?? 99) ? g.awayClubId! : g.homeClubId) })),
+      missedThePlayoffs: L.teamsOf(year).filter((t) => !seeded.includes(t)).map((t) => side(t.clubId)).map(({ team: tm, owner, record: r }) => ({ team: tm, owner, record: r })),
+      note: "Title chances come from 20,000 simulated finishes; they are estimates, not promises.",
+    },
+  };
+}
+
+/**
+ * The championship recap: the final, the champion's road through the bracket, and the name going on the trophy.
+ * Only when every championship-bracket game has complete lineups.
+ */
+export function championshipFacts(L: League, year: number): FactPack | null {
+  const s = L.season(year);
+  const fw = finalWeek(L, year);
+  if (!s?.complete || fw == null) return null;
+  const champ = L.teamsOf(year).find((t) => t.finalRank === 1);
+  const runner = L.teamsOf(year).find((t) => t.finalRank === 2);
+  if (!champ) return null;
+  const bracket = L.gamesOf(year).filter((g) => g.isPlayoff && (g.playoffTier === "WINNERS_BRACKET" || g.playoffTier === null) && g.awayClubId !== null);
+  if (bracket.some((g) => g.homeLineupComplete === false || g.awayLineupComplete === false)) return null;
+  const mine = bracket.filter((g) => g.homeClubId === champ.clubId || g.awayClubId === champ.clubId).sort((a, b) => a.matchupPeriod - b.matchupPeriod);
+  const final = mine[mine.length - 1];
+  if (!final || final.matchupPeriod !== fw) return null;
+  const game = (g: (typeof mine)[number]) => {
+    const home = g.homeClubId === champ.clubId;
+    return { week: g.matchupPeriod, opponent: team(L, year, home ? g.awayClubId : g.homeClubId), championPoints: pts(home ? g.homePointsCenti : g.awayPointsCenti), opponentPoints: pts(home ? g.awayPointsCenti : g.homePointsCenti), margin: pts(Math.abs(g.homePointsCenti - g.awayPointsCenti)), wonOnBenchTiebreak: g.homePointsCenti === g.awayPointsCenti };
+  };
+  const x = L.stats(year).find((r) => r.clubId === champ.clubId);
+  const titles = L.teams.filter((t) => t.ownerId === champ.ownerId && t.finalRank === 1 && t.season <= year).length;
+  const who = team(L, year, champ.clubId);
+  return {
+    type: "championship", season: year, week: fw,
+    brief: `The ${year} championship: the final, the champion's road through the playoffs, and the name engraved on the league trophy. Past tense.`,
+    facts: {
+      season: year,
+      champion: { ...who, seed: champ.playoffSeed, regularSeasonRecord: x ? record(x.wins, x.losses, x.ties) : null, pointsFor: x ? pts(x.pointsForCenti) : null },
+      runnerUp: runner ? { ...team(L, year, runner.clubId), seed: runner.playoffSeed } : null,
+      final: game(final),
+      roadToTheTitle: mine.map(game),
+      engraving: `${who.owner} · ${who.team} · ${year}`,
+      ownersLeagueTitle: `${ORDINAL[titles - 1] ?? "another"} league title`,
+      trophy: "The Champs Cup",
     },
   };
 }

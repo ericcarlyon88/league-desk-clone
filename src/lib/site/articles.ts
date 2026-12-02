@@ -12,6 +12,8 @@ export const TYPE_LABEL: Record<string, string> = {
   "waiver-wire": "Waiver Wire",
   "playoff-picture": "Playoff Picture",
   preview: "Week Preview",
+  "playoff-preview": "Playoff Preview",
+  championship: "Championship",
   "season-review": "Season in Review",
   custom: "Feature",
 };

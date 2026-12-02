@@ -163,9 +163,7 @@ export async function draftArticle(db: Db, L: League, type: ArticleType, opts: {
   const names = await knownNames(db, L);
   const checkOf = (d: Draft) => factCheck(`${d.title}\n${d.dek}\n${d.body}`, pack.facts, names);
   const problemsOf = (c: ReturnType<typeof factCheck>) => [...c.badNumbers.map((n) => `number not in the data: ${n}`), ...c.badNames.map((n) => `name not in this week's data: ${n}`)];
-  const styleOf = (d: Draft) => styleProblems(`${d.title}
-${d.dek}
-${d.body}`);
+  const styleOf = (d: Draft) => styleProblems(`${d.title}\n${d.dek}\n${d.body}`);
   let draft = await writeDraft(pack);
   let check = checkOf(draft);
   let style = styleOf(draft);

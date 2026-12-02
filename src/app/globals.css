@@ -940,6 +940,8 @@ html[data-theme="paper"] :is(.lk, .lk-rafters, .lk-open, .hn-big, .race, .potw-m
 .tc-team { display: inline-flex; align-items: center; gap: var(--sp-2); }
 .tc-team img { flex: none; }
 
+.art-plate { display: inline-grid; margin: 0 0 var(--sp-5); min-width: min(100%, 320px); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

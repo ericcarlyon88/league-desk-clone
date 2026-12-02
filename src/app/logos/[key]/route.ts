@@ -14,5 +14,5 @@ export async function GET(req: Request, { params }: { params: Promise<{ key: str
   let svg = renderTeamLogo(name, { uid: `${key}${inactive ? "i" : ""}`, inactive });
   // Its own stylesheet, so the file animates anywhere it's shown (an <img> runs an SVG's own CSS).
   svg = svg.replace('class="tl', `class="tl${live ? " tl-live" : ""}`).replace("</defs>", `</defs><style>${TEAM_LOGO_CSS}</style>`);
-  return new Response(svg, { headers: { "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800" } });
+  return new Response(svg, { headers: { "Content-Type": "image/svg+xml; charset=utf-8", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'", "X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800" } });
 }
