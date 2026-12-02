@@ -12,23 +12,35 @@ import { articles, articleSchedules } from "@/db/schema";
 import { league } from "@/config/league";
 import { playerDirectory } from "@/lib/data/league";
 import type { League } from "@/lib/site/model";
-import { buildFacts, recapFacts, seasonReviewFacts, type ArticleType, type FactPack } from "./facts";
+import { buildFacts, factsFor, type ArticleType, type FactPack } from "./facts";
 import { factCheck } from "./factcheck";
 
 const MODEL = "claude-opus-5-5";
 
 const SYSTEM = `You write for League Desk, the website of a ten-team PPR fantasy football league among friends.
-Voice: a sharp, warm sports columnist. Specific, a little playful, never mean. Plain words, short paragraphs.
+Voice: a sharp, warm sports columnist. Specific, a little playful, never mean. Lead with the most interesting fact, not
+a summary. Vary how sentences start; don't open sentence after sentence with an owner's or a team's name.
 
-Rules you must follow exactly:
-- Use only the facts you are given. Never add a number, score, record, stat, name, date or claim that is not in them.
-- Copy numbers exactly as written in the facts (178.50, 7-5, 98%). Do not round, convert or add them up yourself.
+Facts only. These rules are absolute:
+- Use only the facts you are given. Never add a number, score, record, stat, name, year, date or event that is not in
+  them. Never mention any other season, past or future, and never predict what comes next.
+- No claims the facts don't show: no causes ("which explains the title", "gave them an edge"), no judgments of how a
+  team looked or played ("rarely looked out of place", "dominant", "surprise", "Cinderella") unless a fact states it
+  outright, and no guesses about anyone's feelings or plans.
+- You may compare facts that are given (a 5 seed reaching the final, the points leader finishing third), and say so
+  plainly.
+- Copy numbers exactly as written in the facts (178.50, 7-5, 98%). Do not round, convert, add, subtract or count them
+  into new numbers. Write small counts as words (two, three).
 - Name teams, owners and players exactly as written in the facts. Use full player names.
-- Do not mention anything outside the facts: no real NFL news, injuries, trades or opinions about real people beyond the league.
 - Ties broken by bench points are wins, not ties.
-- Format: plain text paragraphs separated by blank lines, at most three sentences each. Use a few section headings that start with "## ". A short list is allowed as lines that each start with "- ". No other markdown, no bold, no tables.
-- Standings: never list every team's record in a paragraph. When you cover the standings, write one or two sentences on the race, then put a line containing only [[standings]]; the site prints the full table there. Use [[standings]] at most once.
-- Length: 350 to 600 words.`;
+
+Format:
+- Plain text paragraphs separated by blank lines, two or three sentences each. Three or four section headings that
+  start with "## ". A short list is allowed as lines that each start with "- ". No other markdown, no bold, no tables.
+- Standings or final places: one or two sentences on the story, then a line containing only [[standings]]; the site
+  prints the full table there. Use [[standings]] at most once, and don't repeat every team's record in prose after it.
+- Mention each team by name no more than a few times; use "the champions", "the 5 seed" and the like in between.
+- Length: 350 to 550 words.`;
 
 const OUTPUT_SCHEMA = {
   type: "object",
@@ -90,8 +102,8 @@ export type DraftResult = { status: "skipped"; reason: string } | { status: "sch
  */
 export async function draftArticle(db: Db, L: League, type: ArticleType, opts: { force?: boolean; actor?: string; /** Catch-up: a past week (recap) or season (season-review). Published as soon as it passes. */ target?: { year: number; week?: number } } = {}): Promise<DraftResult> {
   const t = opts.target;
-  const pack = t ? (type === "season-review" ? await seasonReviewFacts(db, L, t.year) : type === "recap" && t.week ? await recapFacts(db, L, t.year, t.week) : null) : await buildFacts(db, L, type);
-  if (!pack) return { status: "skipped", reason: "nothing to write about this week" };
+  const pack = t ? await factsFor(db, L, type, t.year, t.week ?? 0) : await buildFacts(db, L, type);
+  if (!pack) return { status: "skipped", reason: "can't be written from fully verified data, or nothing to write about" };
   const [slot] = t ? [] : await db.select().from(articleSchedules).where(eq(articleSchedules.type, type));
   if (slot && !opts.force) {
     if (!slot.enabled) return { status: "skipped", reason: "this article type is switched off" };
@@ -138,4 +150,9 @@ export async function publishDue(db: Db, now = new Date()): Promise<number[]> {
     out.push(a.id);
   }
   return out;
+}
+
+/** Re-runs the fact check on an article after an admin edits it, against the same facts it was written from. */
+export async function recheckArticle(db: Db, L: League, a: { body: string; title: string; dek: string | null; facts: unknown }) {
+  return factCheck(`${a.title}\n${a.dek ?? ""}\n${a.body}`, a.facts, await knownNames(db, L));
 }

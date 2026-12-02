@@ -65,3 +65,30 @@ export function seasonOdds(L: League): SeasonOdds | null {
   memo.set(key, out);
   return out;
 }
+
+/**
+ * Playoff chances and key games as they stood after a past week of the current season (for articles written about
+ * that week). Same simulation as seasonOdds, with only the games up to `through` counted as played.
+ */
+export function oddsAt(L: League, through: number): { odds: TeamOdds[]; keys: KeyGame[] } | null {
+  const s = L.current;
+  if (!s || s.complete || through < ODDS_FROM_WEEK - 1 || through >= s.regularWeeks || through > s.standingsThrough) return null;
+  const clubs = L.teamsOf(s.year).map((t) => t.clubId);
+  const divisionOf = new Map(L.teamsOf(s.year).map((t) => [t.clubId, t.divisionId] as const));
+  const regular = L.gamesOf(s.year).filter((g) => !g.isPlayoff && g.awayClubId !== null && g.matchupPeriod <= s.regularWeeks);
+  const future = L.schedule.filter((g) => g.season === s.year && !g.isPlayoff && g.matchupPeriod <= s.regularWeeks);
+  const played = regular.filter((g) => g.matchupPeriod <= through);
+  const remaining = [...regular.filter((g) => g.matchupPeriod > through), ...future].map((g) => ({ week: g.matchupPeriod, homeClubId: g.homeClubId, awayClubId: g.awayClubId! }));
+  const main = simulate({ clubs, played, remaining, playoffTeams: s.playoffTeams, divisionOf, sims: 20000 });
+  const rec = new Map(clubs.map((c) => [c, { clubId: c, wins: 0, losses: 0, ties: 0, pfCenti: 0 }]));
+  for (const g of played) {
+    const h = rec.get(g.homeClubId)!, a = rec.get(g.awayClubId!)!;
+    h.pfCenti += g.homePointsCenti;
+    a.pfCenti += g.awayPointsCenti;
+    if (g.winner === "home") (h.wins++, a.losses++);
+    else if (g.winner === "away") (a.wins++, h.losses++);
+    else (h.ties++, a.ties++);
+  }
+  const keys = keyGames({ games: main.games, odds: main.teams, standings: [...rec.values()], playoffTeams: s.playoffTeams, nameOf: (c) => L.team(s.year, c)?.name ?? "A team" });
+  return { odds: main.teams, keys };
+}
