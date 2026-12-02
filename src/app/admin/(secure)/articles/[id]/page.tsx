@@ -14,7 +14,7 @@ import { discardAction, editAction, holdAction, publishNowAction, rewriteAction 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Article draft" };
 
-type Check = { passed?: boolean; checked?: number; names?: number; badNumbers?: string[]; badNames?: string[]; facts?: unknown };
+type Check = { passed?: boolean; checked?: number; names?: number; badNumbers?: string[]; badNames?: string[]; facts?: unknown; fixes?: string[] };
 
 /** One draft as it would read, with the fact check behind it and the facts it was written from. */
 export default async function AdminArticle({ params }: { params: Promise<{ id: string }> }) {
@@ -49,6 +49,7 @@ export default async function AdminArticle({ params }: { params: Promise<{ id: s
             <p style={{ marginTop: 8, fontSize: 15 }}>{fc.checked ?? 0} numbers and {fc.names ?? 0} names checked against this week&rsquo;s data.</p>
             {!!fc.badNumbers?.length && <p style={{ marginTop: 8 }}><b>Numbers not in the data:</b> {fc.badNumbers.join(", ")}</p>}
             {!!fc.badNames?.length && <p style={{ marginTop: 8 }}><b>Names not in this week&rsquo;s data:</b> {fc.badNames.join(", ")}</p>}
+            {!!fc.fixes?.length && <p style={{ marginTop: 8 }}><b>Fixed automatically:</b> {fc.fixes.join(" · ")}</p>}
             {a.scheduledFor && a.status === "scheduled" && <p style={{ marginTop: 8 }}>Publishes {dateTimeLabel(a.scheduledFor)}.</p>}
           </div>
         </aside>
