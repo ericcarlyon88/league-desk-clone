@@ -754,6 +754,10 @@ details.more-table > summary:focus-visible { outline: 2px solid var(--gold); out
 .roll-cell .muted { font-size: var(--fs-body-s); }
 @media (max-width: 760px) { .roll-row { grid-template-columns: 56px minmax(0, 1fr); } .roll-row .roll-cell { grid-column: 2; } .roll-yr { grid-row: 1 / span 3; } }
 
+/* Home: on phones the standings come before last week's results (league decision, Dec 2026). */
+.home-flow { display: flex; flex-direction: column; }
+@media (max-width: 760px) { .home-standings { order: -1; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

@@ -94,6 +94,9 @@ export default async function Home() {
 
       {ls && <LiveScores L={L} live={ls} />}
 
+      {/* On phones the standings come first (CSS order), then last week's results. */}
+      <div className="home-flow">
+      <div className="home-results">
       <Sec id="scores" title={`Week ${lastWeek} results`} more={{ href: `/seasons/${s.year}#results`, label: "Every week" }}>
         {games.length ? (
           <div className="grid" style={{ "--min": "300px" } as React.CSSProperties}>
@@ -114,7 +117,8 @@ export default async function Home() {
         </Sec>
       )}
 
-      <div className="cols c21">
+      </div>
+      <div className="cols c21 home-standings">
         <Sec id="standings" title="Standings" more={{ href: `/seasons/${s.year}`, label: "Full table" }} note={`Through week ${s.standingsThrough}. Top ${s.playoffTeams} make the playoffs (dashed line).${hasDivisions(s) ? " Division winners are seeded first." : ""}`}>
           <div className="tbl">
             <table style={{ "--tmin": hasDivisions(s) ? "370px" : "340px" } as React.CSSProperties}>
@@ -162,6 +166,7 @@ export default async function Home() {
             )}
           </Sec>
         )}
+      </div>
       </div>
 
       <AwardRaces L={L} h={race} />
