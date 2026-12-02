@@ -83,6 +83,7 @@ export default async function Home() {
         )}
       </PageHead>
 
+      <div className="home-tiles">
       <Tiles>
         {high && (
           <Tile label={`Week ${lastWeek} high`} variant="m" value={pts(high.centi)} sub={L.team(s.year, high.clubId)?.name} />
@@ -92,21 +93,15 @@ export default async function Home() {
         {leaderPF && <Tile label="Points leader" variant="s" value={leaderPF.team.name} sub={`${pts(leaderPF.stats.pointsForCenti)} points for`} />}
         {prevChamp && prev && <Tile hi label={`${prev.year} champion`} variant="s" value={prevChamp.name} sub={prevChamp.ownerName ?? ""} href={`/seasons/${prev.year}`} />}
       </Tiles>
+      </div>
 
-      <nav className="jump" aria-label="On this page">
-        {ls && <a href="#live">Live</a>}
-        <a href="#standings">Standings</a>
-        <a href="#odds">Chances</a>
-        <a href="#scores">Results</a>
-        {race && !race.final && <a href="#races">Award races</a>}
-        <a href="#more">More</a>
-      </nav>
 
-      {ls && <div id="live"><LiveScores L={L} live={ls} /></div>}
+      {ls && <div id="live"><PhoneFold summary={`Week ${ls.week} live scores`}><LiveScores L={L} live={ls} /></PhoneFold></div>}
 
       {/* On phones the standings come first (CSS order), then last week's results. */}
       <div className="home-flow">
       <div className="home-results">
+      <PhoneFold summary={`Week ${lastWeek} results`}>
       <Sec id="scores" title={`Week ${lastWeek} results`} more={{ href: `/seasons/${s.year}#results`, label: "Every week" }}>
         {games.length ? (
           <div className="grid" style={{ "--min": "300px" } as React.CSSProperties}>
@@ -118,13 +113,16 @@ export default async function Home() {
           <EmptyState title="No results yet">The first week's scores appear once they're checked.</EmptyState>
         )}
       </Sec>
+      </PhoneFold>
 
       {odds && watchList.length > 0 && (
+        <PhoneFold summary={`Week ${watchWeek}: games to watch`}>
         <Sec id="games-to-watch" title={`Week ${watchWeek}: games to watch`} more={{ href: "/playoff-chances#key-games", label: "Every key game" }} note="The games that move the playoff race most, from the playoff chances simulation.">
           <div className="grid" style={{ "--min": "min(100%, 340px)" } as React.CSSProperties}>
             {watchList.map((k) => <KeyGameCard key={`${k.homeClubId}-${k.awayClubId}`} L={L} season={s.year} k={k} compact />)}
           </div>
         </Sec>
+        </PhoneFold>
       )}
 
       </div>
@@ -179,8 +177,8 @@ export default async function Home() {
       </div>
       </div>
 
-      <AwardRaces L={L} h={race} />
-      <NewlyEngraved L={L} holdings={held.holdings} />
+      {race && !race.final && <PhoneFold summary={`${race.year} award races`}><AwardRaces L={L} h={race} /></PhoneFold>}
+      <PhoneFold summary="Engraved on the Trophy case"><NewlyEngraved L={L} holdings={held.holdings} /></PhoneFold>
 
       <div id="more">
       <PhoneFold summary="More: latest articles and new hardware">

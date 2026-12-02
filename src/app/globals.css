@@ -665,8 +665,9 @@ tr[tabindex]:focus-visible { outline: 2px solid var(--gold); outline-offset: -2p
 
 /* Tab bars scroll sideways on phones instead of wrapping onto a second row. */
 @media (max-width: 600px) {
-  .toolbar .seg[role="tablist"] { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
-  .toolbar .seg[role="tablist"]::-webkit-scrollbar { display: none; }
+  /* Phones: every tab in view at once (a grid), never scrolled off the side where it can't be seen. */
+  .toolbar .seg[role="tablist"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; width: 100%; padding: 0; }
+  .toolbar .seg[role="tablist"] > button { margin: 0; border-radius: 6px !important; justify-content: center; white-space: normal; text-align: center; line-height: 1.1; padding: 6px 8px; }
 }
 
 .subtabs { margin-top: var(--sp-5); }
@@ -790,6 +791,14 @@ details.more-table > summary:focus-visible { outline: 2px solid var(--gold); out
   .jump a { flex: none; font: 600 var(--fs-body-s)/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; padding: 10px 14px; border: 1px solid var(--ctl); border-radius: 999px; color: var(--paper); text-decoration: none; }
 }
 .phone-fold > summary { cursor: pointer; font: 700 var(--fs-body)/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--ctl); border-radius: 999px; display: inline-block; margin-top: var(--sp-6); }
+/* Phones: folded sections read as a tidy list of rows, each opening in place. */
+@media (max-width: 760px) {
+  .phone-fold > summary { display: flex !important; justify-content: space-between; align-items: center; width: 100%; margin-top: var(--sp-2); border-radius: 8px; background: var(--ink-2); }
+  .phone-fold > summary::after { content: "+"; font: 700 var(--fs-h3)/1 var(--mono); color: var(--gold); }
+  .phone-fold[open] > summary::after { content: "–"; }
+  .phone-fold > summary::-webkit-details-marker { display: none; }
+  .home-tiles .tile:nth-child(n+3) { display: none; }
+}
 .phone-fold[open] > summary { display: none; }
 @media (max-width: 760px) { .phone-fold[open] > summary { display: inline-block; } }
 .phone-fold > summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
@@ -829,6 +838,20 @@ details.more-table > summary:focus-visible { outline: 2px solid var(--gold); out
 .lineup { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .lineup li { padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: 8px; background: var(--ink-2); }
 .lineup b { font: 800 var(--fs-name)/1 var(--mono); color: var(--gold); margin-right: 4px; }
+
+/* Sub-tab dropdown on phones; dropdown pickers (Stats, Players); Playoffs list; tied-game note. */
+.subtabs-pick { display: none; max-width: 320px; margin-bottom: var(--sp-3); }
+@media (max-width: 600px) { .subtabs-pick { display: grid; } .subtabs-bar { display: none; } }
+.pickers { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-4); align-items: end; }
+.odds-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.odds-list li { display: grid; grid-template-columns: 32px minmax(0, 1fr) 130px; gap: var(--sp-3); align-items: center; padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--line); }
+.odds-list li:last-child { border-bottom: 0; }
+.odds-list li.cut { border-bottom: 2px dashed var(--gold); }
+.odds-seed { font: 800 var(--fs-h3)/1 var(--display); text-align: right; }
+@media (max-width: 420px) { .odds-list li { grid-template-columns: 24px minmax(0, 1fr) 96px; padding: var(--sp-2) var(--sp-3); } .odds-list .pctcell { min-width: 0; grid-template-columns: 40px 1fr; } }
+.tie-note { font-weight: 600; color: var(--gold); font-size: var(--fs-mono-s); }
+/* Playoffs › advanced table on phones: give each chance its own line so numbers never overlap. */
+@media (max-width: 760px) { .pctcell { min-width: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
