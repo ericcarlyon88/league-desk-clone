@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-export type CaseWinner = { year: number; owner: string; ownerId: number | null; team: string; record: string; seed: number | null; final: string; titleNo: number; champion: boolean };
+export type CaseWinner = { year: number; owner: string; ownerId: number | null; team: string; logo?: string; record: string; seed: number | null; final: string; titleNo: number; champion: boolean };
 export type CaseSet = { key: string; name: string; svg: string; list: CaseWinner[] };
 
 const label = (key: string) => (key === "league" ? "League" : key === "east" ? "East" : "West");
@@ -112,7 +112,7 @@ export function TrophyCase({ sets }: { sets: CaseSet[] }) {
                       >
                         <td className="num">{w.year}</td>
                         <td>{w.owner}</td>
-                        <td>{w.team}</td>
+                        <td><span className="tc-team">{w.logo && <img src={w.logo} width={24} height={24} alt="" loading="lazy" />}{w.team}</span></td>
                         <td className="num">{S.key === "league" ? w.final : w.record}</td>
                       </tr>
                     );

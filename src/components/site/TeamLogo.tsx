@@ -3,18 +3,12 @@
  * 40px and up animate (still for reduced-motion visitors), smaller ones in lists stay still.
  */
 import type { League } from "@/lib/site/model";
-import { logoKey } from "./team-logos";
+import { logoSrc } from "./logo-src";
+
+export { logoSrc };
 
 /** True when the name belongs to a team in the current season. */
 export const isActiveTeamName = (L: League, name: string) => !!L.current && L.teamsOf(L.current.year).some((t) => t.name === name);
-
-export function logoSrc(name: string, opts: { inactive?: boolean; animate?: boolean } = {}) {
-  const q = new URLSearchParams();
-  if (opts.inactive) q.set("i", "1");
-  if (opts.animate) q.set("a", "1");
-  q.set("n", name);
-  return `/logos/${logoKey(name) || "team"}.svg?${q}`;
-}
 
 export function TeamLogo({ L, name, size = 32, animate, className }: { L: League; name: string; size?: number; animate?: boolean; className?: string }) {
   const inactive = !isActiveTeamName(L, name);

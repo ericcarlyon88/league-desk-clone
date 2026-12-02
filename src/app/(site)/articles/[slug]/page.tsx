@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { ArticleBody } from "@/components/site/ArticleBody";
+import { TeamLogo } from "@/components/site/TeamLogo";
 import { getLeague } from "@/lib/site/model";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getDb } from "@/db/client";
@@ -36,7 +38,10 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         <p className="byline" style={{ marginTop: 12 }}>The Desk · {dateLabel(a.publishedAt, league().timezone)}</p>
       </PageHead>
       <div className="cols c21 sec">
-        <ArticleBody body={a.body} facts={(a.factCheck as { facts?: unknown } | null)?.facts} activeTeams={L.current ? L.teamsOf(L.current.year).map((t) => t.name) : undefined} />
+        <div>
+          {a.type === "championship" && a.season != null && <ChampionPlate L={L} year={a.season} />}
+          <ArticleBody body={a.body} facts={(a.factCheck as { facts?: unknown } | null)?.facts} activeTeams={L.current ? L.teamsOf(L.current.year).map((t) => t.name) : undefined} />
+        </div>
         <aside>
           <div className="factbox">
             <p className="kicker" style={{ color: "var(--win)" }}>Fact check passed</p>
@@ -48,5 +53,18 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         </aside>
       </div>
     </>
+  );
+}
+
+/** Championship articles open with the new nameplate from the trophy case, linked to it. */
+function ChampionPlate({ L, year }: { L: Awaited<ReturnType<typeof getLeague>>; year: number }) {
+  const t = L.teamsOf(year).find((x) => x.finalRank === 1);
+  if (!t) return null;
+  return (
+    <Link className="plate-card league art-plate" href={`/trophy-case?set=league&year=${year}`}>
+      <small>Engraved on The Champs Cup · {year}</small>
+      <b>{L.owner(t.ownerId)?.name ?? t.ownerName ?? ""}</b>
+      <span className="tc-team"><TeamLogo L={L} name={t.name} size={24} />{t.name}</span>
+    </Link>
   );
 }

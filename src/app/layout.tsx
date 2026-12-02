@@ -3,6 +3,7 @@ import { Barlow_Condensed, JetBrains_Mono, Source_Serif_4 } from "next/font/goog
 import { league } from "@/config/league";
 import { currentSeason } from "@/lib/current-season";
 import { FounderProvider } from "@/components/hardware/founder-context";
+import { cookies } from "next/headers";
 import "./globals.css";
 
 // Display face for headings, labels and the hardware cards (their SVG text asks for "Barlow Condensed").
@@ -15,10 +16,14 @@ export function generateMetadata(): Metadata {
   return { title: { default: `${cfg.siteName} · ${cfg.leagueName}`, template: `%s · ${cfg.siteName}` }, description: cfg.tagline };
 }
 
-export const viewport: Viewport = { themeColor: "#0b0d12", colorScheme: "dark" };
+export async function generateViewport(): Promise<Viewport> {
+  const paper = (await cookies()).get("ld-theme")?.value === "paper";
+  return { themeColor: paper ? "#f4f1e8" : "#0b0d12", colorScheme: paper ? "light" : "dark" };
+}
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const cfg = league();
+  const theme_ = (await cookies()).get("ld-theme")?.value === "paper" ? "paper" : "dark";
   // The league file can recolour the site; every other token derives from these three.
   const theme = {
     "--color-ink": cfg.colors.ink,
@@ -26,7 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     "--color-accent": cfg.colors.accent,
   } as React.CSSProperties;
   return (
-    <html lang="en" className={`${display.variable} ${serif.variable} ${mono.variable}`} style={theme}>
+    <html lang="en" data-theme={theme_} className={`${display.variable} ${serif.variable} ${mono.variable}`} style={theme}>
       <body>
         {/* Seasons the league has run before this one: the Founder award shows a star for each. */}
         <FounderProvider value={{ since: cfg.firstSeason, seasons: Math.max(0, currentSeason() - cfg.firstSeason), league: cfg.leagueName }}>{children}</FounderProvider>

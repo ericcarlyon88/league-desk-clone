@@ -26,6 +26,9 @@ export type Locker = {
   seasons: number;
   color: string;
   initials: string;
+  /** Logo image of the owner's latest team (set by the page). */
+  logo?: string;
+  team?: string;
   /** Hardware Score and its rank: null unless an admin has made points public. */
   score: number | null;
   rank: number | null;
