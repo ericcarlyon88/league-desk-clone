@@ -42,7 +42,10 @@ const OUTPUT_SCHEMA = {
 
 type Draft = { title: string; dek: string; body: string };
 
-export async function writeDraft(pack: FactPack, client = new Anthropic()): Promise<Draft> {
+/** The writer's key: ANTHROPIC_API_KEY, or CLAUDE_API_KEY (the name an older .env used). */
+export const writerKey = () => process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY || "";
+
+export async function writeDraft(pack: FactPack, client = new Anthropic({ apiKey: writerKey() })): Promise<Draft> {
   const response = await client.beta.messages.create({
     model: MODEL,
     max_tokens: 16000,

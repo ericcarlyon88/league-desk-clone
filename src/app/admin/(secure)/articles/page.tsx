@@ -7,6 +7,7 @@ import { TYPE_LABEL, articleHref } from "@/lib/site/articles";
 import { dateTimeLabel } from "@/lib/site/format";
 import { EmptyState, PageHead, Sec } from "@/components/site/ui";
 import { discardAction, draftNowAction, holdAction, publishNowAction } from "./actions";
+import { writerKey } from "@/lib/articles/write";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Articles" };
@@ -22,7 +23,7 @@ export default async function AdminArticles({ searchParams }: { searchParams: Pr
     db.select().from(articles).where(inArray(articles.status, ["published"])).orderBy(desc(articles.publishedAt)).limit(10),
   ]);
   const { ok } = await searchParams;
-  const hasKey = !!process.env.ANTHROPIC_API_KEY;
+  const hasKey = !!writerKey();
   const held = queue.filter((a) => a.status === "held" || a.status === "failed");
   const scheduled = queue.filter((a) => a.status === "scheduled" || a.status === "draft");
   return (

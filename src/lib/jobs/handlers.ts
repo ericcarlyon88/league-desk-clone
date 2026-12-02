@@ -16,7 +16,7 @@ import { eq } from "drizzle-orm";
 import { articleSchedules } from "@/db/schema";
 import { buildLeague } from "@/lib/site/model";
 import { ARTICLE_TYPES, type ArticleType } from "@/lib/articles/facts";
-import { draftArticle, publishDue } from "@/lib/articles/write";
+import { draftArticle, publishDue, writerKey } from "@/lib/articles/write";
 import { enqueue } from "./runner";
 import type { JobHandler, Recurring } from "./runner";
 
@@ -96,7 +96,7 @@ export const HANDLERS: Record<string, JobHandler> = {
    * Without an Anthropic API key nothing is drafted and the job says so.
    */
   "draft-articles": async ({ db, payload }) => {
-    if (!process.env.ANTHROPIC_API_KEY) return { skipped: "ANTHROPIC_API_KEY is not set on the server" };
+    if (!writerKey()) return { skipped: "ANTHROPIC_API_KEY is not set on the server" };
     const p = (payload as { type?: string; force?: boolean; actor?: string } | null) ?? {};
     const L = await buildLeague(db);
     const today = new Date(new Date().toLocaleString("en-US", { timeZone: league().timezone })).getDay();
