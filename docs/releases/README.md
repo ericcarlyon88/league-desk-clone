@@ -5,7 +5,8 @@ publishing; the first line is the release title.
 
 | Release | Date | What |
 |---|---|---|
-| [v0.1.27](v0.1.27.md) | draft | The article writer: Claude writes recaps, power rankings, waiver wire, playoff picture and previews; code fact check holds anything not in the data |
+| [v0.1.28](v0.1.28.md) | draft | Article catch-up: a Season in Review for 2013 to 2025 and Weekly Recaps for 2026 weeks 1 to 12 |
+| [v0.1.27](v0.1.27.md) | Dec 1, 2026 | The article writer: Claude writes recaps, power rankings, waiver wire, playoff picture and previews; code fact check holds anything not in the data |
 | [v0.1.26](v0.1.26.md) | Dec 1, 2026 | Simpler Home on phones, Record book pickers and tiebreaks, dropdown pickers, simple Playoffs with advanced details |
 | [v0.1.25](v0.1.25.md) | Dec 1, 2026 | League info page (PPR scoring, settings, ground rules), Power Rankings, every tab explained, catalog search folded |
 | [v0.1.24](v0.1.24.md) | Dec 1, 2026 | Search, season and owner honours, best and worst picks by wins added, shorter Home on phones, one type scale |

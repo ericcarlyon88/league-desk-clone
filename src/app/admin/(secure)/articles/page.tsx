@@ -6,7 +6,9 @@ import { requireAdmin } from "@/lib/auth/web";
 import { TYPE_LABEL, articleHref } from "@/lib/site/articles";
 import { dateTimeLabel } from "@/lib/site/format";
 import { EmptyState, PageHead, Sec } from "@/components/site/ui";
-import { discardAction, draftNowAction, holdAction, publishNowAction } from "./actions";
+import { catchUpAction, discardAction, draftNowAction, holdAction, publishNowAction } from "./actions";
+import { catchUpPlan } from "@/lib/articles/catchup";
+import { buildLeague } from "@/lib/site/model";
 import { writerKey } from "@/lib/articles/write";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +26,7 @@ export default async function AdminArticles({ searchParams }: { searchParams: Pr
   ]);
   const { ok } = await searchParams;
   const hasKey = !!writerKey();
+  const plan = await catchUpPlan(db, await buildLeague(db));
   const held = queue.filter((a) => a.status === "held" || a.status === "failed");
   const scheduled = queue.filter((a) => a.status === "scheduled" || a.status === "draft");
   return (
@@ -40,6 +43,14 @@ export default async function AdminArticles({ searchParams }: { searchParams: Pr
           </label>
           <button className="btn primary" type="submit" disabled={!hasKey}>Write a draft</button>
         </form>
+      </Sec>
+      <Sec title="Catch up" note="Writes the articles from before the writer was switched on: a Season in Review for every finished season, and a Weekly Recap for every verified week of this season, each with the standings as they stood that week. One article a minute; each publishes as soon as it passes the fact check, and anything that fails is held below.">
+        <p>{plan.missing.length ? <>{plan.missing.length} of {plan.all.length} articles still to write ({plan.missing.filter((x) => x.type === "season-review").length} season reviews, {plan.missing.filter((x) => x.type === "recap").length} weekly recaps), about {Math.round(plan.missing.length * 4)} cents in all.</> : <>All {plan.all.length} catch-up articles are written.</>}</p>
+        {plan.missing.length > 0 && (
+          <form action={catchUpAction} style={{ marginTop: 12 }}>
+            <button className="btn primary" type="submit" disabled={!hasKey}>Write the {plan.missing.length} catch-up articles</button>
+          </form>
+        )}
       </Sec>
       <Sec title={`Held (${held.length})`} note="Held by an admin or because the fact check failed. Nothing here is public.">
         {held.length ? <ArticleTable rows={held} /> : <EmptyState title="Nothing held">Articles stop here when the fact check finds a number or name that doesn&rsquo;t match the data.</EmptyState>}
