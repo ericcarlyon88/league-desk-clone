@@ -35,7 +35,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         title={a.title}
         lede={a.dek ?? undefined}
       >
-        <p className="byline" style={{ marginTop: 12 }}>The Desk · {dateLabel(a.date, league().timezone)}{a.archive && a.publishedAt && <span className="muted"> · From the archive, written {dateLabel(a.publishedAt, league().timezone)}</span>}</p>
+        <p className="byline" style={{ marginTop: 12 }}>The Desk · {dateLabel(a.date, league().timezone)}</p>
       </PageHead>
       <div className="cols c21 sec">
         <div>
