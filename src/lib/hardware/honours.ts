@@ -44,6 +44,8 @@ const MVP_POS = new Set(["QB", "RB", "WR", "TE"]);
 export type Pick = { slot: Slot; team: 1 | 2; player: HonourPlayer };
 export type ManagerRow = { clubId: number; ranks: [number, number, number]; avg: number; wins: number; losses: number; ties: number; pointsForCenti: number };
 
+export type PlayerValue = { playerId: number; clubId: number; name: string; position: string; wa: number; pts: number; weeks: number };
+
 /** The week's most valuable player (QB/RB/WR/TE), by Wins Added that week alone. */
 export type WeekStar = { week: number; playerId: number; name: string; position: string; clubId: number; pts: number; wa: number; swing: boolean };
 
@@ -54,6 +56,8 @@ export type SeasonHonours = {
   /** Last regular-season week counted. */
   through: number;
   weekStars: WeekStar[];
+  /** What each player was worth to each team he started for (every position): wins added, points, starts. */
+  values: PlayerValue[];
   /** Top three by wins added (QB/RB/WR/TE); [0] is the MVP. */
   mvp: HonourPlayer[];
   /** Top two; [0] is Manager of the Year. */
@@ -125,7 +129,7 @@ export function seasonHonours(s: SeasonCtx, partial = false): SeasonHonours | nu
   }
   const allPlay = (mine: number, others: number[]) => (others.length ? others.reduce((a, o) => a + (mine > o ? 1 : mine === o ? 0.5 : 0), 0) / others.length : 0);
 
-  type Acc = { name: string; position: string; pts: number; wa: number; swing: number; weeks: number; flex: number; flexWeeks: number; byWa: Map<number, number>; byPts: Map<number, number> };
+  type Acc = { name: string; position: string; pts: number; wa: number; swing: number; weeks: number; flex: number; flexWeeks: number; byWa: Map<number, number>; byPts: Map<number, number>; byWeeks: Map<number, number> };
   const tot = new Map<number, Acc>();
   const stars = new Map<number, WeekStar>();
   for (const l of started) {
@@ -140,7 +144,7 @@ export function seasonHonours(s: SeasonCtx, partial = false): SeasonHonours | nu
       const cur = stars.get(l.week);
       if (!cur || wa > cur.wa || (wa === cur.wa && l.pts > cur.pts)) stars.set(l.week, { week: l.week, playerId: l.playerId, name: l.name, position: l.position!, clubId: l.clubId, pts: l.pts, wa: Math.round(wa * 100) / 100, swing: S > o && S - delta < o });
     }
-    const t = tot.get(l.playerId) ?? { name: l.name, position: l.position!, pts: 0, wa: 0, swing: 0, weeks: 0, flex: 0, flexWeeks: 0, byWa: new Map(), byPts: new Map() };
+    const t = tot.get(l.playerId) ?? { name: l.name, position: l.position!, pts: 0, wa: 0, swing: 0, weeks: 0, flex: 0, flexWeeks: 0, byWa: new Map(), byPts: new Map(), byWeeks: new Map() };
     t.pts += l.pts;
     t.wa += wa;
     t.swing += S > o && S - delta < o ? 1 : 0;
@@ -151,6 +155,7 @@ export function seasonHonours(s: SeasonCtx, partial = false): SeasonHonours | nu
     }
     t.byWa.set(l.clubId, (t.byWa.get(l.clubId) ?? 0) + wa);
     t.byPts.set(l.clubId, (t.byPts.get(l.clubId) ?? 0) + l.pts);
+    t.byWeeks.set(l.clubId, (t.byWeeks.get(l.clubId) ?? 0) + 1);
     tot.set(l.playerId, t);
   }
   const top = (m: Map<number, number>) => [...m.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]![0];
@@ -189,6 +194,7 @@ export function seasonHonours(s: SeasonCtx, partial = false): SeasonHonours | nu
     final: regularDone(s),
     through: Math.min(s.standingsThrough, s.regularWeeks),
     weekStars: [...stars.values()].sort((a, b) => a.week - b.week),
+    values: [...tot.entries()].flatMap(([playerId, t]) => [...t.byWa.entries()].map(([clubId, wa]) => ({ playerId, clubId, name: t.name, position: t.position, wa: Math.round(wa * 100) / 100, pts: t.byPts.get(clubId) ?? 0, weeks: t.byWeeks.get(clubId) ?? 0 }))),
     mvp: rows.filter((x) => MVP_POS.has(x.position)).sort(byWa).slice(0, 3),
     moty,
     picks,

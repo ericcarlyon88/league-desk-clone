@@ -18,7 +18,10 @@ const WEEKS: { id: WeeksFilter; label: string }[] = [
   { id: "all", label: "All games" },
 ];
 
-type Search = { season?: string; pos?: string; owner?: string; weeks?: string };
+type Search = { season?: string; pos?: string; owner?: string; weeks?: string; all?: string };
+
+/** Rows sent by default: the table stays quick; "Show all" sends the rest. */
+const TOP = 250;
 
 export default async function Players({ searchParams }: { searchParams: Promise<Search> }) {
   const L = await getLeague();
@@ -33,6 +36,7 @@ export default async function Players({ searchParams }: { searchParams: Promise<
   const honours = honourCounts(await getSeasonHonours(await getDb()));
   const rows = playerRows(L, D, f).filter((r) => r.starts > 0 || (r.benchWeeks ?? 0) > 0);
 
+  const showAll = sp.all === "1";
   const href = (change: Partial<Search>) => {
     const q = new URLSearchParams();
     const next: Search = { season: season ? String(season) : undefined, pos: position, owner: owner ? String(owner.id) : undefined, weeks: weeks === "regular" ? undefined : weeks, ...change };
@@ -98,8 +102,13 @@ export default async function Players({ searchParams }: { searchParams: Promise<
                 { key: "ad", label: "Adds", num: true, title: "Times added from waivers or free agency (2018 on)" },
                 { key: "al", label: "All-League", num: true, title: "Career All-League selections (First and Second Team); a star for each Season MVP" },
               ]}
-              rows={rows.sort((a, b) => b.startedCenti - a.startedCenti).map((r) => playerRow(L, r, anyBench, anyProj, honours.get(r.playerId)))}
+              rows={rows.sort((a, b) => b.startedCenti - a.startedCenti).slice(0, showAll ? undefined : TOP).map((r) => playerRow(L, r, anyBench, anyProj, honours.get(r.playerId)))}
             />
+            {rows.length > TOP && (
+              <p className="tnote">
+                {showAll ? <>All {rows.length.toLocaleString("en-US")} players. <Link href={href({ all: undefined })}>Show the top {TOP}</Link></> : <>The top {TOP} of {rows.length.toLocaleString("en-US")} by started points. <Link href={href({ all: "1" })}>Show all {rows.length.toLocaleString("en-US")}</Link> (slower), or use Search at the top of the page.</>}
+              </p>
+            )}
           </Sec>
           <Sec title="About these numbers">
             <ul className="rules">

@@ -5,7 +5,8 @@ publishing; the first line is the release title.
 
 | Release | Date | What |
 |---|---|---|
-| [v0.1.23](v0.1.23.md) | draft | One big update: Owners move into Records, Advanced tabs on Records and Stats, 2026 award races, player of the week, owner vs owner, faster honours, owner pages match the lockers |
+| [v0.1.24](v0.1.24.md) | draft | Search, season and owner honours, best and worst picks by wins added, shorter Home on phones, one type scale |
+| [v0.1.23](v0.1.23.md) | Dec 1, 2026 | One big update: Owners move into Records, Advanced tabs on Records and Stats, 2026 award races, player of the week, owner vs owner, faster honours, owner pages match the lockers |
 | [v0.1.22](v0.1.22.md) | Dec 1, 2026 | Player Rankings by trophies held while points are private |
 | [v0.1.21](v0.1.21.md) | Dec 1, 2026 | Locker Room keeps points private; top 3 banners per locker with counts |
 | [v0.1.20](v0.1.20.md) | Dec 1, 2026 | The Locker Room, Season honours (MVP, Manager of the Year, All-League), player badges, Trophy case page |

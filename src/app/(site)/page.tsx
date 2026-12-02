@@ -22,6 +22,7 @@ import { LiveScores } from "@/components/site/live-scores";
 import { liveScores } from "@/lib/site/live";
 
 import { AwardRaces, NewlyEngraved } from "@/components/site/home-honours";
+import { PhoneFold } from "@/components/site/client";
 import { getSeasonHonours } from "@/lib/hardware/honours-data";
 import { honoursView } from "@/lib/hardware/honours-view";
 
@@ -92,7 +93,16 @@ export default async function Home() {
         {prevChamp && prev && <Tile hi label={`${prev.year} champion`} variant="s" value={prevChamp.name} sub={prevChamp.ownerName ?? ""} href={`/seasons/${prev.year}`} />}
       </Tiles>
 
-      {ls && <LiveScores L={L} live={ls} />}
+      <nav className="jump" aria-label="On this page">
+        {ls && <a href="#live">Live</a>}
+        <a href="#standings">Standings</a>
+        <a href="#odds">Chances</a>
+        <a href="#scores">Results</a>
+        {race && !race.final && <a href="#races">Award races</a>}
+        <a href="#more">More</a>
+      </nav>
+
+      {ls && <div id="live"><LiveScores L={L} live={ls} /></div>}
 
       {/* On phones the standings come first (CSS order), then last week's results. */}
       <div className="home-flow">
@@ -172,6 +182,8 @@ export default async function Home() {
       <AwardRaces L={L} h={race} />
       <NewlyEngraved L={L} holdings={held.holdings} />
 
+      <div id="more">
+      <PhoneFold summary="More: latest articles and new hardware">
       <Sec id="articles" title="Latest articles" more={arts.length ? { href: "/articles", label: "All articles" } : undefined}>
         {arts.length ? (
           <div className="grid" style={{ "--min": "260px" } as React.CSSProperties}>
@@ -214,6 +226,8 @@ export default async function Home() {
           <EmptyState title="No hardware awarded yet">Trophies appear here as soon as the award rules run on verified results.</EmptyState>
         )}
       </Sec>
+      </PhoneFold>
+      </div>
     </>
   );
 }

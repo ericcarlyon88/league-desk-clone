@@ -16,7 +16,7 @@ import { seasonHonours, managersOfTheYear, type ManagerRow, type SeasonHonours }
 export type HonoursYear = { year: number; final: boolean; through: number; moty: ManagerRow[]; players: SeasonHonours | null };
 
 const KEY = "season_honours";
-const VERSION = 2;
+const VERSION = 3;
 const TTL_MS = 60 * 1000;
 let memo: { at: number; sig: string; value: HonoursYear[] } | null = null;
 
