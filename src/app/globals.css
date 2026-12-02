@@ -877,6 +877,10 @@ details.more-table > summary:focus-visible { outline: 2px solid var(--gold); out
   .ms-tag.bad { color: var(--loss); }
 }
 
+.article-table { margin: var(--sp-4) 0; } .article-table td small { font-size: var(--fs-mono-s); } .prose ul { margin: 0 0 var(--sp-4); padding-left: 20px; } .prose li { margin: 4px 0; }
+
+.article-table td { padding-top: 8px; padding-bottom: 8px; line-height: 1.25; } .article-table td b { font-size: var(--fs-body-s); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

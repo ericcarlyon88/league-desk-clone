@@ -5,7 +5,7 @@ publishing; the first line is the release title.
 
 | Release | Date | What |
 |---|---|---|
-| [v0.1.29](v0.1.29.md) | draft | Home on phones: standings and playoff chances as one compact list |
+| [v0.1.29](v0.1.29.md) | draft | Home on phones: standings and playoff chances as one compact list; standings in articles as a table |
 | [v0.1.28](v0.1.28.md) | Dec 1, 2026 | Article catch-up: a Season in Review for 2013 to 2025 and Weekly Recaps for 2026 weeks 1 to 12 |
 | [v0.1.27](v0.1.27.md) | Dec 1, 2026 | The article writer: Claude writes recaps, power rankings, waiver wire, playoff picture and previews; code fact check holds anything not in the data |
 | [v0.1.26](v0.1.26.md) | Dec 1, 2026 | Simpler Home on phones, Record book pickers and tiebreaks, dropdown pickers, simple Playoffs with advanced details |

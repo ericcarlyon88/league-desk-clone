@@ -1,3 +1,4 @@
+import { ArticleBody } from "@/components/site/ArticleBody";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { league } from "@/config/league";
@@ -33,9 +34,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         <p className="byline" style={{ marginTop: 12 }}>The Desk · {dateLabel(a.publishedAt, league().timezone)}</p>
       </PageHead>
       <div className="cols c21 sec">
-        <article className="prose">
-          {blocks.map((b, i) => (b.startsWith("## ") ? <h2 key={i}>{b.slice(3)}</h2> : <p key={i}>{b}</p>))}
-        </article>
+        <ArticleBody body={a.body} facts={(a.factCheck as { facts?: unknown } | null)?.facts} />
         <aside>
           <div className="factbox">
             <p className="kicker" style={{ color: "var(--win)" }}>Fact check passed</p>
