@@ -219,7 +219,7 @@ export default async function Home() {
                 <p className="kicker">{TYPE_LABEL[a.type] ?? a.type}{a.week ? ` · Week ${a.week}` : ""}</p>
                 <h3>{a.title}</h3>
                 {a.dek && <p>{a.dek}</p>}
-                <p className="byline">{dateLabel(a.publishedAt, cfg.timezone)} <span className="tag ok">Fact-checked</span></p>
+                <p className="byline">{dateLabel(a.date, cfg.timezone)} <span className="tag ok">Fact-checked</span></p>
               </Link>
             ))}
           </div>
