@@ -8,7 +8,7 @@ import { requireAdmin } from "@/lib/auth/web";
 import { TYPE_LABEL } from "@/lib/site/articles";
 import { dateTimeLabel } from "@/lib/site/format";
 import { PageHead, Sec } from "@/components/site/ui";
-import { discardAction, holdAction, publishNowAction } from "../actions";
+import { discardAction, editAction, holdAction, publishNowAction, rewriteAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Article draft" };
@@ -34,6 +34,7 @@ export default async function AdminArticle({ params }: { params: Promise<{ id: s
         <div className="yearnav" style={{ marginTop: 12 }}>
           {a.factCheckPassed && a.status !== "published" && <form action={publishNowAction}><input type="hidden" name="id" value={a.id} /><button className="btn primary" type="submit">Publish now</button></form>}
           {a.status === "scheduled" && <form action={holdAction}><input type="hidden" name="id" value={a.id} /><button className="btn" type="submit">Hold</button></form>}
+          {a.status !== "published" && <form action={rewriteAction}><input type="hidden" name="id" value={a.id} /><button className="btn" type="submit">Rewrite</button></form>}
           {a.status !== "published" && <form action={discardAction}><input type="hidden" name="id" value={a.id} /><button className="btn" type="submit">Discard</button></form>}
           <Link className="btn" href="/admin/articles">Back</Link>
         </div>
@@ -50,6 +51,17 @@ export default async function AdminArticle({ params }: { params: Promise<{ id: s
           </div>
         </aside>
       </div>
+      {a.status !== "published" && (
+        <Sec id="edit" title="Edit" note="Fix a wrong number or name, or any wording, then save. The fact check runs again on save; if it passes, Publish now appears. Numbers and names must still match the facts below.">
+          <form action={editAction} className="stack" style={{ gap: 12 }}>
+            <input type="hidden" name="id" value={a.id} />
+            <label className="field"><span>Title</span><input type="text" name="title" defaultValue={a.title} required /></label>
+            <label className="field"><span>Subheadline</span><input type="text" name="dek" defaultValue={a.dek ?? ""} /></label>
+            <label className="field"><span>Article</span><textarea name="body" defaultValue={a.body} rows={24} required style={{ font: "15px/1.5 var(--serif)", width: "100%" }} /><small>Blank lines between paragraphs. &ldquo;## &rdquo; starts a heading, &ldquo;- &rdquo; a list line, and a line with only [[standings]] prints the table.</small></label>
+            <div><button className="btn primary" type="submit">Save and re-check</button></div>
+          </form>
+        </Sec>
+      )}
       {fc.facts != null && (
         <Sec title="The facts it was written from">
           <details>

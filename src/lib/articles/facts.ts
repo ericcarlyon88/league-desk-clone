@@ -1,6 +1,6 @@
 /**
- * Fact packs: everything an article may say, built from verified data only (live ESPN data for the waiver wire,
- * labelled so). The writer may use these facts and nothing else; the fact check compares the article against the
+ * Fact packs: everything an article may say, built from verified data only. A week or season that can't be fully
+ * verified (incomplete lineups, live data) gets no article. The writer may use these facts and nothing else; the fact check compares the article against the
  * same pack. Points are written exactly as the site shows them ("178.50"), so a correct number matches character
  * for character.
  */
@@ -9,10 +9,9 @@ import { namedLineupsOf } from "@/lib/data/league";
 import { getSeasonHonours } from "@/lib/hardware/honours-data";
 import type { League } from "@/lib/site/model";
 import { standings } from "@/lib/site/derive";
-import { seasonOdds } from "@/lib/site/odds";
+import { oddsAt } from "@/lib/site/odds";
 import { seasonClinch, clinchLabel } from "@/lib/site/clinch";
 import { powerRankings } from "@/lib/site/power";
-import { liveWeek } from "@/lib/site/live";
 import { pts, record } from "@/lib/site/format";
 import { seasonStats } from "@/lib/analytics/season";
 
@@ -147,12 +146,44 @@ export async function buildFacts(db: Db, L: League, type: ArticleType): Promise<
 
   if (type === "recap") return recapFacts(db, L, year, week);
 
+  return factsFor(db, L, type, year, week);
+}
+
+/** Article types that can't be checked: the waiver wire is built on ESPN's live free agents and projections. */
+export const UNVERIFIED_TYPES = new Set<ArticleType>(["waiver-wire"]);
+
+/** Seasons whose every game has complete lineups (bench included): the only ones a Season in Review may cover. */
+export function seasonFullyVerified(L: League, year: number): boolean {
+  const s = L.season(year);
+  if (!s || s.lineupCoverage !== "full") return false;
+  return L.gamesOf(year).every((g) => g.awayClubId === null || (g.homeLineupComplete !== false && g.awayLineupComplete !== false));
+}
+
+/** A week whose games all have complete lineups. */
+function weekVerified(L: League, year: number, week: number): boolean {
+  const s = L.season(year);
+  if (!s || s.lineupCoverage === "none" || week > s.decidedThrough) return false;
+  return L.gamesOf(year).filter((g) => g.matchupPeriod === week && g.awayClubId !== null).every((g) => g.homeLineupComplete !== false && g.awayLineupComplete !== false);
+}
+
+/**
+ * The fact pack for one article of the current season about `week`, built from the data as it stood then.
+ * Returns null when the article can't be written from fully verified data.
+ */
+export async function factsFor(db: Db, L: League, type: ArticleType, year: number, week: number): Promise<FactPack | null> {
+  const s = L.season(year);
+  if (!s || UNVERIFIED_TYPES.has(type)) return null;
+  if (type === "season-review") return seasonFullyVerified(L, year) ? seasonReviewFacts(db, L, year) : null;
+  if (type === "recap") return weekVerified(L, year, week) ? recapFacts(db, L, year, week) : null;
+
   if (type === "power-rankings") {
+    if (week > s.regularWeeks || !weekVerified(L, year, week)) return null;
     const rows = powerRankings(L.gamesOf(year), week);
     return {
       type, season: year, week,
       brief: `Power Rankings after week ${week}: rank every team from first to last, with a short paragraph each on why it sits there.`,
       facts: {
+        season: year,
         week,
         formula: "Power score out of 100: 40% all-play win %, 25% points a game over the last 3 weeks, 20% points a game all season, 15% record.",
         rankings: rows.map((r) => ({
@@ -172,69 +203,64 @@ export async function buildFacts(db: Db, L: League, type: ArticleType): Promise<
   }
 
   if (type === "playoff-picture") {
-    const odds = seasonOdds(L);
-    if (!odds) return null;
-    const clinch = seasonClinch(L);
-    const by = new Map(odds.odds.map((o) => [o.clubId, o]));
-    const next = Math.min(...odds.keys.map((k) => k.week));
+    if (!weekVerified(L, year, week)) return null;
+    const at = oddsAt(L, week);
+    if (!at) return null;
+    const by = new Map(at.odds.map((o) => [o.clubId, o]));
+    const next = week + 1;
+    // Clinched and eliminated are only known for the latest week.
+    const clinch = week === s.standingsThrough ? seasonClinch(L) : null;
     return {
       type, season: year, week,
       brief: `The playoff picture after week ${week}: who is in, who is out, who is on the bubble, and the games that decide it.`,
       facts: {
+        season: year,
         week,
         playoffSpots: s.playoffTeams,
-        regularSeasonWeeksLeft: odds.weeksLeft,
-        teams: standings(L, year).map((r) => {
-          const o = by.get(r.team.clubId)!;
-          return { seed: r.rank, ...team(L, year, r.team.clubId), record: record(r.stats.wins, r.stats.losses, r.stats.ties), playoffChance: pct(o.playoffs), byeChance: pct(o.bye), titleChance: pct(o.title), status: clinchLabel(clinch.get(r.team.clubId))?.text ?? null };
+        regularSeasonWeeksLeft: s.regularWeeks - week,
+        teams: standingsAsOf(L, year, week).map((r) => {
+          const club = L.teamsOf(year).find((t) => t.name === r.team)?.clubId ?? -1;
+          const o = by.get(club);
+          return { ...r, playoffChance: o ? pct(o.playoffs) : null, byeChance: o ? pct(o.bye) : null, titleChance: o ? pct(o.title) : null, status: clinch ? (clinchLabel(clinch.get(club))?.text ?? null) : null };
         }),
-        keyGamesNextWeek: odds.keys.filter((k) => k.week === next && k.level).map((k) => ({ week: k.week, home: team(L, year, k.homeClubId), away: team(L, year, k.awayClubId), swingPoints: Math.round(k.swing * 100) })),
-        note: "Chances come from 20,000 simulated finishes; they are estimates, not promises. Clinched and eliminated are proven.",
+        keyGamesNextWeek: at.keys.filter((k) => k.week === next && k.level).map((k) => ({ week: k.week, home: team(L, year, k.homeClubId), away: team(L, year, k.awayClubId), swingPoints: Math.round(k.swing * 100) })),
+        note: "Chances come from 20,000 simulated finishes; they are estimates, not promises.",
       },
     };
   }
 
-  if (type === "preview") {
-    const games = L.schedule.filter((g) => g.season === year && g.matchupPeriod === week && g.awayClubId !== null);
-    if (!games.length) return null;
-    const power = new Map(powerRankings(L.gamesOf(year), s.standingsThrough).map((r) => [r.clubId, r.rank]));
-    const odds = seasonOdds(L);
-    const by = new Map((odds?.odds ?? []).map((o) => [o.clubId, o]));
-    const keys = new Map((odds?.keys ?? []).filter((k) => k.week === week).map((k) => [`${k.homeClubId}:${k.awayClubId}`, k]));
-    const live = await liveWeek(db, L);
-    const proj = live && live.week === week ? new Map(live.rosters.teams.map((t) => [t.clubId, t.projCenti])) : null;
-    const rows = new Map(standings(L, year).map((r) => [r.team.clubId, r]));
-    const side = (club: number) => {
-      const r = rows.get(club);
-      return { ...team(L, year, club), record: r ? record(r.stats.wins, r.stats.losses, r.stats.ties) : "", powerRank: power.get(club) ?? null, playoffChance: by.get(club) ? pct(by.get(club)!.playoffs) : null, projected: proj?.get(club) != null ? pts(proj.get(club)!) : null };
-    };
-    return {
-      type, season: year, week,
-      brief: `A preview of week ${week}: every matchup, what is at stake, and the game to watch.`,
-      facts: {
-        week,
-        matchups: games.map((g) => {
-          const k = keys.get(`${g.homeClubId}:${g.awayClubId}`);
-          return { home: side(g.homeClubId), away: side(g.awayClubId!), keyGame: k?.level ? { label: k.level === "key" ? "Key playoff game" : "Game to watch", swingPoints: Math.round(k.swing * 100) } : null };
-        }),
-        projectionsNote: proj ? "Projected scores are ESPN's live projections, not verified results." : "No projections yet.",
-      },
-    };
-  }
-
-  // waiver-wire
-  const live = await liveWeek(db, L);
-  if (!live?.freeAgents) return null;
-  const byPos = new Map<string, { player: string; position: string; projected: string | null; ownedPct: string | null; status: string; injury: string | null }[]>();
-  for (const p of [...live.freeAgents.players].sort((a, b) => (b.projCenti ?? 0) - (a.projCenti ?? 0))) {
-    const pos = p.position ?? "Other";
-    const list = byPos.get(pos) ?? [];
-    if (list.length < 4) list.push({ player: p.name, position: pos, projected: p.projCenti != null ? pts(p.projCenti) : null, ownedPct: p.ownedPct != null ? `${Math.round(p.ownedPct)}%` : null, status: p.status, injury: p.injury });
-    byPos.set(pos, list);
-  }
+  // preview: the matchups of `week`, with everything as it stood after the week before.
+  const before = week - 1;
+  if (before < 1 || !weekVerified(L, year, before)) return null;
+  const games = [...L.gamesOf(year), ...L.schedule.filter((g) => g.season === year)].filter((g) => g.matchupPeriod === week && g.awayClubId !== null && !g.isPlayoff);
+  const seen = new Set<string>();
+  const uniq = games.filter((g) => {
+    const k = `${g.homeClubId}:${g.awayClubId}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  if (!uniq.length) return null;
+  const power = new Map(powerRankings(L.gamesOf(year), before).map((r) => [r.clubId, r.rank]));
+  const at = oddsAt(L, before);
+  const by = new Map((at?.odds ?? []).map((o) => [o.clubId, o]));
+  const keys = new Map((at?.keys ?? []).filter((k) => k.week === week).map((k) => [`${k.homeClubId}:${k.awayClubId}`, k]));
+  const rows = new Map(standingsAsOf(L, year, before).map((r) => [r.team, r]));
+  const side = (club: number) => {
+    const t = team(L, year, club);
+    const r = rows.get(t.team);
+    return { ...t, record: r?.record ?? "", place: r?.place ?? null, powerRank: power.get(club) ?? null, playoffChance: by.get(club) ? pct(by.get(club)!.playoffs) : null };
+  };
   return {
-    type, season: year, week: live.week,
-    brief: `Waiver wire for week ${live.week}: the best available players by position from ESPN's live data.`,
-    facts: { week: live.week, source: "Live ESPN data (projections and ownership), not verified results.", available: Object.fromEntries(byPos) },
+    type, season: year, week,
+    brief: `A preview of week ${week}: every matchup, what is at stake, and the game to watch. Written before the games, so never say who won.`,
+    facts: {
+      season: year,
+      week,
+      matchups: uniq.map((g) => {
+        const k = keys.get(`${g.homeClubId}:${g.awayClubId}`);
+        return { home: side(g.homeClubId), away: side(g.awayClubId!), keyGame: k?.level ? { label: k.level === "key" ? "Key playoff game" : "Game to watch", swingPoints: Math.round(k.swing * 100) } : null };
+      }),
+    },
   };
 }

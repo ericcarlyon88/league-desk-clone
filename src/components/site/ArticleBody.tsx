@@ -7,6 +7,8 @@
  */
 type Row = Record<string, unknown>;
 
+const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"}`;
+
 /** The standings-like list in a fact pack, whichever article type wrote it. */
 function standingsOf(facts: unknown): Row[] | null {
   const f = (facts ?? {}) as Record<string, unknown>;
@@ -18,19 +20,20 @@ function standingsOf(facts: unknown): Row[] | null {
 }
 
 const COLS: [string, string][] = [
-  ["place", "#"], ["rank", "#"], ["seed", "Seed"], ["finish", "Finish"],
+  ["finish", "Finish"], ["place", "#"], ["rank", "#"], ["seed", "Seed"],
   ["team", "Team"],
   ["record", "W-L"], ["regularSeasonRecord", "W-L"],
   ["pointsFor", "PF"],
   ["powerScore", "Power"], ["movement", "Move"],
   ["playoffChance", "Playoffs"],
 ];
+/** The column the rows are ordered by comes first; a seed stays as its own column beside a final finish. */
+const POS = ["finish", "place", "rank", "seed"];
 
 function Standings({ rows }: { rows: Row[] }) {
   const keys = COLS.filter(([k]) => rows.some((r) => r[k] != null && r[k] !== ""));
-  // One number column for the position is enough.
-  const pos = keys.findIndex(([k]) => ["place", "rank", "seed", "finish"].includes(k));
-  const cols = keys.filter(([k], i) => !["place", "rank", "seed", "finish"].includes(k) || i === pos);
+  const lead = keys.find(([k]) => POS.includes(k))?.[0];
+  const cols = keys.filter(([k]) => !POS.includes(k) || k === lead || (k === "seed" && lead === "finish"));
   return (
     <div className="tbl article-table">
       <table style={{ "--tmin": "320px" } as React.CSSProperties}>
@@ -42,7 +45,7 @@ function Standings({ rows }: { rows: Row[] }) {
                 k === "team" ? (
                   <td key={k}><b>{String(r.team ?? "")}</b>{r.owner ? <><br /><small className="muted">{String(r.owner)}</small></> : null}</td>
                 ) : (
-                  <td key={k} className="num">{r[k] == null ? "—" : String(r[k])}</td>
+                  <td key={k} className="num">{r[k] == null ? "—" : k === "finish" ? ordinal(Number(r[k])) : String(r[k])}</td>
                 ),
               )}
             </tr>
