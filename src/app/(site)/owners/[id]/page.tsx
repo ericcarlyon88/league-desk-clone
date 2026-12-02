@@ -68,11 +68,37 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
   const earnedIds = new Set(mine.map((h) => h.awardId));
   const notYet = held.awards.filter((a) => a.status === "enabled" && !earnedIds.has(a.id));
   const since = me.seasons[0];
+  type Entry = { award: AwardRow; list: Holding[] };
+  const fig = ({ award, list }: Entry) => {
+                    const step = list[0]!.step as "bronze" | "silver" | "gold" | null;
+                    const total = list.reduce((a, h) => a + h.points, 0);
+                    const when = list.map((h) => (h.week ? `${h.season} wk ${h.week}` : String(h.season)));
+                    return (
+                      <figure key={award.id + (step ?? "")} className="hw">
+                        {list.length > 1 && <span className="ct">×{list.length}</span>}
+                        <FlipMark style={style} award={{ id: award.id, name: award.name, tier: asTier(award.tier), pts: showPts ? pointsLabel(list[0]!.points) : "" }} step={step} state={heldState(award.status)} width={110} back={{ title: `${award.name}${step ? ` · ${step}` : ""}`, rule: shortRule(award) }} />
+                        <figcaption>
+                          <b>{award.name}{step ? ` · ${step}` : ""}</b>
+                          <span title={list.map((h) => h.reason).join("\n")}>{list.length > 3 ? `${list.length} times, ${list[list.length - 1]!.season}–${list[0]!.season}` : when.join(", ")}</span>
+                          {award.status !== "enabled" && <span className="tag">{award.status === "archived" ? "Retired" : "Paused"}</span>}
+                          {showPts && <span className={total < 0 ? "pts neg" : "pts"}>{pointsLabel(total)}</span>}
+                        </figcaption>
+                      </figure>
+                    );
+  };
+  // Highlights: the 8 best pieces, highest tier first, then the rarest league-wide (like the Locker Room).
+  const TIER_RANK: Record<string, number> = { dynasty: 0, allpro: 1, founder: 2, legendary: 3, contender: 4, starter: 5, rookie: 6, bench: 7, practicesquad: 8, waiverwire: 9 };
+  const times = new Map<string, number>();
+  for (const h of held.holdings) times.set(h.awardId, (times.get(h.awardId) ?? 0) + 1);
+  const highlights = [...grouped.values()]
+    .filter((e) => e.list[0]!.points > 0)
+    .sort((a, b) => (TIER_RANK[a.award.tier] ?? 99) - (TIER_RANK[b.award.tier] ?? 99) || (times.get(a.award.id) ?? 0) - (times.get(b.award.id) ?? 0) || b.list[0]!.points - a.list[0]!.points)
+    .slice(0, 8);
 
   return (
     <>
       <PageHead
-        crumbs={[{ href: "/owners", label: "Owners" }, { href: `/owners/${id}`, label: owner.name }]}
+        crumbs={[{ href: "/records#owners", label: "Owners" }, { href: `/owners/${id}`, label: owner.name }]}
         kicker={`Owner since ${since} · ${plural(me.seasons.length, "season")}${owner.current ? "" : " · former owner"}`}
         title={
           <span style={{ display: "inline-flex", alignItems: "center", gap: 16 }}>
@@ -80,8 +106,12 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
             {owner.name}
           </span>
         }
-        lede={<>Team names: {me.teamNames.map((n, i) => <span key={i}>{i > 0 && ", "}<b>{n.name}</b> ({n.from === n.to ? n.from : `${n.from} to ${n.to}`})</span>)}.</>}
-      />
+        lede={<>Team names: {me.teamNames.map((n, i) => <span key={i}>{i > 0 && ", "}<b>{n.name}</b> ({n.from === n.to ? n.from : `${n.from} to ${n.to}`})</span>)}.</>}      >
+        <div className="yearnav">
+          <Link className="btn" href={`/owners/compare?a=${id}`}>Compare with another owner</Link>
+          <Link className="btn" href={`/hardware#lockers`}>Locker Room</Link>
+        </div>
+      </PageHead>
       <Tiles>
         <Tile hi label="Regular season" value={record(me.reg.w, me.reg.l, me.reg.t)} sub={`${winPct(me.reg.w, me.reg.l, me.reg.t)} win %`} />
         <Tile label="Titles" value={me.titles.length} sub={me.titles.length ? <>{me.titles.map((y, i) => <span key={y}>{i > 0 && ", "}<Link href={`/trophy-case?set=league&year=${y}`}>{y}</Link></span>)}</> : me.bestFinish ? `Best finish ${ordinal(me.bestFinish)}` : "—"} />
@@ -100,34 +130,25 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
         {grouped.size === 0 ? (
           <EmptyState title="The cabinet is empty for now">Trophies appear here when the award rules run on verified seasons.</EmptyState>
         ) : (
-          SHELVES.map((shelf) => {
+          <>
+          <h3 className="subhead">Highlights</h3>
+          <div className="shelf" style={{ "--w": "110px" } as React.CSSProperties}>{highlights.map(fig)}</div>
+          <details className="lk-more">
+          <summary>Show everything ({mine.length} pieces)</summary>
+          {SHELVES.map((shelf) => {
             const items = [...grouped.values()].filter((e) => shelfOf(e.award) === shelf).sort((a, b) => a.award.sortOrder - b.award.sortOrder);
             if (!items.length) return null;
             return (
               <div key={shelf}>
                 <h3 className="subhead">{shelf}</h3>
                 <div className="shelf" style={{ "--w": "110px" } as React.CSSProperties}>
-                  {items.map(({ award, list }) => {
-                    const step = list[0]!.step as "bronze" | "silver" | "gold" | null;
-                    const total = list.reduce((a, h) => a + h.points, 0);
-                    const when = list.map((h) => (h.week ? `${h.season} wk ${h.week}` : String(h.season)));
-                    return (
-                      <figure key={award.id + (step ?? "")} className="hw">
-                        {list.length > 1 && <span className="ct">×{list.length}</span>}
-                        <FlipMark style={style} award={{ id: award.id, name: award.name, tier: asTier(award.tier), pts: showPts ? pointsLabel(list[0]!.points) : "" }} step={step} state={heldState(award.status)} width={110} back={{ title: `${award.name}${step ? ` · ${step}` : ""}`, rule: shortRule(award) }} />
-                        <figcaption>
-                          <b>{award.name}{step ? ` · ${step}` : ""}</b>
-                          <span title={list.map((h) => h.reason).join("\n")}>{list.length > 3 ? `${list.length} times, ${list[list.length - 1]!.season}–${list[0]!.season}` : when.join(", ")}</span>
-                          {award.status !== "enabled" && <span className="tag">{award.status === "archived" ? "Retired" : "Paused"}</span>}
-                          {showPts && <span className={total < 0 ? "pts neg" : "pts"}>{pointsLabel(total)}</span>}
-                        </figcaption>
-                      </figure>
-                    );
-                  })}
+                  {items.map(fig)}
                 </div>
               </div>
             );
-          })
+          })}
+          </details>
+          </>
         )}
         {notYet.length > 0 && grouped.size > 0 && (
           <details style={{ marginTop: 18 }}>

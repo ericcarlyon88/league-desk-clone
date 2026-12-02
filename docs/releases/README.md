@@ -5,10 +5,11 @@ publishing; the first line is the release title.
 
 | Release | Date | What |
 |---|---|---|
-| [v0.1.22](v0.1.22.md) | draft | Player Rankings by trophies held while points are private |
-| [v0.1.21](v0.1.21.md) | draft | Locker Room keeps points private; top 3 banners per locker with counts |
-| [v0.1.20](v0.1.20.md) | draft | The Locker Room, Season honours (MVP, Manager of the Year, All-League), player badges, Trophy case page |
-| [v0.1.19](v0.1.19.md) | draft | Division banners step up at titles 3 and 5; banners say CHAMPION |
+| [v0.1.23](v0.1.23.md) | draft | One big update: Owners move into Records, Advanced tabs on Records and Stats, 2026 award races, player of the week, owner vs owner, faster honours, owner pages match the lockers |
+| [v0.1.22](v0.1.22.md) | Dec 1, 2026 | Player Rankings by trophies held while points are private |
+| [v0.1.21](v0.1.21.md) | Dec 1, 2026 | Locker Room keeps points private; top 3 banners per locker with counts |
+| [v0.1.20](v0.1.20.md) | Dec 1, 2026 | The Locker Room, Season honours (MVP, Manager of the Year, All-League), player badges, Trophy case page |
+| [v0.1.19](v0.1.19.md) | Dec 1, 2026 | Division banners step up at titles 3 and 5; banners say CHAMPION |
 | [v0.1.18](v0.1.18.md) | Dec 1, 2026 | Champion, division and founding-member banners; champion banners step up at titles 3 and 5; short card backs; owner names Ryan Six and Brandon Martinson |
 | [v0.1.17](v0.1.17.md) | Dec 1, 2026 | Rivalries, close games, schedule swap, perfect lineups, power history, trades, got away, loyal, career arcs; no sideways scrolling |
 | [v0.1.16](v0.1.16.md) | Dec 1, 2026 | Founder hardware gets its own look; list views match the chosen art |

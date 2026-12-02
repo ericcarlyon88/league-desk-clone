@@ -21,6 +21,10 @@ import { divisionLabel, hasDivisions } from "@/components/site/divisions";
 import { LiveScores } from "@/components/site/live-scores";
 import { liveScores } from "@/lib/site/live";
 
+import { AwardRaces, NewlyEngraved } from "@/components/site/home-honours";
+import { getSeasonHonours } from "@/lib/hardware/honours-data";
+import { honoursView } from "@/lib/hardware/honours-view";
+
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
@@ -35,7 +39,8 @@ export default async function Home() {
       </PageHead>
     );
   }
-  const [arts, held, style, showPts, ls] = await Promise.all([publishedArticles(db, { limit: 4 }), loadHoldings(db), getHardwareStyle(db), getShowHardwarePoints(db), liveScores(db, L)]);
+  const [arts, held, style, showPts, ls, honoursAll] = await Promise.all([publishedArticles(db, { limit: 4 }), loadHoldings(db), getHardwareStyle(db), getShowHardwarePoints(db), liveScores(db, L), getSeasonHonours(db)]);
+  const race = honoursView(L, honoursAll.filter((x) => x.year === s.year))[0];
 
   const week = s.complete ? null : s.standingsThrough;
   const inRegular = !s.complete && s.decidedThrough < s.regularWeeks;
@@ -158,6 +163,9 @@ export default async function Home() {
           </Sec>
         )}
       </div>
+
+      <AwardRaces L={L} h={race} />
+      <NewlyEngraved L={L} holdings={held.holdings} />
 
       <Sec id="articles" title="Latest articles" more={arts.length ? { href: "/articles", label: "All articles" } : undefined}>
         {arts.length ? (

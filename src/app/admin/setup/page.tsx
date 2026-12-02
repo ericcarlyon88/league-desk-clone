@@ -20,12 +20,12 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
           Choose a username and password for the owner account. The setup code is shown in the window where the site is running (the one where you typed <code>npm run dev</code>).
         </p>
       </header>
-      {error && <p className="flash bad" role="alert" style={{ marginTop: 18 }}>{error}</p>}
+      {error && <p id="form-error" className="flash bad" role="alert" style={{ marginTop: 18 }}>{error}</p>}
       <form action={setupAction} className="stack" style={{ marginTop: 22 }}>
-        <label className="field"><span>Setup code</span><input type="text" name="code" required autoComplete="off" placeholder="ABCD-EFGH" style={{ textTransform: "uppercase", letterSpacing: "0.2em" }} /></label>
-        <label className="field"><span>Username</span><input type="text" name="username" required autoComplete="username" defaultValue={username ?? ""} /></label>
-        <label className="field"><span>Password</span><input type="password" name="password" required minLength={MIN_PASSWORD_LENGTH} autoComplete="new-password" /><small>{MIN_PASSWORD_LENGTH} or more characters.</small></label>
-        <label className="field"><span>Password again</span><input type="password" name="confirm" required minLength={MIN_PASSWORD_LENGTH} autoComplete="new-password" /></label>
+        <label className="field"><span>Setup code</span><input type="text" name="code" aria-invalid={error ? true : undefined} aria-describedby={error ? "form-error" : undefined} required autoComplete="off" placeholder="ABCD-EFGH" style={{ textTransform: "uppercase", letterSpacing: "0.2em" }} /></label>
+        <label className="field"><span>Username</span><input type="text" name="username" aria-invalid={error ? true : undefined} aria-describedby={error ? "form-error" : undefined} required autoComplete="username" defaultValue={username ?? ""} /></label>
+        <label className="field"><span>Password</span><input type="password" name="password" aria-invalid={error ? true : undefined} aria-describedby={error ? "form-error pw-hint" : "pw-hint"} required minLength={MIN_PASSWORD_LENGTH} autoComplete="new-password" /><small id="pw-hint">{MIN_PASSWORD_LENGTH} or more characters.</small></label>
+        <label className="field"><span>Password again</span><input type="password" name="confirm" aria-invalid={error ? true : undefined} aria-describedby={error ? "form-error" : undefined} required minLength={MIN_PASSWORD_LENGTH} autoComplete="new-password" /></label>
         <button className="btn primary" type="submit">Create account and sign in</button>
       </form>
     </main>

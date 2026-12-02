@@ -23,10 +23,10 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
         <h1 style={{ fontSize: 44 }}>Sign in</h1>
         <p className="lede">For league admins only. The public site needs no account.</p>
       </header>
-      {error && MESSAGES[error] && <p className="flash bad" role="alert" style={{ marginTop: 18 }}>{MESSAGES[error]}</p>}
+      {error && MESSAGES[error] && <p id="form-error" className="flash bad" role="alert" style={{ marginTop: 18 }}>{MESSAGES[error]}</p>}
       <form action={signInAction} className="stack" style={{ marginTop: 22 }}>
-        <label className="field"><span>Username</span><input type="text" name="username" autoComplete="username" required /></label>
-        <label className="field"><span>Password</span><input type="password" name="password" autoComplete="current-password" required /></label>
+        <label className="field"><span>Username</span><input type="text" name="username" aria-invalid={error ? true : undefined} aria-describedby={error ? "form-error" : undefined} autoComplete="username" required /></label>
+        <label className="field"><span>Password</span><input type="password" name="password" aria-invalid={error ? true : undefined} aria-describedby={error ? "form-error" : undefined} autoComplete="current-password" required /></label>
         <button className="btn primary" type="submit">Sign in</button>
       </form>
     </main>

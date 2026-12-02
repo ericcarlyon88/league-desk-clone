@@ -12,6 +12,9 @@ import { KeyGameBadge } from "@/components/site/key-game";
 import { Tab, Tabs } from "@/components/site/client";
 import { ClinchTag, EmptyState, Notice, PageHead, Sec, TeamWho, Tile, Tiles } from "@/components/site/ui";
 
+import { PlayerOfTheWeek } from "@/components/site/home-honours";
+import { getSeasonHonours } from "@/lib/hardware/honours-data";
+
 export const dynamic = "force-dynamic";
 export const metadata = { title: "This week" };
 
@@ -20,8 +23,9 @@ const POSITIONS = ["QB", "RB", "WR", "TE", "K", "D/ST"] as const;
 export default async function ThisWeek() {
   const db = await getDb();
   const L = await getLeague();
-  const [live, ls] = await Promise.all([liveWeek(db, L), liveScores(db, L)]);
+  const [live, ls, honoursAll] = await Promise.all([liveWeek(db, L), liveScores(db, L), getSeasonHonours(db)]);
   const s = L.current;
+  const stars = honoursAll.find((h) => h.year === s?.year)?.players?.weekStars ?? [];
   if (!s || !live) {
     return (
       <>
@@ -31,6 +35,7 @@ export default async function ThisWeek() {
             Live data is fetched from ESPN every morning and again on Sunday before kickoff. {s && s.complete ? `The ${s.year} season is over.` : "Check back soon."}
           </EmptyState>
         </div>
+        {s && <PlayerOfTheWeek L={L} year={s.year} stars={stars} />}
       </>
     );
   }
@@ -54,6 +59,7 @@ export default async function ThisWeek() {
         {live.freeAgents && <Tile label="Free agents tracked" value={live.freeAgents.players.length} sub="by ESPN ownership" />}
       </Tiles>
       {ls && ls.week === live.week && <LiveScores L={L} live={ls} />}
+      <PlayerOfTheWeek L={L} year={s.year} stars={stars} />
       <Tabs label={`Week ${live.week}`}>
         <Tab id="matchups" title="Matchups">
           <Matchups L={L} live={live} games={games} projOf={projOf} />
