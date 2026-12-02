@@ -8,6 +8,8 @@ import { audit } from "@/lib/auth/accounts";
 import { requireAdmin } from "@/lib/auth/web";
 import { enqueue } from "@/lib/jobs/runner";
 import { ARTICLE_TYPES } from "@/lib/articles/facts";
+import { catchUpPlan } from "@/lib/articles/catchup";
+import { buildLeague } from "@/lib/site/model";
 
 function done(message: string, to = "/admin/articles"): never {
   revalidatePath("/", "layout");
@@ -60,4 +62,22 @@ export async function discardAction(form: FormData) {
   await db.delete(articles).where(eq(articles.id, id));
   await audit(db, me.username, "article-discarded", String(id), { title: a.title, status: a.status });
   done("Discarded.");
+}
+
+/**
+ * Catch-up: one job per missing article (season reviews oldest first, then this season's recaps week by week),
+ * a minute apart, so they publish in reading order. Articles already written are skipped.
+ */
+export async function catchUpAction() {
+  const me = await requireAdmin("edit-content");
+  const db = await getDb();
+  const plan = await catchUpPlan(db, await buildLeague(db));
+  const start = Date.now();
+  let queued = 0;
+  for (const [i, item] of plan.missing.entries()) {
+    const key = `catchup:${item.type}:${item.year}:${item.week ?? 0}`;
+    if (await enqueue(db, "write-article", { runAt: new Date(start + i * 60_000), payload: { ...item, actor: me.username }, dedupeKey: key, maxAttempts: 2 })) queued++;
+  }
+  await audit(db, me.username, "article-catchup-queued", null, { queued });
+  done(queued ? `Catch-up started: ${queued} articles, about one a minute. They publish as they pass the fact check.` : "Nothing to catch up: every article is already written or queued.");
 }

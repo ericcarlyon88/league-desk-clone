@@ -102,7 +102,7 @@ export const HANDLERS: Record<string, JobHandler> = {
     const today = new Date(new Date().toLocaleString("en-US", { timeZone: league().timezone })).getDay();
     const types: ArticleType[] = p.type
       ? (ARTICLE_TYPES as readonly string[]).includes(p.type) ? [p.type as ArticleType] : []
-      : (await db.select().from(articleSchedules).where(eq(articleSchedules.draftDay, today))).map((x) => x.type as ArticleType).filter((t) => (ARTICLE_TYPES as readonly string[]).includes(t));
+      : (await db.select().from(articleSchedules).where(eq(articleSchedules.draftDay, today))).map((x) => x.type as ArticleType).filter((t) => t !== "season-review" && (ARTICLE_TYPES as readonly string[]).includes(t));
     const results: Record<string, unknown> = {};
     for (const t of types) {
       try {
@@ -112,6 +112,13 @@ export const HANDLERS: Record<string, JobHandler> = {
       }
     }
     return results;
+  },
+
+  /** Catch-up: writes one past article ({ type: "recap", year, week } or { type: "season-review", year }), published if it passes. */
+  "write-article": async ({ db, payload }) => {
+    if (!writerKey()) return { skipped: "ANTHROPIC_API_KEY is not set on the server" };
+    const p = payload as { type: ArticleType; year: number; week?: number; actor?: string };
+    return draftArticle(db, await buildLeague(db), p.type, { target: { year: p.year, week: p.week }, actor: p.actor });
   },
 
   /** Publishes scheduled articles whose time has come (fact check passed, type auto-publishes). */

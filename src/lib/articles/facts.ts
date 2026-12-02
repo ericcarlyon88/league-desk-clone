@@ -14,8 +14,9 @@ import { seasonClinch, clinchLabel } from "@/lib/site/clinch";
 import { powerRankings } from "@/lib/site/power";
 import { liveWeek } from "@/lib/site/live";
 import { pts, record } from "@/lib/site/format";
+import { seasonStats } from "@/lib/analytics/season";
 
-export const ARTICLE_TYPES = ["recap", "power-rankings", "waiver-wire", "playoff-picture", "preview"] as const;
+export const ARTICLE_TYPES = ["recap", "power-rankings", "waiver-wire", "playoff-picture", "preview", "season-review"] as const;
 export type ArticleType = (typeof ARTICLE_TYPES)[number];
 
 export type FactPack = {
@@ -50,8 +51,92 @@ export function weekFor(L: League, type: ArticleType): number | null {
       return s.standingsThrough >= 1 && s.standingsThrough <= s.regularWeeks ? s.standingsThrough : null;
     case "preview":
     case "waiver-wire":
-      return s.complete ? null : s.decidedThrough + 1;
+      return s.complete ? null : s.decidedThrough + 1;    case "season-review":
+      return null;
   }
+}
+
+/** Standings as they stood after `week` (regular season only): record, then points for. */
+function standingsAsOf(L: League, year: number, week: number) {
+  const st = seasonStats(L.gamesOf(year), Math.min(week, L.season(year)?.regularWeeks ?? week));
+  return [...st]
+    .sort((a, b) => b.wins + b.ties / 2 - (a.wins + a.ties / 2) || b.pointsForCenti - a.pointsForCenti)
+    .map((x, i) => ({ place: i + 1, ...team(L, year, x.clubId), record: record(x.wins, x.losses, x.ties), pointsFor: pts(x.pointsForCenti) }));
+}
+
+/** A weekly recap for any verified week of any season, with the standings as they stood after that week. */
+export async function recapFacts(db: Db, L: League, year: number, week: number): Promise<FactPack | null> {
+  const s = L.season(year);
+  if (!s) return null;
+  const games = L.gamesOf(year).filter((g) => g.matchupPeriod === week && g.awayClubId !== null && !(g.homePointsCenti === 0 && g.awayPointsCenti === 0));
+  if (!games.length) return null;
+  const lines = s.lineupCoverage === "none" ? [] : await namedLineupsOf(db, year, week);
+  const top = (club: number) => {
+    const b = lines.filter((l) => l.clubId === club && l.started).sort((a, z) => z.pointsCenti - a.pointsCenti)[0];
+    return b ? { player: b.name, position: b.position, points: pts(b.pointsCenti) } : null;
+  };
+  const honours = await getSeasonHonours(db);
+  const star = honours.find((h) => h.year === year)?.players?.weekStars.find((x) => x.week === week);
+  const scores = games.flatMap((g) => [{ club: g.homeClubId, p: g.homePointsCenti }, { club: g.awayClubId!, p: g.awayPointsCenti }]).sort((a, b) => b.p - a.p);
+  const playoff = games[0]!.isPlayoff;
+  return {
+    type: "recap", season: year, week,
+    brief: `A recap of week ${week} of the ${year} season: every game, the stars, and what it did to the ${playoff ? "playoff bracket" : "standings"}.`,
+    facts: {
+      season: year,
+      week,
+      playoffs: playoff,
+      games: games.map((g) => {
+        const home = { ...team(L, year, g.homeClubId), points: pts(g.homePointsCenti), topScorer: top(g.homeClubId) };
+        const away = { ...team(L, year, g.awayClubId), points: pts(g.awayPointsCenti), topScorer: top(g.awayClubId!) };
+        const homeWon = g.winner === "home";
+        return { winner: homeWon ? home : away, loser: homeWon ? away : home, margin: pts(Math.abs(g.homePointsCenti - g.awayPointsCenti)), tiedOnPointsWonOnTiebreak: g.homePointsCenti === g.awayPointsCenti, playoffGame: g.isPlayoff, bracket: g.isPlayoff ? (g.playoffTier === "WINNERS_BRACKET" || g.playoffTier === null ? "championship bracket" : "consolation") : null };
+      }),
+      weekHigh: scores[0] ? { ...team(L, year, scores[0].club), points: pts(scores[0].p) } : null,
+      weekLow: scores.length ? { ...team(L, year, scores[scores.length - 1]!.club), points: pts(scores[scores.length - 1]!.p) } : null,
+      playerOfTheWeek: star ? { player: star.name, position: star.position, points: pts(star.pts), winsAdded: `+${star.wa.toFixed(2)}`, ...team(L, year, star.clubId) } : null,
+      standingsAfterThisWeek: playoff ? null : standingsAsOf(L, year, week),
+      playoffSpots: s.playoffTeams,
+    },
+  };
+}
+
+/** A look back at one finished season: champion, final, final places, the year's honours and its best game. */
+export async function seasonReviewFacts(db: Db, L: League, year: number): Promise<FactPack | null> {
+  const s = L.season(year);
+  if (!s?.complete) return null;
+  const teams = L.teamsOf(year);
+  const stats = new Map(L.stats(year).map((x) => [x.clubId, x]));
+  const champ = teams.find((t) => t.finalRank === 1);
+  const final = L.gamesOf(year)
+    .filter((g) => g.isPlayoff && (g.playoffTier === "WINNERS_BRACKET" || g.playoffTier === null) && g.awayClubId !== null && champ && (g.homeClubId === champ.clubId || g.awayClubId === champ.clubId))
+    .sort((a, b) => b.matchupPeriod - a.matchupPeriod)[0];
+  const honours = (await getSeasonHonours(db)).find((h) => h.year === year && h.final);
+  const mvp = honours?.players?.mvp[0];
+  const moty = honours?.moty[0];
+  const high = L.gamesOf(year).filter((g) => g.awayClubId !== null).flatMap((g) => [{ club: g.homeClubId, p: g.homePointsCenti, w: g.matchupPeriod }, { club: g.awayClubId!, p: g.awayPointsCenti, w: g.matchupPeriod }]).sort((a, b) => b.p - a.p)[0];
+  return {
+    type: "season-review", season: year, week: 0,
+    brief: `A look back at the ${year} season of the league: how the title was won, the season's story, its honours and its best moments. Past tense.`,
+    facts: {
+      season: year,
+      teams: teams.length,
+      champion: champ ? { ...team(L, year, champ.clubId), seed: champ.playoffSeed } : null,
+      final: final && champ ? { champion: team(L, year, champ.clubId).team, championPoints: pts(final.homeClubId === champ.clubId ? final.homePointsCenti : final.awayPointsCenti), opponent: team(L, year, final.homeClubId === champ.clubId ? final.awayClubId : final.homeClubId).team, opponentPoints: pts(final.homeClubId === champ.clubId ? final.awayPointsCenti : final.homePointsCenti) } : null,
+      finalPlaces: [...teams]
+        .filter((t) => t.finalRank != null)
+        .sort((a, b) => a.finalRank! - b.finalRank!)
+        .map((t) => {
+          const x = stats.get(t.clubId);
+          return { finish: t.finalRank, ...team(L, year, t.clubId), seed: t.playoffSeed, regularSeasonRecord: x ? record(x.wins, x.losses, x.ties) : null, pointsFor: x ? pts(x.pointsForCenti) : null };
+        }),
+      lastPlace: "The team that finished last takes the Sacko.",
+      seasonMvp: mvp ? { player: mvp.name, position: mvp.position, winsAdded: `+${mvp.wa.toFixed(2)}`, points: pts(mvp.pts), ...team(L, year, mvp.mvpClubId) } : null,
+      managerOfTheYear: moty ? { ...team(L, year, moty.clubId), record: record(moty.wins, moty.losses, moty.ties) } : null,
+      allLeagueFirstTeam: (honours?.players?.picks ?? []).filter((p) => p.team === 1).map((p) => ({ spot: p.slot, player: p.player.name, owner: team(L, year, p.player.clubId).owner })),
+      highestScore: high ? { ...team(L, year, high.club), points: pts(high.p), week: high.w } : null,
+    },
+  };
 }
 
 export async function buildFacts(db: Db, L: League, type: ArticleType): Promise<FactPack | null> {
@@ -60,36 +145,7 @@ export async function buildFacts(db: Db, L: League, type: ArticleType): Promise<
   if (!s || week == null) return null;
   const year = s.year;
 
-  if (type === "recap") {
-    const games = L.gamesOf(year).filter((g) => g.matchupPeriod === week && g.awayClubId !== null && !(g.homePointsCenti === 0 && g.awayPointsCenti === 0));
-    const lines = s.lineupCoverage === "none" ? [] : await namedLineupsOf(db, year, week);
-    const top = (club: number) => {
-      const b = lines.filter((l) => l.clubId === club && l.started).sort((a, z) => z.pointsCenti - a.pointsCenti)[0];
-      return b ? { player: b.name, position: b.position, points: pts(b.pointsCenti) } : null;
-    };
-    const honours = await getSeasonHonours(db);
-    const star = honours.find((h) => h.year === year)?.players?.weekStars.find((x) => x.week === week);
-    const scores = games.flatMap((g) => [{ club: g.homeClubId, p: g.homePointsCenti }, { club: g.awayClubId!, p: g.awayPointsCenti }]).sort((a, b) => b.p - a.p);
-    return {
-      type, season: year, week,
-      brief: `A recap of week ${week} of the ${year} season: every game, the stars, and what it did to the standings.`,
-      facts: {
-        week,
-        playoffs: games[0]?.isPlayoff ?? false,
-        games: games.map((g) => {
-          const home = { ...team(L, year, g.homeClubId), points: pts(g.homePointsCenti), topScorer: top(g.homeClubId) };
-          const away = { ...team(L, year, g.awayClubId), points: pts(g.awayPointsCenti), topScorer: top(g.awayClubId!) };
-          const homeWon = g.winner === "home";
-          return { winner: homeWon ? home : away, loser: homeWon ? away : home, margin: pts(Math.abs(g.homePointsCenti - g.awayPointsCenti)), tiedOnPointsWonOnTiebreak: g.homePointsCenti === g.awayPointsCenti, playoffGame: g.isPlayoff };
-        }),
-        weekHigh: scores[0] ? { ...team(L, year, scores[0].club), points: pts(scores[0].p) } : null,
-        weekLow: scores.length ? { ...team(L, year, scores[scores.length - 1]!.club), points: pts(scores[scores.length - 1]!.p) } : null,
-        playerOfTheWeek: star ? { player: star.name, position: star.position, points: pts(star.pts), winsAdded: `+${star.wa.toFixed(2)}`, ...team(L, year, star.clubId) } : null,
-        standingsAfter: standingsFacts(L, year),
-        playoffSpots: s.playoffTeams,
-      },
-    };
-  }
+  if (type === "recap") return recapFacts(db, L, year, week);
 
   if (type === "power-rankings") {
     const rows = powerRankings(L.gamesOf(year), week);

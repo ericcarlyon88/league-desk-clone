@@ -6,13 +6,13 @@
  * the fallback model inside the same call.
  */
 import Anthropic from "@anthropic-ai/sdk";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { articles, articleSchedules } from "@/db/schema";
 import { league } from "@/config/league";
 import { playerDirectory } from "@/lib/data/league";
 import type { League } from "@/lib/site/model";
-import { buildFacts, type ArticleType, type FactPack } from "./facts";
+import { buildFacts, recapFacts, seasonReviewFacts, type ArticleType, type FactPack } from "./facts";
 import { factCheck } from "./factcheck";
 
 const MODEL = "claude-opus-5-5";
@@ -81,22 +81,24 @@ function publishTime(slot: { publishDay: number; publishTime: string }, now = ne
   return new Date(target.getTime() + offset);
 }
 
-export type DraftResult = { status: "skipped"; reason: string } | { status: "scheduled" | "held"; id: number; title: string; reasons?: string[] };
+export type DraftResult = { status: "skipped"; reason: string } | { status: "scheduled" | "held" | "published"; id: number; title: string; reasons?: string[] };
 
 /**
  * Drafts one article of this type for the current week, unless one exists already. Passing the fact check →
  * "scheduled" (publishes at its publish time when the schedule auto-publishes); failing → "held" with reasons.
  */
-export async function draftArticle(db: Db, L: League, type: ArticleType, opts: { force?: boolean; actor?: string } = {}): Promise<DraftResult> {
-  const pack = await buildFacts(db, L, type);
+export async function draftArticle(db: Db, L: League, type: ArticleType, opts: { force?: boolean; actor?: string; /** Catch-up: a past week (recap) or season (season-review). Published as soon as it passes. */ target?: { year: number; week?: number } } = {}): Promise<DraftResult> {
+  const t = opts.target;
+  const pack = t ? (type === "season-review" ? await seasonReviewFacts(db, L, t.year) : type === "recap" && t.week ? await recapFacts(db, L, t.year, t.week) : null) : await buildFacts(db, L, type);
   if (!pack) return { status: "skipped", reason: "nothing to write about this week" };
-  const [slot] = await db.select().from(articleSchedules).where(eq(articleSchedules.type, type));
+  const [slot] = t ? [] : await db.select().from(articleSchedules).where(eq(articleSchedules.type, type));
   if (slot && !opts.force) {
     if (!slot.enabled) return { status: "skipped", reason: "this article type is switched off" };
     if (pack.week < slot.firstWeek || (slot.lastWeek != null && pack.week > slot.lastWeek)) return { status: "skipped", reason: `week ${pack.week} is outside weeks ${slot.firstWeek} to ${slot.lastWeek ?? "final"}` };
   }
-  const existing = await db.select({ id: articles.id }).from(articles).where(and(eq(articles.type, type), eq(articles.season, pack.season), eq(articles.week, pack.week)));
-  if (existing.length && !opts.force) return { status: "skipped", reason: `week ${pack.week} is already written` };
+  const week = pack.week || null;
+  const existing = await db.select({ id: articles.id }).from(articles).where(and(eq(articles.type, type), eq(articles.season, pack.season), week == null ? isNull(articles.week) : eq(articles.week, week)));
+  if (existing.length && (!opts.force || t)) return { status: "skipped", reason: `${pack.season}${week ? ` week ${week}` : ""} is already written` };
 
   const draft = await writeDraft(pack);
   const check = factCheck(`${draft.title}\n${draft.dek}\n${draft.body}`, pack.facts, await knownNames(db, L));
@@ -107,19 +109,20 @@ export async function draftArticle(db: Db, L: League, type: ArticleType, opts: {
     .values({
       type,
       season: pack.season,
-      week: pack.week,
+      week,
       title: draft.title,
       dek: draft.dek,
       body: draft.body,
-      status: held ? "held" : "scheduled",
+      status: held ? "held" : t ? "published" : "scheduled",
       scheduledFor: slot ? publishTime(slot) : new Date(),
+      publishedAt: !held && t ? new Date() : null,
       factCheck: { ...check, facts: pack.facts },
       factCheckPassed: check.passed,
       holdReason: held ? `Fact check: ${reasons.slice(0, 5).join("; ")}${reasons.length > 5 ? ` (+${reasons.length - 5} more)` : ""}` : null,
       createdBy: opts.actor ? `ai (asked by ${opts.actor})` : "ai",
     })
     .returning({ id: articles.id });
-  return { status: held ? "held" : "scheduled", id: row!.id, title: draft.title, reasons: held ? reasons : undefined };
+  return { status: held ? "held" : t ? "published" : "scheduled", id: row!.id, title: draft.title, reasons: held ? reasons : undefined };
 }
 
 /** Publishes scheduled articles whose time has come, if they passed the fact check and their type auto-publishes. */
