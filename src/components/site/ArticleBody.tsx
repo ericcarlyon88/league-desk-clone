@@ -5,7 +5,7 @@
  *    so the standings are a table, not a paragraph of records. Articles written before the token existed get the
  *    table after the first paragraph under a heading that mentions the standings.
  */
-import { logoSrc } from "./TeamLogo";
+import { logoSrc } from "./logo-src";
 
 type Row = Record<string, unknown>;
 

@@ -22,3 +22,18 @@ describe("article fixer: trim", () => {
     expect(trimDraft({ title: "x", dek: "", body: "In 2025 they rise. In 2025 they fall." }, ["2025"], [])).toBeNull();
   });
 });
+
+import { styleProblems } from "./factcheck";
+describe("article style check", () => {
+  it("flags other seasons, causes and judgments", () => {
+    const p = styleProblems("Hopefully they can keep this going next season. That goes some way to explaining the title. A surprise finalist.");
+    expect(p.map((x) => x.why)).toEqual(expect.arrayContaining(["mentions another season", "predicts or hopes about the future", "claims a cause the facts don't show", "judges how a team looked or played"]));
+  });
+  it("leaves plain fact-based writing alone", () => {
+    expect(styleProblems("The 5 seed reached the final and lost 160.00 to 145.25.")).toEqual([]);
+  });
+  it("trims a sentence that keeps a banned phrase", () => {
+    const t = trimDraft({ title: "T", dek: "", body: "They won 160.00 to 145.25. Hopefully more to come. The end of a long year." }, [], [], ["Hopefully"])!;
+    expect(t.body).not.toMatch(/Hopefully/);
+  });
+});

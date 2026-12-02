@@ -2,6 +2,8 @@ import Link from "next/link";
 import { league } from "@/config/league";
 import { FitTables, SiteNav } from "@/components/site/client";
 import { SiteSearch } from "@/components/site/SiteSearch";
+import { ThemeToggle } from "@/components/site/ThemeToggle";
+import { cookies } from "next/headers";
 import { appVersion } from "@/lib/version";
 
 const NAV = [
@@ -18,7 +20,8 @@ const NAV = [
   { href: "/league", label: "League Info" },
 ];
 
-export default function SiteLayout({ children }: { children: React.ReactNode }) {
+export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  const theme = (await cookies()).get("ld-theme")?.value === "paper" ? "paper" : "dark";
   const cfg = league();
   const version = appVersion();
   return (
@@ -35,6 +38,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
           </Link>
           <SiteNav items={NAV} />
           <SiteSearch />
+          <ThemeToggle initial={theme} />
         </div>
       </header>
       <main id="main" className="wrap">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isActiveTeamName, latestTeamName, logoSrc } from "@/components/site/TeamLogo";
 import { getDb } from "@/db/client";
 import { loadHoldings, rankings, type Holding, type RankingRow } from "@/lib/hardware/holdings";
 import { SHELVES, shelfOf } from "@/lib/hardware/shelf";
@@ -25,7 +26,13 @@ export default async function Hardware() {
   const db = await getDb();
   const L = await getLeague();
   const [style, showPoints, { awards, holdings }, honours] = await Promise.all([getHardwareStyle(db), getShowHardwarePoints(db), loadHoldings(db), getSeasonHonours(db)]);
-  const { lockers, icons } = buildLockers(L, holdings, showPoints);
+  const built = buildLockers(L, holdings, showPoints);
+  const icons = built.icons;
+  // Each locker's plate carries the owner's latest team logo (INACTIVE for former owners' old names).
+  const lockers = built.lockers.map((o) => {
+    const team = latestTeamName(L, o.id);
+    return team ? { ...o, team, logo: logoSrc(team, { inactive: !isActiveTeamName(L, team) }) } : o;
+  });
   const power = L.current ? powerRankings(L.gamesOf(L.current.year), L.current.standingsThrough) : [];
   const items = explorerItems(awards, holdings, L, showPoints);
   const current = L.current?.year;

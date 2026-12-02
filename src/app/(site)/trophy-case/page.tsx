@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isActiveTeamName, logoSrc } from "@/components/site/TeamLogo";
 import { getDb } from "@/db/client";
 import { league } from "@/config/league";
 import { loadHoldings } from "@/lib/hardware/holdings";
@@ -29,7 +30,7 @@ export default async function TrophyCasePage() {
       .flatMap((h) => {
         const b = bannerFor(L, h, holdings);
         if (!b || b.kind === "founder") return [];
-        return [{ year: h.season, owner: b.owner ?? "", ownerId: h.ownerId, team: b.team ?? "", record: b.record ?? "", seed: b.seed ?? null, final: b.final ?? "", titleNo: b.titleNo ?? 1, champion: !!b.champion }];
+        return [{ year: h.season, owner: b.owner ?? "", ownerId: h.ownerId, team: b.team ?? "", logo: b.team ? logoSrc(b.team, { inactive: !isActiveTeamName(L, b.team) }) : undefined, record: b.record ?? "", seed: b.seed ?? null, final: b.final ?? "", titleNo: b.titleNo ?? 1, champion: !!b.champion }];
       });
     const svg = renderPerpetualTrophy(s.kind, list, { uid: `tc${s.key}`, motion: true, league: league().leagueName, title: s.kind === "league" ? "The Champs Cup" : undefined, division: s.division });
     return { key: s.key, name: s.name, svg, list };

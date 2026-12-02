@@ -87,6 +87,10 @@ function LockerDoor({ o, icons, open, onOpen }: { o: Locker; icons: Record<strin
         ))}
       </span>
       <span className="lk-plate" style={{ "--oc": o.color } as React.CSSProperties} title={o.score != null ? "Hardware Score" : undefined}>
+        {o.logo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="lk-logo" src={o.logo} width={28} height={28} alt="" loading="lazy" />
+        )}
         <b>{last}</b>
         {o.score != null && <i>{signed(o.score)}</i>}
       </span>

@@ -13,7 +13,7 @@ import { league } from "@/config/league";
 import { playerDirectory } from "@/lib/data/league";
 import type { League } from "@/lib/site/model";
 import { buildFacts, factsFor, type ArticleType, type FactPack } from "./facts";
-import { factCheck, numbersIn } from "./factcheck";
+import { factCheck, numbersIn, styleProblems } from "./factcheck";
 
 const MODEL = "claude-opus-5-5";
 
@@ -82,11 +82,11 @@ export async function reviseDraft(pack: FactPack, draft: Draft, problems: string
  * Last resort: drop each body sentence that contains a flagged number or name. Returns null if a flagged item is in
  * the title or subheadline, or if the trim would gut the article.
  */
-export function trimDraft(draft: Draft, badNumbers: string[], badNames: string[]): Draft | null {
+export function trimDraft(draft: Draft, badNumbers: string[], badNames: string[], phrases: string[] = []): Draft | null {
   const norm = (x: string) => x.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
   const hit = (text: string) => {
     const t = ` ${norm(text)} `;
-    return badNumbers.some((n) => numbersIn(text).includes(n)) || badNames.some((n) => t.includes(` ${n} `));
+    return badNumbers.some((n) => numbersIn(text).includes(n)) || badNames.some((n) => t.includes(` ${n} `)) || phrases.some((ph) => text.toLowerCase().includes(ph.toLowerCase()));
   };
   if (hit(draft.title) || hit(draft.dek)) return null;
   const before = draft.body.length;
@@ -163,13 +163,18 @@ export async function draftArticle(db: Db, L: League, type: ArticleType, opts: {
   const names = await knownNames(db, L);
   const checkOf = (d: Draft) => factCheck(`${d.title}\n${d.dek}\n${d.body}`, pack.facts, names);
   const problemsOf = (c: ReturnType<typeof factCheck>) => [...c.badNumbers.map((n) => `number not in the data: ${n}`), ...c.badNames.map((n) => `name not in this week's data: ${n}`)];
+  const styleOf = (d: Draft) => styleProblems(`${d.title}
+${d.dek}
+${d.body}`);
   let draft = await writeDraft(pack);
   let check = checkOf(draft);
+  let style = styleOf(draft);
   const fixes: string[] = [];
-  for (let round = 1; round <= 2 && !check.passed; round++) {
-    const problems = problemsOf(check);
+  for (let round = 1; round <= 2 && (!check.passed || style.length > 0); round++) {
+    const problems = [...problemsOf(check), ...style.map((x) => `"${x.phrase}" (${x.why}): rewrite or remove that sentence`)];
     draft = await reviseDraft(pack, draft, problems);
     check = checkOf(draft);
+    style = styleOf(draft);
     fixes.push(`revised (round ${round}): ${problems.join("; ")}`);
   }
   if (!check.passed) {
@@ -181,6 +186,14 @@ export async function draftArticle(db: Db, L: League, type: ArticleType, opts: {
         draft = trimmed;
         check = c2;
       }
+    }
+  }
+  // Style that survived the rewrites: trim those sentences if that's a light touch; never hold for style alone.
+  if (check.passed && style.length) {
+    const trimmed = trimDraft(draft, [], [], style.map((x) => x.phrase));
+    if (trimmed && checkOf(trimmed).passed) {
+      fixes.push(`trimmed sentences with: ${style.map((x) => `"${x.phrase}"`).join(", ")}`);
+      draft = trimmed;
     }
   }
   const reasons = problemsOf(check);
