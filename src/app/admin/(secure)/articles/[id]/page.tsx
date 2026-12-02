@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArticleBody } from "@/components/site/ArticleBody";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
@@ -38,9 +39,7 @@ export default async function AdminArticle({ params }: { params: Promise<{ id: s
         </div>
       </PageHead>
       <div className="cols c21 sec">
-        <article className="prose">
-          {blocks.map((b, i) => (b.startsWith("## ") ? <h2 key={i}>{b.slice(3)}</h2> : <p key={i}>{b}</p>))}
-        </article>
+        <ArticleBody body={a.body} facts={(a.factCheck as { facts?: unknown } | null)?.facts} />
         <aside>
           <div className="factbox">
             <p className="kicker" style={{ color: a.factCheckPassed ? "var(--win)" : "var(--loss)" }}>{a.factCheckPassed ? "Fact check passed" : "Fact check failed"}</p>

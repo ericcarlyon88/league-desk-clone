@@ -26,7 +26,8 @@ Rules you must follow exactly:
 - Name teams, owners and players exactly as written in the facts. Use full player names.
 - Do not mention anything outside the facts: no real NFL news, injuries, trades or opinions about real people beyond the league.
 - Ties broken by bench points are wins, not ties.
-- Format: plain text paragraphs separated by blank lines. You may use a few section headings that start with "## ". No other markdown, no lists, no bold.
+- Format: plain text paragraphs separated by blank lines, at most three sentences each. Use a few section headings that start with "## ". A short list is allowed as lines that each start with "- ". No other markdown, no bold, no tables.
+- Standings: never list every team's record in a paragraph. When you cover the standings, write one or two sentences on the race, then put a line containing only [[standings]]; the site prints the full table there. Use [[standings]] at most once.
 - Length: 350 to 600 words.`;
 
 const OUTPUT_SCHEMA = {
