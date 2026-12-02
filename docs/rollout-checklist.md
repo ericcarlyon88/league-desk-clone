@@ -53,10 +53,10 @@ Clean-up: disable the `testviewer` account on Admin › Admins.
 - [ ] A full NFL week of game-day refreshes runs on time on the server: before and after each set of games, then the
   week verified _(shipped in v0.1.13; first full week Thu Dec 3 to Tue Dec 8)_
 
-## Phase 6. Articles on a schedule
+## Phase 6. Articles on a schedule: built (v0.1.27), checks open
 
-- [ ] Every number and name in a test article is matched to the database
-- [ ] An article with a planted wrong number is held, not published
+- [ ] Every number and name in a test article is matched to the database (write a draft from Admin › Articles once ANTHROPIC_API_KEY is set)
+- [x] An article with a planted wrong number is held, not published (unit test: src/lib/articles/factcheck.test.ts)
 - [ ] A full week of slots runs on the test site on time
 
 ## Phase 7. Hardware

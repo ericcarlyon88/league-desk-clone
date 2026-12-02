@@ -12,6 +12,11 @@ import { fetchEspn } from "@/lib/espn/client";
 import { fetchProSchedule, parseProSchedule } from "@/lib/espn/game-windows";
 import type { Db } from "@/db/client";
 import { planJobs, windowLabel } from "./game-plan";
+import { eq } from "drizzle-orm";
+import { articleSchedules } from "@/db/schema";
+import { buildLeague } from "@/lib/site/model";
+import { ARTICLE_TYPES, type ArticleType } from "@/lib/articles/facts";
+import { draftArticle, publishDue, writerKey } from "@/lib/articles/write";
 import { enqueue } from "./runner";
 import type { JobHandler, Recurring } from "./runner";
 
@@ -25,6 +30,10 @@ export const RECURRING: Recurring[] = [
   { kind: "plan-game-windows", time: "16:00" },
   // Live rosters, injuries and free agents each morning too (unverified; shown on the live pages only).
   { kind: "refresh-live", time: "07:00" },
+  // Articles: each type is drafted on its schedule's draft day (all at 06:00) and published at its publish time.
+  { kind: "draft-articles", time: "06:05" },
+  { kind: "publish-articles", time: "09:05" },
+  { kind: "publish-articles", time: "12:05" },
   { kind: "backup", time: "03:00" },
   { kind: "prune-sessions", time: "03:30" },
 ];
@@ -81,6 +90,32 @@ export const HANDLERS: Record<string, JobHandler> = {
     const r = await runAwardRules(db, "job");
     return { inserted: r.inserted, replacedOpen: r.replacedOpen, flagged: r.flagged, locked: r.locked };
   },
+
+  /**
+   * Drafts today's articles (schedule draft day = today, league time), or one type on demand ({ type, force }).
+   * Without an Anthropic API key nothing is drafted and the job says so.
+   */
+  "draft-articles": async ({ db, payload }) => {
+    if (!writerKey()) return { skipped: "ANTHROPIC_API_KEY is not set on the server" };
+    const p = (payload as { type?: string; force?: boolean; actor?: string } | null) ?? {};
+    const L = await buildLeague(db);
+    const today = new Date(new Date().toLocaleString("en-US", { timeZone: league().timezone })).getDay();
+    const types: ArticleType[] = p.type
+      ? (ARTICLE_TYPES as readonly string[]).includes(p.type) ? [p.type as ArticleType] : []
+      : (await db.select().from(articleSchedules).where(eq(articleSchedules.draftDay, today))).map((x) => x.type as ArticleType).filter((t) => (ARTICLE_TYPES as readonly string[]).includes(t));
+    const results: Record<string, unknown> = {};
+    for (const t of types) {
+      try {
+        results[t] = await draftArticle(db, L, t, { force: p.force, actor: p.actor });
+      } catch (e) {
+        results[t] = { status: "failed", error: e instanceof Error ? e.message : String(e) };
+      }
+    }
+    return results;
+  },
+
+  /** Publishes scheduled articles whose time has come (fact check passed, type auto-publishes). */
+  "publish-articles": async ({ db }) => ({ published: await publishDue(db) }),
 
   "prune-sessions": async ({ db }) => {
     await pruneSessions(db);

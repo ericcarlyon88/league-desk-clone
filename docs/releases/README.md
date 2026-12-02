@@ -5,7 +5,8 @@ publishing; the first line is the release title.
 
 | Release | Date | What |
 |---|---|---|
-| [v0.1.26](v0.1.26.md) | draft | Simpler Home on phones, Record book pickers and tiebreaks, dropdown pickers, simple Playoffs with advanced details |
+| [v0.1.27](v0.1.27.md) | draft | The article writer: Claude writes recaps, power rankings, waiver wire, playoff picture and previews; code fact check holds anything not in the data |
+| [v0.1.26](v0.1.26.md) | Dec 1, 2026 | Simpler Home on phones, Record book pickers and tiebreaks, dropdown pickers, simple Playoffs with advanced details |
 | [v0.1.25](v0.1.25.md) | Dec 1, 2026 | League info page (PPR scoring, settings, ground rules), Power Rankings, every tab explained, catalog search folded |
 | [v0.1.24](v0.1.24.md) | Dec 1, 2026 | Search, season and owner honours, best and worst picks by wins added, shorter Home on phones, one type scale |
 | [v0.1.23](v0.1.23.md) | Dec 1, 2026 | One big update: Owners move into Records, Advanced tabs on Records and Stats, 2026 award races, player of the week, owner vs owner, faster honours, owner pages match the lockers |
