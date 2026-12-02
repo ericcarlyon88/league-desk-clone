@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getLeague, type League } from "@/lib/site/model";
 import { getDb } from "@/db/client";
-import { picksOf } from "@/lib/data/league";
+import { namedLineupsOf, picksOf } from "@/lib/data/league";
 import { CareerManagers } from "@/components/site/history";
 import { gameRecords, streaks, type Side } from "@/lib/analytics/records";
 import { standings } from "@/lib/site/derive";
@@ -51,6 +51,17 @@ export default async function Records() {
   const sums = ownerSummaries(L);
   const ownerRank = new Map(rankings(held.holdings).map((x) => [x.ownerId, x]));
   const honours = honoursView(L, finalHonours(honoursAll));
+  // Games level on points that ESPN broke on bench points: the bench totals behind each, where ESPN kept the bench.
+  const bench = new Map<string, number>();
+  for (const yr of [...new Set(r.closest.filter((x) => x.forCenti === x.againstCenti).map((x) => x.season))]) {
+    if (L.season(yr)?.lineupCoverage !== "full") continue;
+    for (const l of await namedLineupsOf(db, yr)) if (!l.started && l.slot === "BE") bench.set(`${yr}:${l.scoringPeriod}:${l.clubId}`, (bench.get(`${yr}:${l.scoringPeriod}:${l.clubId}`) ?? 0) + l.pointsCenti);
+  }
+  const tieDetail = (x: Side) => {
+    if (x.forCenti !== x.againstCenti) return undefined;
+    const a = bench.get(`${x.season}:${x.week}:${x.clubId}`), b = bench.get(`${x.season}:${x.week}:${x.oppId}`);
+    return a != null && b != null ? `Tied ${pts(x.forCenti)}–${pts(x.againstCenti)}; won on bench points, ${pts(a)} to ${pts(b)}` : `Tied ${pts(x.forCenti)}–${pts(x.againstCenti)}; won on ESPN's bench-points tiebreaker (ESPN's history has no bench for ${x.season})`;
+  };
   const autos = new Map<number, number>();
   for (const s of L.seasons.filter((x) => x.lineupCoverage !== "none")) {
     for (const p of await picksOf(db, s.year)) if (p.autoDrafted) { const o = L.team(s.year, p.clubId)?.ownerId; if (o != null) autos.set(o, (autos.get(o) ?? 0) + 1); }
@@ -98,29 +109,35 @@ export default async function Records() {
         <Tab id="owners" intro="Everyone who has run a team. Each card shows titles, record, playoff seasons and trophies; tap one for the owner&rsquo;s page." title="Owners">
           <OwnersBoard L={L} sums={sums} rank={ownerRank} showPts={showPts} />
         </Tab>
-        <Tab id="games" intro="The highest and lowest scores, biggest blowouts and closest games in league history." title="Single game">
-          <div className="cols c2">
-            <GameList L={L} title="Highest scores" list={r.highScores} value={(s) => pts(s.forCenti)} />
-            <GameList L={L} title="Lowest scores" list={r.lowScores} value={(s) => pts(s.forCenti)} />
-            <GameList L={L} title="Biggest blowouts" list={r.blowouts} value={(s) => pts(s.forCenti - s.againstCenti)} vs />
-            <GameList L={L} title="Closest wins" list={r.closest} value={(s) => pts(s.forCenti - s.againstCenti)} vs />
-            <GameList L={L} title="Shootouts (both teams)" list={r.highCombined} value={(s) => pts(s.forCenti + s.againstCenti)} vs />
-            <GameList L={L} title="Duds (both teams)" list={r.lowCombined} value={(s) => pts(s.forCenti + s.againstCenti)} vs />
-            <GameList L={L} title="Most points in a loss" list={r.highInLoss} value={(s) => pts(s.forCenti)} vs />
-            <GameList L={L} title="Fewest points in a win" list={r.lowInWin} value={(s) => pts(s.forCenti)} vs />
-          </div>
-          <p className="tnote">Regular season, playoffs and placement games. Byes don&rsquo;t count.</p>
+        <Tab id="games" sub={["high", "low", "blowouts", "closest-wins", "shootouts", "duds", "high-loss", "low-win"]} intro="Pick a record below: the top 10 single games in league history for each." title="Single game">
+          <SubTabs
+            label="Single-game records"
+            views={[
+              { id: "high", title: "Highest scores", children: <GameList L={L} list={r.highScores} value={(x) => pts(x.forCenti)} /> },
+              { id: "low", title: "Lowest scores", children: <GameList L={L} list={r.lowScores} value={(x) => pts(x.forCenti)} /> },
+              { id: "blowouts", title: "Biggest blowouts", children: <GameList L={L} list={r.blowouts} value={(x) => pts(x.forCenti - x.againstCenti)} vs /> },
+              { id: "closest-wins", title: "Closest wins", note: "A margin of 0.00 means the scores were level and ESPN's tiebreaker (bench points) decided it.", children: <GameList L={L} list={r.closest} value={(x) => pts(x.forCenti - x.againstCenti)} vs detail={tieDetail} /> },
+              { id: "shootouts", title: "Shootouts", note: "Both teams' points added together.", children: <GameList L={L} list={r.highCombined} value={(x) => pts(x.forCenti + x.againstCenti)} vs /> },
+              { id: "duds", title: "Duds", note: "Both teams' points added together.", children: <GameList L={L} list={r.lowCombined} value={(x) => pts(x.forCenti + x.againstCenti)} vs /> },
+              { id: "high-loss", title: "Most points in a loss", children: <GameList L={L} list={r.highInLoss} value={(x) => pts(x.forCenti)} vs /> },
+              { id: "low-win", title: "Fewest points in a win", children: <GameList L={L} list={r.lowInWin} value={(x) => pts(x.forCenti)} vs /> },
+            ]}
+          />
+          <p className="tnote">Regular season, playoffs and placement games. Byes, and games where neither team set a lineup (0.00 to 0.00), don&rsquo;t count.</p>
         </Tab>
-        <Tab id="seasons" intro="The best and worst full seasons: win %, points a game, luck and all-play record." title="Season">
-          <div className="cols c2">
-            <SeasonList L={L} title="Best records" rows={byPct.slice(0, 10)} value={(x) => `${record(x.stats.wins, x.stats.losses, x.stats.ties)} (${winPct(x.stats.wins, x.stats.losses, x.stats.ties)})`} />
-            <SeasonList L={L} title="Worst records" rows={byPct.slice(-10).reverse()} value={(x) => `${record(x.stats.wins, x.stats.losses, x.stats.ties)} (${winPct(x.stats.wins, x.stats.losses, x.stats.ties)})`} />
-            <SeasonList L={L} title="Most points a game" rows={byPpg.slice(0, 10)} value={(x, g) => pts(Math.round(x.stats.pointsForCenti / g))} />
-            <SeasonList L={L} title="Fewest points a game" rows={byPpg.slice(-10).reverse()} value={(x, g) => pts(Math.round(x.stats.pointsForCenti / g))} />
-            <SeasonList L={L} title="Luckiest seasons" rows={byLuck.slice(0, 10)} value={(x) => `${milli(x.stats.luckMilli, true)} wins`} />
-            <SeasonList L={L} title="Unluckiest seasons" rows={byLuck.slice(-10).reverse()} value={(x) => `${milli(x.stats.luckMilli, true)} wins`} />
-            <SeasonList L={L} title="Best all-play records" rows={byAllPlay.slice(0, 10)} value={(x) => `${(apPct(x.stats) * 100).toFixed(1)}%`} />
-          </div>
+        <Tab id="seasons" sub={["best-records", "worst-records", "most-ppg", "fewest-ppg", "luckiest", "unluckiest", "best-allplay"]} intro="Pick a record below: the 10 best or worst full seasons for each." title="Season">
+          <SubTabs
+            label="Season records"
+            views={[
+              { id: "best-records", title: "Best records", children: <SeasonList L={L} rows={byPct.slice(0, 10)} value={(x) => `${record(x.stats.wins, x.stats.losses, x.stats.ties)} (${winPct(x.stats.wins, x.stats.losses, x.stats.ties)})`} /> },
+              { id: "worst-records", title: "Worst records", children: <SeasonList L={L} rows={byPct.slice(-10).reverse()} value={(x) => `${record(x.stats.wins, x.stats.losses, x.stats.ties)} (${winPct(x.stats.wins, x.stats.losses, x.stats.ties)})`} /> },
+              { id: "most-ppg", title: "Most points a game", children: <SeasonList L={L} rows={byPpg.slice(0, 10)} value={(x, g) => pts(Math.round(x.stats.pointsForCenti / g))} /> },
+              { id: "fewest-ppg", title: "Fewest points a game", children: <SeasonList L={L} rows={byPpg.slice(-10).reverse()} value={(x, g) => pts(Math.round(x.stats.pointsForCenti / g))} /> },
+              { id: "luckiest", title: "Luckiest", note: "Luck: wins minus the wins an average schedule gives.", children: <SeasonList L={L} rows={byLuck.slice(0, 10)} value={(x) => `${milli(x.stats.luckMilli, true)} wins`} /> },
+              { id: "unluckiest", title: "Unluckiest", note: "Luck: wins minus the wins an average schedule gives.", children: <SeasonList L={L} rows={byLuck.slice(-10).reverse()} value={(x) => `${milli(x.stats.luckMilli, true)} wins`} /> },
+              { id: "best-allplay", title: "Best all-play", note: "All-play: your record if you'd played every team every week.", children: <SeasonList L={L} rows={byAllPlay.slice(0, 10)} value={(x) => `${(apPct(x.stats) * 100).toFixed(1)}%`} /> },
+            ]}
+          />
           <p className="tnote">Regular season only. Per-game numbers, since seasons were 13 or 14 weeks. Luck: wins minus the wins an average schedule gives.</p>
         </Tab>
         <Tab id="streaks" intro="The longest winning and losing runs by an owner, across seasons." title="Streaks">
@@ -150,16 +167,16 @@ const apPct = (s: { allPlayWins: number; allPlayLosses: number; allPlayTies: num
   return g ? (s.allPlayWins + s.allPlayTies / 2) / g : 0;
 };
 
-function GameList({ L, title, list, value, vs }: { L: League; title: string; list: Side[]; value: (s: Side) => string; vs?: boolean }) {
+function GameList({ L, list, value, vs, detail }: { L: League; list: Side[]; value: (s: Side) => string; vs?: boolean; detail?: (s: Side) => string | undefined }) {
   return (
     <div>
-      <h3 className="subhead">{title}</h3>
       <ol className="stack" style={{ listStyle: "none", padding: 0, margin: 0, gap: 8 }}>
         {list.map((s, i) => (
           <li key={`${s.season}-${s.week}-${s.clubId}`} style={{ display: "grid", gridTemplateColumns: "28px minmax(0,1fr) auto", gap: 10, alignItems: "center" }}>
             <span className="muted mono" style={{ fontSize: 13 }}>{i + 1}</span>
             <TeamWho L={L} season={s.season} clubId={s.clubId} size={28} sub={`${s.season} wk ${s.week}${s.isPlayoff ? " · playoffs" : ""}${vs ? ` · vs ${L.team(s.season, s.oppId)?.name}` : ""}`} />
             <span className="num" style={{ fontSize: 15 }}>{value(s)}</span>
+            {detail?.(s) && <span className="tie-note" style={{ gridColumn: "2 / -1" }}>{detail(s)}</span>}
           </li>
         ))}
       </ol>
@@ -168,10 +185,9 @@ function GameList({ L, title, list, value, vs }: { L: League; title: string; lis
 }
 
 type SRow = { s: { year: number }; x: ReturnType<typeof standings>[number]; games: number };
-function SeasonList({ L, title, rows, value }: { L: League; title: string; rows: SRow[]; value: (x: SRow["x"], games: number) => string }) {
+function SeasonList({ L, rows, value }: { L: League; rows: SRow[]; value: (x: SRow["x"], games: number) => string }) {
   return (
     <div>
-      <h3 className="subhead">{title}</h3>
       <ol className="stack" style={{ listStyle: "none", padding: 0, margin: 0, gap: 8 }}>
         {rows.map((r, i) => (
           <li key={`${r.s.year}-${r.x.team.clubId}`} style={{ display: "grid", gridTemplateColumns: "28px minmax(0,1fr) auto", gap: 10, alignItems: "center" }}>

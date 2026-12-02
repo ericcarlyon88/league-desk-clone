@@ -152,8 +152,19 @@ export function SubTabs({ label, views }: { label: string; views: { id: string; 
     return () => window.removeEventListener("hashchange", fromHash);
   }, [views]);
   const v = views.find((x) => x.id === active) ?? views[0];
+  const pick = (id: string) => {
+    setActive(id);
+    history.replaceState(null, "", `#${id}`);
+  };
   return (
     <div className="subtabs">
+      {/* Phones: a dropdown, so every choice is one tap away and none hides off-screen. */}
+      <label className="field subtabs-pick">
+        <span>{label}</span>
+        <select value={v?.id} onChange={(e) => pick(e.target.value)}>
+          {views.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+        </select>
+      </label>
       <div className="subtabs-bar" role="group" aria-label={label}>
         {views.map((x) => (
           <button
@@ -311,6 +322,31 @@ export function SortTable({ cols: allCols, rows: allRows, initial, dir: initialD
 }
 
 /** Pick one team to narrow a page to (sets ?owner=, keeps the season and the open tab). */
+/** A dropdown that sets one URL parameter (season, position…) and keeps the rest of the address. */
+export function QueryPicker({ label, param, options, value, empty }: { label: string; param: string; options: { value: string; label: string }[]; value?: string; /** Label of the "no choice" option (leaves the parameter out). */ empty?: string }) {
+  const router = useRouter();
+  const path = usePathname() ?? "/";
+  return (
+    <label className="teampick">
+      <span>{label}</span>
+      <select
+        value={value ?? ""}
+        onChange={(e) => {
+          const q = new URLSearchParams(window.location.search);
+          if (e.target.value) q.set(param, e.target.value);
+          else q.delete(param);
+          router.push(`${path}${q.size ? `?${q}` : ""}${window.location.hash}`, { scroll: false });
+        }}
+      >
+        {empty !== undefined && <option value="">{empty}</option>}
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>{o.label}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 export function TeamPicker({ teams, value, param = "owner", label = "Show one team" }: { teams: { id: number; name: string; sub?: string }[]; value?: number; param?: string; label?: string }) {
   const router = useRouter();
   const path = usePathname() ?? "/";

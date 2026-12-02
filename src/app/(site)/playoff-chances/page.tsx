@@ -62,9 +62,29 @@ export default async function PlayoffChances() {
         <Tile hi label="Title favourite" variant="s" value={L.team(s.year, fav.clubId)?.name ?? "—"} sub={`${pct(fav.title)} of runs`} />
       </Tiles>
 
-      <KeyGames L={L} odds={odds} />
+      <Sec id="chances" title="Every team" note={`Each team's chance of making the top ${s.playoffTeams}, by current seed. The dashed line is the playoff cut.`}>
+        <ol className="odds-list">
+          {rows.map((r, i) => {
+            const o = by.get(r.team.clubId)!;
+            return (
+              <li key={r.team.clubId} className={i === s.playoffTeams - 1 ? "cut" : undefined}>
+                <span className="odds-seed">{r.rank}</span>
+                <span className="odds-team">
+                  <TeamWho L={L} season={s.year} clubId={r.team.clubId} size={28} sub={`${record(r.stats.wins, r.stats.losses, r.stats.ties)}${clinchLabel(clinch.get(r.team.clubId)) ? ` · ${clinchLabel(clinch.get(r.team.clubId))!.text}` : ""}`} />
+                </span>
+                <span className="pctcell"><span className="num" style={{ textAlign: "right" }}>{pct(o.playoffs, o.inEveryRun || o.outEveryRun)}</span><span className="bar"><i style={{ width: `${o.playoffs * 100}%` }} /></span></span>
+              </li>
+            );
+          })}
+        </ol>
+      </Sec>
 
-      <Sec title="Every team" note={`Sorted by current seed. Tap a column to sort. Trend: playoff chance after each week from week ${ODDS_FROM_WEEK - 1}.`}>
+      <KeyGames L={L} odds={odds} compact />
+
+      <details className="more-table" id="advanced">
+      <summary>Advanced details: what each key game means, bye and title chances, trends, the bubble, how it works</summary>
+      <KeyGames L={L} odds={odds} />
+      <Sec title="Every team, in detail" note={`Sorted by current seed. Tap a column to sort. Trend: playoff chance after each week from week ${ODDS_FROM_WEEK - 1}.`}>
         <SortTable
           caption={`${s.year} playoff chances`}
           initial="seed"
@@ -114,7 +134,7 @@ export default async function PlayoffChances() {
         />
       </Sec>
 
-      <Sec title="The bubble" note="Playoff chance after each week for the teams closest to the line. Tap a team below the chart to follow its line.">
+      <Sec title="The bubble" note="Playoff chance after each week for every team. The teams closest to the line start picked; tap names under the chart to add or remove teams.">
         <div className="panel">
           <LineChart
             label="Playoff chance by week for teams near the playoff line"
@@ -122,7 +142,9 @@ export default async function PlayoffChances() {
             yFormat="pct"
             yDomain={[0, 1]}
             height={300}
-            series={bubble.map((c) => ({ name: L.team(s.year, c)?.name ?? String(c), color: L.ownerColor(L.team(s.year, c)?.ownerId), values: odds.trend.get(c) ?? [] }))}
+            multi
+            focus={bubble.map((c) => L.team(s.year, c)?.name ?? String(c))}
+            series={rows.map((r) => r.team.clubId).map((c) => ({ name: L.team(s.year, c)?.name ?? String(c), color: L.ownerColor(L.team(s.year, c)?.ownerId), values: odds.trend.get(c) ?? [] }))}
           />
         </div>
       </Sec>
@@ -139,12 +161,13 @@ export default async function PlayoffChances() {
       </Sec>
 
       <OddsAccuracy L={L} />
+      </details>
     </>
   );
 }
 
-/** The remaining games that move the race most: next week in full, then every flagged game after it. */
-function KeyGames({ L, odds }: { L: League; odds: SeasonOdds }) {
+/** The games that move the race most, this coming week only. */
+function KeyGames({ L, odds, compact }: { L: League; odds: SeasonOdds; compact?: boolean }) {
   const year = odds.season.year;
   const weeks = [...new Set(odds.keys.map((k) => k.week))].sort((a, b) => a - b);
   const next = weeks[0];
@@ -152,24 +175,24 @@ function KeyGames({ L, odds }: { L: League; odds: SeasonOdds }) {
   const name = (c: number) => L.team(year, c)?.name ?? "A team";
   return (
     <Sec
-      id="key-games"
-      title="Key games"
-      note={`The games that move the playoff race most. Swing: how many percentage points of playoff chances change between the two results, added up across the league. ★★★ Key Playoff Game: the week's biggest swing, if at least ${Math.round(KEY_TOP_MIN * 100)}, or any game of ${Math.round(KEY_ANY_MIN * 100)} or more. ★★ Game to Watch: the week's second-biggest swing, if also ${Math.round(WATCH_MIN * 100)} or more.`}
+      id={compact ? "key-games" : "key-games-detail"}
+      title={compact ? "This week's key games" : "Key games, in detail"}
+      note={compact ? "The games this week that move the playoff race most. Advanced details below say what each result means." : `The games that move the playoff race most. Swing: how many percentage points of playoff chances change between the two results, added up across the league. ★★★ Key Playoff Game: the week's biggest swing, if at least ${Math.round(KEY_TOP_MIN * 100)}, or any game of ${Math.round(KEY_ANY_MIN * 100)} or more. ★★ Game to Watch: the week's second-biggest swing, if also ${Math.round(WATCH_MIN * 100)} or more.`}
     >
-      {!flagged.length ? (
+      {!odds.keys.some((k) => k.week === next) ? (
         <EmptyState title="No game left moves the race much">The playoff field is close to settled: no remaining game swings {Math.round(WATCH_MIN * 100)} or more points of playoff chances.</EmptyState>
       ) : (
         weeks.map((w) => {
           const wk = odds.keys.filter((k) => k.week === w);
           const marked = wk.filter((k) => k.level);
           const rest = wk.filter((k) => !k.level);
-          if (!marked.length && w !== next) return null;
+          if (w !== next) return null;
           return (
             <div key={w}>
               <h3 className="subhead">Week {w}{w === next ? " · next up" : ""}</h3>
               {marked.length ? (
                 <div className="grid" style={{ "--min": "min(100%, 440px)" } as React.CSSProperties}>
-                  {marked.map((k) => <KeyGameCard key={`${k.homeClubId}-${k.awayClubId}`} L={L} season={year} k={k} />)}
+                  {marked.map((k) => <KeyGameCard key={`${k.homeClubId}-${k.awayClubId}`} L={L} season={year} k={k} compact={compact} />)}
                 </div>
               ) : (
                 <p className="muted">No game this week moves the race much.</p>

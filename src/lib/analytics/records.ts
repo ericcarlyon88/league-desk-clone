@@ -7,11 +7,17 @@ import type { Game } from "./types";
 
 export type Side = { season: number; week: number; clubId: number; oppId: number; forCenti: number; againstCenti: number; result: "W" | "L" | "T"; isPlayoff: boolean; tier: string | null; game: Game };
 
-/** Every decided game seen from both sides. Consolation games are kept (they're real games) but flagged by tier. */
+/** Both teams scored 0: no lineups were set (abandoned teams), so the game says nothing and is left out of records. */
+export const isEmptyGame = (g: Game) => g.homePointsCenti === 0 && g.awayPointsCenti === 0;
+
+/**
+ * Every decided game seen from both sides. Consolation games are kept (they're real games) but flagged by tier.
+ * Games where both teams scored 0 are left out.
+ */
 export function sidesOf(games: Game[]): Side[] {
   const out: Side[] = [];
   for (const g of games) {
-    if (g.awayClubId === null || g.winner === "undecided") continue;
+    if (g.awayClubId === null || g.winner === "undecided" || isEmptyGame(g)) continue;
     const h: Side["result"] = g.winner === "tie" ? "T" : g.winner === "home" ? "W" : "L";
     const a: Side["result"] = h === "T" ? "T" : h === "W" ? "L" : "W";
     out.push({ season: g.season, week: g.matchupPeriod, clubId: g.homeClubId, oppId: g.awayClubId, forCenti: g.homePointsCenti, againstCenti: g.awayPointsCenti, result: h, isPlayoff: g.isPlayoff, tier: g.playoffTier, game: g });

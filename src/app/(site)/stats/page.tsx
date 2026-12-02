@@ -8,7 +8,7 @@ import { lineupEfficiency } from "@/lib/analytics/lineup-efficiency";
 import { getLeague, type League, type SeasonInfo } from "@/lib/site/model";
 import { standings } from "@/lib/site/derive";
 import { milli, pts, record, signedPts } from "@/lib/site/format";
-import { SortTable, SubTabs, Tab, Tabs, TeamPicker } from "@/components/site/client";
+import { QueryPicker, SortTable, SubTabs, Tab, Tabs, TeamPicker } from "@/components/site/client";
 import { Bars, EmptyState, LineChart, PageHead, Sec, TeamWho } from "@/components/site/ui";
 import type { Game } from "@/lib/analytics/types";
 import { perfectStandings, powerHistory, scheduleSwap, swapWeeks } from "@/lib/analytics/insights";
@@ -48,10 +48,10 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <PageHead kicker={`${s.year} season · through week ${s.standingsThrough}`} title="Stats" lede="Deeper numbers behind the standings: luck, form, schedule strength, lineup decisions, projections and pickups. All from verified games and, where noted, complete lineups only.">
-        <nav className="chips" aria-label="Pick a season" style={{ marginTop: 16 }}>
-          {L.seasons.map((x) => <Link key={x.year} href={`/stats?season=${x.year}${ownerQ}`} aria-current={x.year === s.year ? "page" : undefined}>{x.year}</Link>)}
-        </nav>
+        <div className="pickers">
+          <QueryPicker label="Season" param="season" value={String(s.year)} options={L.seasons.map((x) => ({ value: String(x.year), label: `${x.year}${x.complete ? "" : " (now)"}` }))} />
         <TeamPicker teams={[...L.teamsOf(s.year)].filter((t) => t.ownerId != null).sort((a, b) => a.name.localeCompare(b.name)).map((t) => ({ id: t.ownerId!, name: t.name, sub: t.ownerName ?? undefined }))} value={focusTeam ? focusOwner!.id : undefined} />
+        </div>
       </PageHead>
       {focusOwner && (
         <div className="focusbar" role="status">

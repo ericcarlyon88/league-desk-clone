@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getLeague, type League } from "@/lib/site/model";
 import { getPlayers, playerRows, POSITIONS, type PlayerFilter, type PlayerRow, type WeeksFilter } from "@/lib/site/players";
 import { plural, pts, signedPts } from "@/lib/site/format";
-import { SortTable, Tab, Tabs, TeamPicker } from "@/components/site/client";
+import { QueryPicker, SortTable, Tab, Tabs, TeamPicker } from "@/components/site/client";
 import { GotAwayTab, LoyalTab, TradesTab } from "@/components/site/player-insights";
 import { EmptyState, PageHead, Sec, Tile, Tiles } from "@/components/site/ui";
 
@@ -60,18 +60,13 @@ export default async function Players({ searchParams }: { searchParams: Promise<
       <Tabs label="Players">
         <Tab id="all" intro="Every NFL player who has been on a league roster, with the points he scored while in a starting lineup. Pick a season, position or owner to narrow it; tap a player for his page." title="Players">
         <div className="stack" style={{ gap: 10, marginBottom: 24 }}>
-          <nav className="chips" aria-label="Pick a season">
-            <Link href={href({ season: undefined })} aria-current={!season ? "page" : undefined}>All-time</Link>
-            {L.seasons.map((s) => <Link key={s.year} href={href({ season: String(s.year) })} aria-current={season === s.year ? "page" : undefined}>{s.year}</Link>)}
-          </nav>
-          <nav className="chips" aria-label="Pick a position">
-            <Link href={href({ pos: undefined })} aria-current={!position ? "page" : undefined}>All positions</Link>
-            {POSITIONS.map((p) => <Link key={p} href={href({ pos: p })} aria-current={position === p ? "page" : undefined}>{p}</Link>)}
-          </nav>
-          <nav className="chips" aria-label="Which games">
-            {WEEKS.map((w) => <Link key={w.id} href={href({ weeks: w.id === "regular" ? undefined : w.id })} aria-current={weeks === w.id ? "page" : undefined}>{w.label}</Link>)}
-          </nav>
-          <TeamPicker label="Played for" teams={[...ownersInScope].sort((a, b) => a.name.localeCompare(b.name))} value={owner?.id} />
+          <div className="pickers">
+            <QueryPicker label="Season" param="season" empty="All-time" value={season ? String(season) : ""} options={L.seasons.map((x) => ({ value: String(x.year), label: String(x.year) }))} />
+            <QueryPicker label="Position" param="pos" empty="All positions" value={position ?? ""} options={POSITIONS.map((p) => ({ value: p, label: p }))} />
+            <QueryPicker label="Games" param="weeks" value={weeks} options={WEEKS.map((w) => ({ value: w.id, label: w.label }))} />
+            <TeamPicker label="Played for" teams={[...ownersInScope].sort((a, b) => a.name.localeCompare(b.name))} value={owner?.id} />
+          </div>
+
         </div>
       {!rows.length ? (
         <div className="sec"><EmptyState title="No players for this choice">Try another season, position or owner.</EmptyState></div>
