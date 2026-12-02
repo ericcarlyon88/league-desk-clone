@@ -13,7 +13,7 @@ import { league } from "@/config/league";
 import { playerDirectory } from "@/lib/data/league";
 import type { League } from "@/lib/site/model";
 import { buildFacts, factsFor, type ArticleType, type FactPack } from "./facts";
-import { factCheck } from "./factcheck";
+import { factCheck, numbersIn } from "./factcheck";
 
 const MODEL = "claude-opus-5-5";
 
@@ -59,6 +59,52 @@ type Draft = { title: string; dek: string; body: string };
 export const writerKey = () => process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY || "";
 
 export async function writeDraft(pack: FactPack, client = new Anthropic({ apiKey: writerKey() })): Promise<Draft> {
+  return ask(client, `${pack.brief}\n\nFacts (JSON):\n${JSON.stringify(pack.facts, null, 1)}`);
+}
+
+/**
+ * The fixer: sends a failing draft back with exactly what the fact check found, and asks for the same article with
+ * those things removed or replaced by facts. A fresh request each time (the draft is quoted, not replayed).
+ */
+export async function reviseDraft(pack: FactPack, draft: Draft, problems: string[], client = new Anthropic({ apiKey: writerKey() })): Promise<Draft> {
+  return ask(
+    client,
+    `${pack.brief}\n\nFacts (JSON):\n${JSON.stringify(pack.facts, null, 1)}\n\n` +
+      `Here is a draft of this article. The fact check found things that are not in the facts:\n` +
+      problems.map((x) => `- ${x}`).join("\n") +
+      `\n\nReturn the same article with each of those removed, or replaced only by what the facts say. A year that is not in ` +
+      `the facts means a sentence about another season: remove that sentence. Keep everything else as written.\n\n` +
+      `Draft (JSON):\n${JSON.stringify(draft)}`,
+  );
+}
+
+/**
+ * Last resort: drop each body sentence that contains a flagged number or name. Returns null if a flagged item is in
+ * the title or subheadline, or if the trim would gut the article.
+ */
+export function trimDraft(draft: Draft, badNumbers: string[], badNames: string[]): Draft | null {
+  const norm = (x: string) => x.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+  const hit = (text: string) => {
+    const t = ` ${norm(text)} `;
+    return badNumbers.some((n) => numbersIn(text).includes(n)) || badNames.some((n) => t.includes(` ${n} `));
+  };
+  if (hit(draft.title) || hit(draft.dek)) return null;
+  const before = draft.body.length;
+  let removed = 0;
+  const blocks = draft.body.split(/\n{2,}/).map((b) => {
+    if (b.startsWith("## ") || b.trim() === "[[standings]]") return b;
+    const sentences = b.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) ?? [b];
+    const keep = sentences.filter((x) => !hit(x));
+    removed += sentences.length - keep.length;
+    return keep.join("").trim();
+  });
+  const body = blocks.filter((b) => b.length > 0).join("\n\n");
+  // A light touch only: at most three sentences, and most of the article left.
+  if (removed > 3 || body.length < before * 0.5) return null;
+  return { ...draft, body };
+}
+
+async function ask(client: Anthropic, content: string): Promise<Draft> {
   const response = await client.beta.messages.create({
     model: MODEL,
     max_tokens: 16000,
@@ -66,7 +112,7 @@ export async function writeDraft(pack: FactPack, client = new Anthropic({ apiKey
     fallbacks: "default",
     output_config: { effort: "medium", format: { type: "json_schema", schema: OUTPUT_SCHEMA } },
     system: SYSTEM,
-    messages: [{ role: "user", content: `${pack.brief}\n\nFacts (JSON):\n${JSON.stringify(pack.facts, null, 1)}` }],
+    messages: [{ role: "user", content }],
   });
   if (response.stop_reason === "refusal") throw new Error(`The writer declined (${response.stop_details?.category ?? "no category"}).`);
   if (response.stop_reason === "max_tokens") throw new Error("The writer ran out of room before finishing.");
@@ -113,9 +159,31 @@ export async function draftArticle(db: Db, L: League, type: ArticleType, opts: {
   const existing = await db.select({ id: articles.id }).from(articles).where(and(eq(articles.type, type), eq(articles.season, pack.season), week == null ? isNull(articles.week) : eq(articles.week, week)));
   if (existing.length && (!opts.force || t)) return { status: "skipped", reason: `${pack.season}${week ? ` week ${week}` : ""} is already written` };
 
-  const draft = await writeDraft(pack);
-  const check = factCheck(`${draft.title}\n${draft.dek}\n${draft.body}`, pack.facts, await knownNames(db, L));
-  const reasons = [...check.badNumbers.map((n) => `number not in the data: ${n}`), ...check.badNames.map((n) => `name not in this week's data: ${n}`)];
+  // Write, check, and fix: up to two rounds of revision, then a trim of the flagged sentences, before holding.
+  const names = await knownNames(db, L);
+  const checkOf = (d: Draft) => factCheck(`${d.title}\n${d.dek}\n${d.body}`, pack.facts, names);
+  const problemsOf = (c: ReturnType<typeof factCheck>) => [...c.badNumbers.map((n) => `number not in the data: ${n}`), ...c.badNames.map((n) => `name not in this week's data: ${n}`)];
+  let draft = await writeDraft(pack);
+  let check = checkOf(draft);
+  const fixes: string[] = [];
+  for (let round = 1; round <= 2 && !check.passed; round++) {
+    const problems = problemsOf(check);
+    draft = await reviseDraft(pack, draft, problems);
+    check = checkOf(draft);
+    fixes.push(`revised (round ${round}): ${problems.join("; ")}`);
+  }
+  if (!check.passed) {
+    const trimmed = trimDraft(draft, check.badNumbers, check.badNames);
+    if (trimmed) {
+      const c2 = checkOf(trimmed);
+      if (c2.passed) {
+        fixes.push(`trimmed sentences with: ${problemsOf(check).join("; ")}`);
+        draft = trimmed;
+        check = c2;
+      }
+    }
+  }
+  const reasons = problemsOf(check);
   const held = !check.passed;
   const [row] = await db
     .insert(articles)
@@ -129,7 +197,7 @@ export async function draftArticle(db: Db, L: League, type: ArticleType, opts: {
       status: held ? "held" : t ? "published" : "scheduled",
       scheduledFor: slot ? publishTime(slot) : new Date(),
       publishedAt: !held && t ? new Date() : null,
-      factCheck: { ...check, facts: pack.facts },
+      factCheck: { ...check, facts: pack.facts, fixes },
       factCheckPassed: check.passed,
       holdReason: held ? `Fact check: ${reasons.slice(0, 5).join("; ")}${reasons.length > 5 ? ` (+${reasons.length - 5} more)` : ""}` : null,
       createdBy: opts.actor ? `ai (asked by ${opts.actor})` : "ai",

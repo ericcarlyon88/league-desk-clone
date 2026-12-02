@@ -5,6 +5,8 @@
  *    so the standings are a table, not a paragraph of records. Articles written before the token existed get the
  *    table after the first paragraph under a heading that mentions the standings.
  */
+import { logoSrc } from "./TeamLogo";
+
 type Row = Record<string, unknown>;
 
 const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"}`;
@@ -30,7 +32,7 @@ const COLS: [string, string][] = [
 /** The column the rows are ordered by comes first; a seed stays as its own column beside a final finish. */
 const POS = ["finish", "place", "rank", "seed"];
 
-function Standings({ rows }: { rows: Row[] }) {
+function Standings({ rows, active }: { rows: Row[]; active?: Set<string> }) {
   const keys = COLS.filter(([k]) => rows.some((r) => r[k] != null && r[k] !== ""));
   const lead = keys.find(([k]) => POS.includes(k))?.[0];
   const cols = keys.filter(([k]) => !POS.includes(k) || k === lead || (k === "seed" && lead === "finish"));
@@ -43,7 +45,7 @@ function Standings({ rows }: { rows: Row[] }) {
             <tr key={i}>
               {cols.map(([k]) =>
                 k === "team" ? (
-                  <td key={k}><b>{String(r.team ?? "")}</b>{r.owner ? <><br /><small className="muted">{String(r.owner)}</small></> : null}</td>
+                  <td key={k} className="at-team">{r.team ? <img className="tlogo" src={logoSrc(String(r.team), { inactive: active ? !active.has(String(r.team)) : false })} width={26} height={26} alt="" loading="lazy" /> : null}<span><b>{String(r.team ?? "")}</b>{r.owner ? <><br /><small className="muted">{String(r.owner)}</small></> : null}</span></td>
                 ) : (
                   <td key={k} className="num">{r[k] == null ? "—" : k === "finish" ? ordinal(Number(r[k])) : String(r[k])}</td>
                 ),
@@ -56,7 +58,8 @@ function Standings({ rows }: { rows: Row[] }) {
   );
 }
 
-export function ArticleBody({ body, facts }: { body: string; facts?: unknown }) {
+export function ArticleBody({ body, facts, activeTeams }: { body: string; facts?: unknown; /** Current-season team names (others show as inactive). */ activeTeams?: string[] }) {
+  const active = activeTeams ? new Set(activeTeams) : undefined;
   const blocks = body.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
   const rows = standingsOf(facts);
   const hasToken = blocks.some((b) => b === "[[standings]]");
@@ -70,14 +73,14 @@ export function ArticleBody({ body, facts }: { body: string; facts?: unknown }) 
     <article className="prose">
       {blocks.map((b, i) => {
         let el: React.ReactNode;
-        if (b === "[[standings]]") el = rows ? <Standings rows={rows} /> : null;
+        if (b === "[[standings]]") el = rows ? <Standings rows={rows} active={active} /> : null;
         else if (b.startsWith("## ")) el = <h2>{b.slice(3)}</h2>;
         else if (b.split("\n").every((l) => l.trim().startsWith("- "))) el = <ul>{b.split("\n").map((l, j) => <li key={j}>{l.trim().slice(2)}</li>)}</ul>;
         else el = <p>{b}</p>;
         return (
           <div key={i} style={{ display: "contents" }}>
             {el}
-            {i === insertAfter && rows && <Standings rows={rows} />}
+            {i === insertAfter && rows && <Standings rows={rows} active={active} />}
           </div>
         );
       })}

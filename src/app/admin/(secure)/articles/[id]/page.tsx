@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArticleBody } from "@/components/site/ArticleBody";
+import { getLeague } from "@/lib/site/model";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
@@ -13,7 +14,7 @@ import { discardAction, editAction, holdAction, publishNowAction, rewriteAction 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Article draft" };
 
-type Check = { passed?: boolean; checked?: number; names?: number; badNumbers?: string[]; badNames?: string[]; facts?: unknown };
+type Check = { passed?: boolean; checked?: number; names?: number; badNumbers?: string[]; badNames?: string[]; facts?: unknown; fixes?: string[] };
 
 /** One draft as it would read, with the fact check behind it and the facts it was written from. */
 export default async function AdminArticle({ params }: { params: Promise<{ id: string }> }) {
@@ -21,6 +22,7 @@ export default async function AdminArticle({ params }: { params: Promise<{ id: s
   const id = Number((await params).id);
   const [a] = await (await getDb()).select().from(articles).where(eq(articles.id, id));
   if (!a) notFound();
+  const L = await getLeague();
   const fc = (a.factCheck ?? {}) as Check;
   const blocks = a.body.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
   return (
@@ -40,13 +42,14 @@ export default async function AdminArticle({ params }: { params: Promise<{ id: s
         </div>
       </PageHead>
       <div className="cols c21 sec">
-        <ArticleBody body={a.body} facts={(a.factCheck as { facts?: unknown } | null)?.facts} />
+        <ArticleBody body={a.body} facts={(a.factCheck as { facts?: unknown } | null)?.facts} activeTeams={L.current ? L.teamsOf(L.current.year).map((t) => t.name) : undefined} />
         <aside>
           <div className="factbox">
             <p className="kicker" style={{ color: a.factCheckPassed ? "var(--win)" : "var(--loss)" }}>{a.factCheckPassed ? "Fact check passed" : "Fact check failed"}</p>
             <p style={{ marginTop: 8, fontSize: 15 }}>{fc.checked ?? 0} numbers and {fc.names ?? 0} names checked against this week&rsquo;s data.</p>
             {!!fc.badNumbers?.length && <p style={{ marginTop: 8 }}><b>Numbers not in the data:</b> {fc.badNumbers.join(", ")}</p>}
             {!!fc.badNames?.length && <p style={{ marginTop: 8 }}><b>Names not in this week&rsquo;s data:</b> {fc.badNames.join(", ")}</p>}
+            {!!fc.fixes?.length && <p style={{ marginTop: 8 }}><b>Fixed automatically:</b> {fc.fixes.join(" · ")}</p>}
             {a.scheduledFor && a.status === "scheduled" && <p style={{ marginTop: 8 }}>Publishes {dateTimeLabel(a.scheduledFor)}.</p>}
           </div>
         </aside>

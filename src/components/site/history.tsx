@@ -1,5 +1,6 @@
 /** Draft and manager history: draft boards, report cards, ESPN's activity counts, home/away/division splits. */
 import Link from "next/link";
+import { TeamLogo, latestTeamName } from "@/components/site/TeamLogo";
 import { draftValue } from "@/lib/analytics/draft";
 import { splits } from "@/lib/analytics/splits";
 import type { League, SeasonInfo } from "@/lib/site/model";
@@ -94,7 +95,7 @@ export function DraftTab({ L, s, picks, lines, only }: { L: League; s: SeasonInf
                   return (
                     <li key={p.overallPick}>
                       <span className="pk mono">#{p.overallPick}</span>
-                      <Chip L={L} ownerId={t?.ownerId} size={26} />
+                      {t ? <TeamLogo L={L} name={t.name} size={26} /> : <Chip L={L} ownerId={null} size={26} />}
                       <span className="pl">
                         <b>{p.playerName}</b>
                         <small className="muted">{p.position} · {t?.name}{v?.startedPointsCenti != null ? ` · ${pts(v.startedPointsCenti)}` : ""}</small>

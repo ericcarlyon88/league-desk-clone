@@ -1,4 +1,5 @@
 import { ArticleBody } from "@/components/site/ArticleBody";
+import { getLeague } from "@/lib/site/model";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { league } from "@/config/league";
@@ -20,6 +21,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const slug = (await params).slug;
   const a = await articleBySlug(await getDb(), slug);
   if (!a) notFound();
+  const L = await getLeague();
   if (slug !== articleSlug(a)) permanentRedirect(`/articles/${articleSlug(a)}`);
   const blocks = a.body.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
   const fc = (a.factCheck ?? {}) as Check;
@@ -34,7 +36,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         <p className="byline" style={{ marginTop: 12 }}>The Desk · {dateLabel(a.publishedAt, league().timezone)}</p>
       </PageHead>
       <div className="cols c21 sec">
-        <ArticleBody body={a.body} facts={(a.factCheck as { facts?: unknown } | null)?.facts} />
+        <ArticleBody body={a.body} facts={(a.factCheck as { facts?: unknown } | null)?.facts} activeTeams={L.current ? L.teamsOf(L.current.year).map((t) => t.name) : undefined} />
         <aside>
           <div className="factbox">
             <p className="kicker" style={{ color: "var(--win)" }}>Fact check passed</p>

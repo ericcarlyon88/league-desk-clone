@@ -1,5 +1,6 @@
 /** Shared server-rendered building blocks (see ui-designs/design-system.html). */
 import Link from "next/link";
+import { TeamLogo } from "./TeamLogo";
 import type { CSSProperties, ReactNode } from "react";
 import type { Game } from "@/lib/analytics/types";
 import type { League } from "@/lib/site/model";
@@ -93,13 +94,13 @@ export function Chip({ L, ownerId, size = 32 }: { L: League; ownerId: number | n
   );
 }
 
-/** A team in one season: chip, team name, owner. Links to the owner page. */
+/** A team in one season: its logo, team name, owner. Links to the owner page. */
 export function TeamWho({ L, season, clubId, sub, link = true, size }: { L: League; season: number; clubId: number | null | undefined; sub?: ReactNode; link?: boolean; size?: number }) {
   const t = L.team(season, clubId);
   if (!t) return <span className="muted">—</span>;
   const inner = (
     <>
-      <Chip L={L} ownerId={t.ownerId} size={size} />
+      <TeamLogo L={L} name={t.name} size={size ?? 32} />
       <span>
         <b>{t.name}</b>
         <small>{sub ?? t.ownerName ?? ""}</small>
