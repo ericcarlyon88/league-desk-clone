@@ -12,7 +12,60 @@
 
 type Palette = { bg1: string; bg2: string; ring: string; ink: string; accent: string };
 type Ctx = { p: Palette; id: string };
-type Design = { palette: Palette; art: (c: Ctx) => string; motion?: string };
+type Shape = "circle" | "hexagon" | "shield" | "octagon" | "rounded" | "seal";
+type Metal = "silver" | "gold" | "bronze" | "gunmetal" | "copper" | "rose";
+type Fx = "glint" | "sheen" | "sparkle";
+type Design = { palette: Palette; art: (c: Ctx) => string; frame?: { shape: Shape; metal: Metal; fx: Fx } };
+
+const METALS: Record<Metal, [string, string, string, string]> = {
+  silver: ["#f1f5f9", "#94a3b8", "#e2e8f0", "#475569"],
+  gold: ["#fef3c7", "#d97706", "#fde68a", "#78350f"],
+  bronze: ["#fed7aa", "#9a3412", "#fdba74", "#431407"],
+  gunmetal: ["#9ca3af", "#1f2937", "#6b7280", "#030712"],
+  copper: ["#ffedd5", "#c2410c", "#fb923c", "#7c2d12"],
+  rose: ["#ffe4e6", "#be185d", "#fda4af", "#500724"],
+};
+
+/** The outline of a frame of radius r around the centre (60, 60). */
+function shapePath(shape: Shape, r: number): string {
+  const poly = (k: number, rot: number) =>
+    "M" + Array.from({ length: k }, (_, i) => {
+      const a = rot + (2 * Math.PI * i) / k;
+      return `${n(60 + r * Math.cos(a))} ${n(60 + r * Math.sin(a))}`;
+    }).join("L") + "Z";
+  switch (shape) {
+    case "hexagon":
+      return poly(6, -Math.PI / 2);
+    case "octagon":
+      return poly(8, Math.PI / 8);
+    case "rounded": {
+      const h = r * 0.9, c = r * 0.3;
+      return `M${n(60 - h + c)} ${n(60 - h)}H${n(60 + h - c)}Q${n(60 + h)} ${n(60 - h)} ${n(60 + h)} ${n(60 - h + c)}V${n(60 + h - c)}Q${n(60 + h)} ${n(60 + h)} ${n(60 + h - c)} ${n(60 + h)}H${n(60 - h + c)}Q${n(60 - h)} ${n(60 + h)} ${n(60 - h)} ${n(60 + h - c)}V${n(60 - h + c)}Q${n(60 - h)} ${n(60 - h)} ${n(60 - h + c)} ${n(60 - h)}Z`;
+    }
+    case "shield": {
+      const w = r * 0.92, t = 60 - r * 0.9, m = 60 + r * 0.2, b = 60 + r;
+      return `M${n(60 - w)} ${n(t)}H${n(60 + w)}V${n(m)}C${n(60 + w)} ${n(m + r * 0.5)} ${n(60 + w * 0.4)} ${n(b - r * 0.12)} 60 ${n(b)}C${n(60 - w * 0.4)} ${n(b - r * 0.12)} ${n(60 - w)} ${n(m + r * 0.5)} ${n(60 - w)} ${n(m)}Z`;
+    }
+    case "seal": {
+      const k = 16, pts: string[] = [];
+      for (let i = 0; i < k * 2; i++) {
+        const a = -Math.PI / 2 + (Math.PI * i) / k;
+        const rr = i % 2 ? r * 0.94 : r;
+        pts.push(`${n(60 + rr * Math.cos(a))} ${n(60 + rr * Math.sin(a))}`);
+      }
+      return "M" + pts.join("L") + "Z";
+    }
+    default:
+      return `M60 ${n(60 - r)}A${r} ${r} 0 1 1 59.99 ${n(60 - r)}Z`;
+  }
+}
+
+/** A small number from a name, so each logo gets its own pace and starting point. */
+function hash(s: string): number {
+  let h = 2166136261;
+  for (const ch of s) h = Math.imul(h ^ ch.codePointAt(0)!, 16777619);
+  return (h >>> 0) / 4294967295;
+}
 
 const n = (x: number) => Math.round(x * 100) / 100;
 
@@ -46,6 +99,7 @@ const DESIGNS: Record<string, Design> = {
   // ---------------------------------------------------------------- 2026 teams
   flinttropics: {
     palette: P("#ff9a4d", "#b0124f", "#0f3b2e", "#0f3b2e", "#ffd166"),
+    frame: { shape: "seal", metal: "bronze", fx: "sparkle" },
     art: ({ p, id }) =>
       `<circle class="tl-sun" style="transform-origin:60px 68px" cx="60" cy="68" r="25" fill="url(#${id}-acc)"/>` +
       `<g class="tl-shimmer"><path d="M35 72h50M37 78h46M41 84h38" stroke="${p.bg2}" stroke-width="3" opacity=".85"/></g>` +
@@ -56,6 +110,7 @@ const DESIGNS: Record<string, Design> = {
   },
   xtralrgscooter: {
     palette: P("#b5f05a", "#3f6212", "#1a2e05", "#f7fee7", "#1a2e05"),
+    frame: { shape: "hexagon", metal: "gunmetal", fx: "sheen" },
     art: ({ p, id }) =>
       `<g class="tl-zip"><path d="M26 52h12M22 60h14M27 68h9" stroke="${p.ink}" stroke-width="3" stroke-linecap="round" opacity=".7"/></g>` +
       `<g class="tl-rumble"><path d="M79 33l-7 41" stroke="url(#${id}-ink)" stroke-width="5.5" stroke-linecap="round"/>` +
@@ -66,6 +121,7 @@ const DESIGNS: Record<string, Design> = {
   },
   ghostfacekilla: {
     palette: P("#6d28d9", "#1e1b4b", "#f97316", "#f5f3ff", "#f97316"),
+    frame: { shape: "circle", metal: "gunmetal", fx: "glint" },
     art: ({ p, id }) =>
       `<g class="tl-float"><path d="M40 88V54c0-14 9-24 20-24s20 10 20 24v34l-5-5-5 5-5-5-5 5-5-5-5 5-5-5z" fill="url(#${id}-ink)"/>` +
       `<g class="tl-blink" style="transform-origin:60px 55px"><ellipse cx="52" cy="55" rx="4.6" ry="6.6" fill="${p.bg2}"/><ellipse cx="68" cy="55" rx="4.6" ry="6.6" fill="${p.bg2}"/></g>` +
@@ -74,6 +130,7 @@ const DESIGNS: Record<string, Design> = {
   },
   springfieldisotopes: {
     palette: P("#38dff5", "#0e7490", "#083344", "#ecfeff", "#fde047"),
+    frame: { shape: "octagon", metal: "silver", fx: "sparkle" },
     art: ({ p, id }) =>
       [0, 60, 120].map((r) => `<ellipse cx="60" cy="60" rx="33" ry="12" transform="rotate(${r} 60 60)" fill="none" stroke="${p.ink}" stroke-width="3.5"/>`).join("") +
       `<g class="tl-spin-slow" style="transform-origin:60px 60px"><circle cx="93" cy="60" r="4.5" fill="url(#${id}-acc)"/><circle cx="43.5" cy="31.4" r="4.5" fill="url(#${id}-acc)"/><circle cx="43.5" cy="88.6" r="4.5" fill="url(#${id}-acc)"/></g>` +
@@ -81,6 +138,7 @@ const DESIGNS: Record<string, Design> = {
   },
   "2gurlys1kupp": {
     palette: P("#f78bc4", "#9d174d", "#3b0a20", "#fff1f2", "#fbbf24"),
+    frame: { shape: "shield", metal: "gold", fx: "sheen" },
     art: ({ p, id }) =>
       `<path d="M41 33h38v15c0 13-9 21-19 21s-19-8-19-21z" fill="url(#${id}-gold)"/>` +
       `<path d="M41 37h-8c0 10 4 15 10 16M79 37h8c0 10-4 15-10 16" stroke="url(#${id}-gold)" stroke-width="4" fill="none"/>` +
@@ -90,12 +148,14 @@ const DESIGNS: Record<string, Design> = {
   },
   whosnext: {
     palette: P("#fcd34d", "#a16207", "#1c1917", "#1c1917", "#7c2d12"),
+    frame: { shape: "rounded", metal: "gold", fx: "sparkle" },
     art: ({ p, id }) =>
       `<g class="tl-bob"><path d="M45 46c0-10 6-16 16-16s15 6 15 14c0 9-7 12-11 15c-3 2-4 4-4 8v4" stroke="url(#${id}-ink)" stroke-width="9.5" fill="none" stroke-linecap="round"/></g>` +
       FB(id, 61, 86, 10, 6.5, -20, "tl-spin-bounce"),
   },
   personalfoul: {
     palette: P("#f1f5f9", "#64748b", "#0f172a", "#0f172a", "#facc15"),
+    frame: { shape: "shield", metal: "silver", fx: "sheen" },
     art: ({ p, id }) =>
       `<g class="tl-wave" style="transform-origin:30px 56px"><path d="M30 40c10-6 20 4 30-2s20 0 26 4c-2 12-4 22-8 30c-8-4-16-6-26 0s-18-2-24-4c2-8 2-18 2-28z" fill="url(#${id}-acc)" stroke="${p.ink}" stroke-width="2.5"/>` +
       `<path d="M38 46c8-3 14 2 20-1" stroke="#fff" stroke-opacity=".5" stroke-width="3" fill="none"/></g>` +
@@ -104,6 +164,7 @@ const DESIGNS: Record<string, Design> = {
   },
   astrocreepers: {
     palette: P("#5ee98f", "#14532d", "#020617", "#052e16", "#f0fdf4"),
+    frame: { shape: "hexagon", metal: "silver", fx: "sparkle" },
     art: ({ p, id }) =>
       `<g class="tl-float"><path d="M60 27c17 0 25 12 25 27c0 18-14 34-25 34s-25-16-25-34c0-15 8-27 25-27z" fill="url(#${id}-acc)"/>` +
       `<g class="tl-blink" style="transform-origin:60px 58px"><path d="M43 56c4-7 13-7 15 2c-6 4-13 4-15-2zM77 56c-4-7-13-7-15 2c6 4 13 4 15-2z" fill="${p.ink}"/>` +
@@ -113,6 +174,7 @@ const DESIGNS: Record<string, Design> = {
   },
   maizerage: {
     palette: P("#fde047", "#ca8a04", "#14532d", "#422006", "#16a34a"),
+    frame: { shape: "seal", metal: "gold", fx: "sheen" },
     art: ({ p, id }) =>
       `<g class="tl-shake" style="transform-origin:60px 90px"><path d="M60 25c10 0 16 12 16 31s-6 33-16 33s-16-14-16-33s6-31 16-31z" fill="url(#${id}-corn)" stroke="${p.ink}" stroke-width="2.5"/>` +
       [37, 47, 57, 67, 77].map((y) => `<path d="M45 ${y}h30" stroke="${p.bg2}" stroke-width="1.5" opacity=".8"/>`).join("") +
@@ -124,6 +186,7 @@ const DESIGNS: Record<string, Design> = {
   },
   raisehail: {
     palette: P("#7cb8ff", "#1e3a8a", "#0b1120", "#f8fafc", "#e0f2fe"),
+    frame: { shape: "circle", metal: "copper", fx: "glint" },
     art: ({ p, id }) =>
       `<g class="tl-drift"><path d="M38 64c-8 0-12-6-12-12s6-12 13-11c2-9 10-14 19-13c8 0 14 5 16 12c8-1 16 5 16 13c0 7-6 11-12 11z" fill="url(#${id}-ink)"/>` + TXT(60, 54, 18, p.bg2, "#") + `</g>` +
       `<path class="tl-flash" d="M52 66l-4 10h6l-4 10" stroke="#facc15" stroke-width="3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>` +
@@ -443,12 +506,13 @@ function darken(hex: string, f = 0.3): string {
 }
 
 /** Gradients shared by the designs (each logo gets its own ids). */
-function defs(id: string, p: Palette): string {
+function defs(id: string, p: Palette, metal: Metal = "silver"): string {
+  const mt = METALS[metal];
   const lin = (name: string, a: string, b: string, x2 = "0", y2 = "1") => `<linearGradient id="${id}-${name}" x1="0" y1="0" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
   const rad = (name: string, a: string, b: string) => `<radialGradient id="${id}-${name}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;
   return (
     rad("field", p.bg1, p.bg2) +
-    `<linearGradient id="${id}-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f5f9"/><stop offset=".35" stop-color="#94a3b8"/><stop offset=".55" stop-color="#e2e8f0"/><stop offset="1" stop-color="#475569"/></linearGradient>` +
+    `<linearGradient id="${id}-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mt[0]}"/><stop offset=".35" stop-color="${mt[1]}"/><stop offset=".55" stop-color="${mt[2]}"/><stop offset="1" stop-color="${mt[3]}"/></linearGradient>` +
     `<linearGradient id="${id}-gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
     lin("ink", p.ink, darken(p.ink)) +
     lin("acc", p.accent, darken(p.accent)) +
@@ -481,39 +545,57 @@ function monogram(name: string) {
 }
 
 /**
- * The logo as an SVG string. `fallbackColor` colours the monogram badge for a name without a designed logo.
- * `uid` keeps gradient ids unique when several logos share a page.
+ * The logo as an SVG string.
+ * - `inactive`: a past team name. An INACTIVE sash goes across the badge and the colours are muted.
+ * - `fallbackColor` colours the monogram badge for a name without a designed logo.
+ * - `uid` keeps gradient ids unique when several logos share a page.
+ * Each logo moves at its own pace and starts at its own point in its loops (from its name), so logos side by side
+ * never move in step.
  */
-export function renderTeamLogo(name: string, opts: { uid?: string; fallbackColor?: string; size?: number } = {}): string {
+export function renderTeamLogo(name: string, opts: { uid?: string; fallbackColor?: string; size?: number; inactive?: boolean } = {}): string {
   const id = `tl${(opts.uid ?? logoKey(name)).replace(/[^a-z0-9]/gi, "")}`;
   const d = DESIGNS[logoKey(name)];
   const p: Palette = d?.palette ?? P(opts.fallbackColor ?? "#64748b", "#1f2937", "#0b0d12", "#f8fafc", "#f8fafc");
+  const frame = d?.frame ?? { shape: "circle" as Shape, metal: "silver" as Metal, fx: (["glint", "sheen", "sparkle"] as Fx[])[Math.floor(hash(name) * 3) % 3]! };
+  const h = hash(logoKey(name) || name);
+  const pace = `--tl-s:${n(0.8 + h * 0.5)};--tl-d:-${n(h * 7)}s`;
   const size = opts.size ? ` width="${opts.size}" height="${opts.size}"` : "";
   const art = d ? d.art({ p, id }) : TXT(60, 73, 40, p.ink, esc(monogram(name)));
+  const sh = (r: number) => shapePath(frame.shape, r);
+  const fx =
+    frame.fx === "sparkle"
+      ? `<g fill="${p.accent}"><circle class="tl-twinkle" cx="24" cy="42" r="1.5"/><circle class="tl-twinkle-2" cx="96" cy="36" r="1.3"/><circle class="tl-twinkle-3" cx="90" cy="92" r="1.1"/><circle class="tl-twinkle-2" cx="30" cy="86" r="1"/></g>`
+      : frame.fx === "sheen"
+        ? `<rect class="tl-sheen" x="-60" y="0" width="40" height="120" fill="url(#${id}-sheen)" transform="skewX(-20)"/>`
+        : "";
+  const glint = frame.fx === "glint" && frame.shape === "circle" ? `<g class="tl-rim" style="transform-origin:60px 60px"><path d="M34 6.6A54 54 0 0 1 86 6.6" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/></g>` : "";
+  const sash = opts.inactive
+    ? `<g transform="rotate(-16 60 60)"><rect x="-6" y="49" width="132" height="22" fill="#111827" opacity=".92"/><rect x="-6" y="49" width="132" height="22" fill="none" stroke="#e5e7eb" stroke-width="1.4" stroke-dasharray="0" opacity=".8"/>` +
+      TXT(60, 66.5, 16, "#f8fafc", "INACTIVE", ' letter-spacing="3"') + `</g>`
+    : "";
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"${size} class="tl" role="img" aria-label="${esc(name)} logo">` +
-    `<defs>${defs(id, p)}<clipPath id="${id}-clip"><circle cx="60" cy="60" r="50"/></clipPath></defs>` +
-    // Metal rim with a bevel, then the domed field.
-    // Metal rim: ridged coin edge, a glint that travels round it, then the coloured ring and its bevel.
-    `<circle cx="60" cy="60" r="58" fill="url(#${id}-rim)"/>` +
-    `<circle cx="60" cy="60" r="56.6" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="2.4" stroke-dasharray="1.1 1.4"/>` +
-    `<g class="tl-rim" style="transform-origin:60px 60px"><path d="M34 6.6A54 54 0 0 1 86 6.6" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/></g>` +
-    `<circle cx="60" cy="60" r="54.5" fill="${p.ring}"/>` +
-    `<circle cx="60" cy="60" r="53.6" fill="none" stroke="url(#${id}-bevel)" stroke-width="1.6"/>` +
-    // Domed field: light, fine texture, vignette.
-    `<circle cx="60" cy="60" r="51.5" fill="url(#${id}-field)"/>` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"${size} class="tl${opts.inactive ? " tl-inactive" : ""}" style="${pace}" role="img" aria-label="${esc(name)} logo${opts.inactive ? " (inactive)" : ""}">` +
+    `<defs>${defs(id, p, frame.metal)}<clipPath id="${id}-clip"><path d="${sh(50)}"/></clipPath><clipPath id="${id}-oclip"><path d="${sh(58)}"/></clipPath></defs>` +
+    `<g${opts.inactive ? ' style="filter:saturate(.35) brightness(.85)"' : ""}>` +
+    // Metal frame: ridged edge, the coloured ring and its bevel.
+    `<path d="${sh(58)}" fill="url(#${id}-rim)"/>` +
+    `<path d="${sh(56.6)}" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="2.4" stroke-dasharray="1.1 1.4"/>` +
+    glint +
+    `<path d="${sh(54.5)}" fill="${p.ring}"/>` +
+    `<path d="${sh(53.6)}" fill="none" stroke="url(#${id}-bevel)" stroke-width="1.6"/>` +
+    // Domed field: light, fine texture, vignette, the symbol on a contact shadow, then this team's finishing effect.
+    `<path d="${sh(51.5)}" fill="url(#${id}-field)"/>` +
     `<g clip-path="url(#${id}-clip)">` +
     `<rect width="120" height="120" fill="url(#${id}-dots)" opacity=".07"/>` +
-    `<circle cx="60" cy="60" r="51.5" fill="url(#${id}-vig)"/>` +
-    // Sparkles behind the symbol, a soft contact shadow, the symbol (breathing), then a sweeping sheen.
-    `<g fill="${p.accent}"><circle class="tl-twinkle" cx="24" cy="42" r="1.4"/><circle class="tl-twinkle-2" cx="96" cy="36" r="1.2"/><circle class="tl-twinkle-3" cx="92" cy="94" r="1"/></g>` +
+    `<path d="${sh(51.5)}" fill="url(#${id}-vig)"/>` +
     `<ellipse cx="60" cy="96" rx="28" ry="4" fill="#000" opacity=".22"/>` +
-    `<g class="tl-idle" style="transform-origin:60px 90px"><g filter="url(#${id}-sh)">${art}</g></g>` +
-    `<rect class="tl-sheen" x="-60" y="0" width="40" height="120" fill="url(#${id}-sheen)" transform="skewX(-20)"/>` +
+    `<g filter="url(#${id}-sh)">${art}</g>` +
+    fx +
     `</g>` +
-    `<circle cx="60" cy="60" r="51" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="2.5" transform="translate(.8 1.2)"/>` +
-    // Gloss across the top of the dome.
-    `<path d="M18 52c4-22 22-38 42-38s38 16 42 38c-12-8-26-12-42-12s-30 4-42 12z" fill="url(#${id}-gloss)" opacity=".6"/>` +
+    `<path d="${sh(51)}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="2.5" transform="translate(.8 1.2)"/>` +
+    `<path d="M18 52c4-22 22-38 42-38s38 16 42 38c-12-8-26-12-42-12s-30 4-42 12z" fill="url(#${id}-gloss)" opacity=".55" clip-path="url(#${id}-clip)"/>` +
+    `</g>` +
+    `<g clip-path="url(#${id}-oclip)">${sash}</g>` +
     `</svg>`
   );
 }
@@ -522,54 +604,54 @@ export function renderTeamLogo(name: string, opts: { uid?: string; fallbackColor
 export const TEAM_LOGO_CSS = `
 .tl *{transform-box:view-box}
 @media (prefers-reduced-motion: no-preference){
-.tl-live .tl-sway{animation:tl-sway 4s ease-in-out infinite}
-.tl-live .tl-spin{animation:tl-spin 1.2s linear infinite}
-.tl-live .tl-spin-slow{animation:tl-spin 14s linear infinite}
-.tl-live .tl-float{animation:tl-float 3s ease-in-out infinite}
-.tl-live .tl-bob{animation:tl-float 2.4s ease-in-out infinite}
-.tl-live .tl-blink{animation:tl-blink 5s infinite}
-.tl-live .tl-wave{animation:tl-wave 1.6s ease-in-out infinite}
-.tl-live .tl-zip{animation:tl-zip 1.2s ease-in-out infinite}
-.tl-live .tl-flicker{animation:tl-flicker .9s ease-in-out infinite}
-.tl-live .tl-twinkle,.tl-live .tl-glint,.tl-live .tl-window{animation:tl-twinkle 2.6s ease-in-out infinite}
-.tl-live .tl-twinkle-2,.tl-live .tl-pop-2{animation:tl-twinkle 2.6s 1.3s ease-in-out infinite}
-.tl-live .tl-shine{animation:tl-shine 3.5s ease-in-out infinite}
-.tl-live .tl-shake{animation:tl-shake 2.8s ease-in-out infinite}
-.tl-live .tl-flash{animation:tl-flash 3s infinite}
-.tl-live .tl-hail-1{animation:tl-fall 1.6s linear infinite}
-.tl-live .tl-hail-2{animation:tl-fall 1.6s .5s linear infinite}
-.tl-live .tl-hail-3{animation:tl-fall 1.6s 1s linear infinite}
-.tl-live .tl-beat,.tl-live .tl-pulse{animation:tl-beat 1.8s ease-in-out infinite}
-.tl-live .tl-pop{animation:tl-twinkle 2.2s ease-in-out infinite}
-.tl-live .tl-paint,.tl-live .tl-dig,.tl-live .tl-press{animation:tl-tap 2.4s ease-in-out infinite}
-.tl-live .tl-needle{animation:tl-needle 5s ease-in-out infinite}
-.tl-live .tl-roll,.tl-live .tl-roll-die{animation:tl-rock 3s ease-in-out infinite}
-.tl-live .tl-rumble{animation:tl-rumble .25s linear infinite}
-.tl-live .tl-slosh{animation:tl-rock 3.2s ease-in-out infinite}
-.tl-live .tl-dash{animation:tl-dash 3s linear infinite}
-.tl-live .tl-rise{animation:tl-float 5s ease-in-out infinite}
-.tl-live .tl-flip{animation:tl-tap 3s ease-in-out infinite}
-.tl-live .tl-step,.tl-live .tl-stomp{animation:tl-stomp 1.8s ease-in-out infinite}
-.tl-live .tl-impact{animation:tl-flash 1.8s infinite}
-.tl-live .tl-juke{animation:tl-juke 2.4s ease-in-out infinite}
-.tl-live .tl-lock{animation:tl-rock 2.6s ease-in-out infinite}
-.tl-live .tl-glow{animation:tl-twinkle 1.6s ease-in-out infinite}
-.tl-live .tl-coins{animation:tl-float 2s ease-in-out infinite}
-.tl-live .tl-confetti{animation:tl-float 2.2s ease-in-out infinite}
-.tl-live .tl-fly{animation:tl-fly 2.6s ease-in-out infinite}
-.tl-live .tl-burst{animation:tl-flash 2.6s infinite}
-.tl-live .tl-steam{animation:tl-steam 2.4s ease-in-out infinite}
-.tl-live .tl-spin-bounce{animation:tl-float 1.8s ease-in-out infinite}
-.tl-live .tl-idle{animation:tl-idle 4.5s ease-in-out infinite}
-.tl-live .tl-rim{animation:tl-spin 7s linear infinite}
-.tl-live .tl-sheen{animation:tl-sheen 6s ease-in-out infinite}
-.tl-live .tl-twinkle-3{animation:tl-twinkle 2.6s .8s ease-in-out infinite}
-.tl-live .tl-ears{animation:tl-tap 3.4s ease-in-out infinite;transform-origin:60px 44px}
-.tl-live .tl-swing{animation:tl-rock 1.8s ease-in-out infinite}
-.tl-live .tl-roll-on{animation:tl-juke 3s ease-in-out infinite}
-.tl-live .tl-sun{animation:tl-beat 4s ease-in-out infinite}
-.tl-live .tl-shimmer{animation:tl-zip 2.4s ease-in-out infinite}
-.tl-live .tl-drift{animation:tl-juke 5s ease-in-out infinite}
+.tl-live .tl-sway{animation:tl-sway calc(4s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-spin{animation:tl-spin calc(1.2s * var(--tl-s,1)) linear calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-spin-slow{animation:tl-spin calc(14s * var(--tl-s,1)) linear calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-float{animation:tl-float calc(3s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-bob{animation:tl-float calc(2.4s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-blink{animation:tl-blink calc(5s * var(--tl-s,1)) infinite calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-wave{animation:tl-wave calc(1.6s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-zip{animation:tl-zip calc(1.2s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-flicker{animation:tl-flicker calc(.9s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-twinkle,.tl-live .tl-glint,.tl-live .tl-window{animation:tl-twinkle calc(2.6s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-twinkle-2,.tl-live .tl-pop-2{animation:tl-twinkle calc(2.6s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 1.3s) infinite}
+.tl-live .tl-shine{animation:tl-shine calc(3.5s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-shake{animation:tl-shake calc(2.8s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-flash{animation:tl-flash calc(3s * var(--tl-s,1)) infinite calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-hail-1{animation:tl-fall calc(1.6s * var(--tl-s,1)) linear calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-hail-2{animation:tl-fall calc(1.6s * var(--tl-s,1)) linear calc(var(--tl-d,0s) - .5s) infinite}
+.tl-live .tl-hail-3{animation:tl-fall calc(1.6s * var(--tl-s,1)) linear calc(var(--tl-d,0s) - 1s) infinite}
+.tl-live .tl-beat,.tl-live .tl-pulse{animation:tl-beat calc(1.8s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-pop{animation:tl-twinkle calc(2.2s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-paint,.tl-live .tl-dig,.tl-live .tl-press{animation:tl-tap calc(2.4s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-needle{animation:tl-needle calc(5s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-roll,.tl-live .tl-roll-die{animation:tl-rock calc(3s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-rumble{animation:tl-rumble calc(.25s * var(--tl-s,1)) linear calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-slosh{animation:tl-rock calc(3.2s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-dash{animation:tl-dash calc(3s * var(--tl-s,1)) linear calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-rise{animation:tl-float calc(5s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-flip{animation:tl-tap calc(3s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-step,.tl-live .tl-stomp{animation:tl-stomp calc(1.8s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-impact{animation:tl-flash calc(1.8s * var(--tl-s,1)) infinite calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-juke{animation:tl-juke calc(2.4s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-lock{animation:tl-rock calc(2.6s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-glow{animation:tl-twinkle calc(1.6s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-coins{animation:tl-float calc(2s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-confetti{animation:tl-float calc(2.2s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-fly{animation:tl-fly calc(2.6s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-burst{animation:tl-flash calc(2.6s * var(--tl-s,1)) infinite calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-steam{animation:tl-steam calc(2.4s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-spin-bounce{animation:tl-float calc(1.8s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-idle{animation:tl-idle calc(4.5s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-rim{animation:tl-spin calc(7s * var(--tl-s,1)) linear calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-sheen{animation:tl-sheen calc(6s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-twinkle-3{animation:tl-twinkle calc(2.6s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - .8s) infinite}
+.tl-live .tl-ears{animation:tl-tap calc(3.4s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite;transform-origin:60px 44px}
+.tl-live .tl-swing{animation:tl-rock calc(1.8s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-roll-on{animation:tl-juke calc(3s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-sun{animation:tl-beat calc(4s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-shimmer{animation:tl-zip calc(2.4s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
+.tl-live .tl-drift{animation:tl-juke calc(5s * var(--tl-s,1)) ease-in-out calc(var(--tl-d,0s) - 0s) infinite}
 }
 @keyframes tl-sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
 @keyframes tl-spin{to{transform:rotate(360deg)}}
