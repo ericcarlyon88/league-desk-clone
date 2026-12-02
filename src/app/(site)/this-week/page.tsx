@@ -61,13 +61,13 @@ export default async function ThisWeek() {
       {ls && ls.week === live.week && <LiveScores L={L} live={ls} />}
       <PlayerOfTheWeek L={L} year={s.year} stars={stars} />
       <Tabs label={`Week ${live.week}`}>
-        <Tab id="matchups" title="Matchups">
+        <Tab id="matchups" intro="This week&rsquo;s games with ESPN&rsquo;s live projections and what each result means for the playoff race." title="Matchups">
           <Matchups L={L} live={live} games={games} projOf={projOf} />
         </Tab>
-        <Tab id="injuries" title={`Injury report (${hurt.length})`}>
+        <Tab id="injuries" intro="Starters who are questionable, doubtful, out or on IR, and who could replace them." title={`Injury report (${hurt.length})`}>
           <Injuries L={L} live={live} hurt={hurt} />
         </Tab>
-        <Tab id="waivers" title="Waiver wire">
+        <Tab id="waivers" intro="The best available free agents by position, from ESPN." title="Waiver wire">
           <Waivers L={L} live={live} />
         </Tab>
       </Tabs>

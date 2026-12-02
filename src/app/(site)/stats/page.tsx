@@ -61,12 +61,12 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
         </div>
       )}
       <Tabs label={`${s.year} stats`}>
-        <Tab id="scoring" title="Scoring"><Scoring L={L} s={s} regular={regular} lines={usable} f={f} /></Tab>
-        <Tab id="lineups" title="Lineups"><Lineups L={L} s={s} lines={usable} slotCounts={slotCounts} regular={regular} f={f} /></Tab>
-        <Tab id="pickups" title="Pickups"><Pickups L={L} s={s} lines={usable} moves={moves} f={f} /><PickupValue L={L} year={s.year} adds={addsOf(moves, lines)} values={values} only={f?.clubId} /></Tab>
-        <Tab id="draft" title="Draft"><DraftValue L={L} year={s.year} picks={picks} values={values} only={f?.clubId} /><DraftTab L={L} s={s} picks={picks} lines={lines} only={f?.clubId} /></Tab>
-        <Tab id="trends" title="League trends"><Trends L={L} f={f} /></Tab>
-        <Tab id="advanced" title="Advanced" sub={["power", "swap", "perfect", "managers"]}>
+        <Tab id="scoring" intro="Who scores the most, week by week, and where each team&rsquo;s points come from by position." title="Scoring"><Scoring L={L} s={s} regular={regular} lines={usable} f={f} /></Tab>
+        <Tab id="lineups" intro="How well each team set its lineup: points left on the bench and how close to the best lineup possible." title="Lineups"><Lineups L={L} s={s} lines={usable} slotCounts={slotCounts} regular={regular} f={f} /></Tab>
+        <Tab id="pickups" intro="The best waiver and free-agent adds, by points and by wins added." title="Pickups"><Pickups L={L} s={s} lines={usable} moves={moves} f={f} /><PickupValue L={L} year={s.year} adds={addsOf(moves, lines)} values={values} only={f?.clubId} /></Tab>
+        <Tab id="draft" intro="Which picks paid off: best picks, late steals and early misses by wins added, then the full draft board." title="Draft"><DraftValue L={L} year={s.year} picks={picks} values={values} only={f?.clubId} /><DraftTab L={L} s={s} picks={picks} lines={lines} only={f?.clubId} /></Tab>
+        <Tab id="trends" intro="How scoring across the league has changed season to season." title="League trends"><Trends L={L} f={f} /></Tab>
+        <Tab id="advanced" intro="For the numbers fans: power and luck, schedule swaps, perfect lineups and manager activity." title="Advanced" sub={["power", "swap", "perfect", "managers"]}>
           <SubTabs
             label="Advanced stats"
             views={[

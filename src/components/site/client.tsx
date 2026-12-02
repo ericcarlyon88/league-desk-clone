@@ -62,7 +62,7 @@ export function AdminNav({ items }: { items: NavItem[] }) {
  * Tabs: <Tabs label="…"><Tab id="standings" title="Standings">…</Tab>…</Tabs>. The URL hash picks the open tab.
  * `sub` lists the ids of <SubTabs> views inside a tab, so a link like #swap opens the tab that holds it.
  */
-export function Tab(_: { id: string; title: string; sub?: string[]; children: ReactNode }) {
+export function Tab(_: { id: string; title: string; sub?: string[]; /** One plain line on what this tab shows and how to read it. */ intro?: ReactNode; children: ReactNode }) {
   return null;
 }
 
@@ -71,7 +71,7 @@ export function Tabs({ label, children, sticky = true }: { label: string; childr
     () =>
       Children.toArray(children)
         .filter(isValidElement)
-        .map((c) => c.props as { id: string; title: string; sub?: string[]; children: ReactNode }),
+        .map((c) => c.props as { id: string; title: string; sub?: string[]; intro?: ReactNode; children: ReactNode }),
     [children],
   );
   const [active, setActive] = useState(tabs[0]?.id);
@@ -128,6 +128,7 @@ export function Tabs({ label, children, sticky = true }: { label: string; childr
       </div>
       {tabs.map((t) => (
         <div key={t.id} className="tabpanel" role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={t.id !== active}>
+          {t.intro && <p className="tab-intro">{t.intro}</p>}
           {t.children}
         </div>
       ))}

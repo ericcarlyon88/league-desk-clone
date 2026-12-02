@@ -58,7 +58,7 @@ export default async function Players({ searchParams }: { searchParams: Promise<
       />
 
       <Tabs label="Players">
-        <Tab id="all" title="Players">
+        <Tab id="all" intro="Every NFL player who has been on a league roster, with the points he scored while in a starting lineup. Pick a season, position or owner to narrow it; tap a player for his page." title="Players">
         <div className="stack" style={{ gap: 10, marginBottom: 24 }}>
           <nav className="chips" aria-label="Pick a season">
             <Link href={href({ season: undefined })} aria-current={!season ? "page" : undefined}>All-time</Link>
@@ -121,9 +121,9 @@ export default async function Players({ searchParams }: { searchParams: Promise<
         </>
       )}
         </Tab>
-        <Tab id="trades" title="Trades"><TradesTab L={L} D={D} /></Tab>
-        <Tab id="got-away" title="Got away"><GotAwayTab L={L} D={D} /></Tab>
-        <Tab id="loyal" title="Loyal"><LoyalTab L={L} D={D} /></Tab>
+        <Tab id="trades" intro="Every trade, with what each side&rsquo;s players scored for their new team afterwards and who came out ahead." title="Trades"><TradesTab L={L} D={D} /></Tab>
+        <Tab id="got-away" intro="Dropped players who went on to score for other league teams the rest of that season." title="Got away"><GotAwayTab L={L} D={D} /></Tab>
+        <Tab id="loyal" intro="Players who stayed three or more seasons with the same owner, and what they scored for them." title="Loyal"><LoyalTab L={L} D={D} /></Tab>
       </Tabs>
     </>
   );
