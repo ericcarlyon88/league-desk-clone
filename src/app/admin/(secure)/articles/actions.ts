@@ -8,7 +8,8 @@ import { audit } from "@/lib/auth/accounts";
 import { requireAdmin } from "@/lib/auth/web";
 import { enqueue } from "@/lib/jobs/runner";
 import { ARTICLE_TYPES } from "@/lib/articles/facts";
-import { catchUpPlan } from "@/lib/articles/catchup";
+import { catchUpItems, catchUpPlan, unverifiedArticles } from "@/lib/articles/catchup";
+import { recheckArticle } from "@/lib/articles/write";
 import { buildLeague } from "@/lib/site/model";
 
 function done(message: string, to = "/admin/articles"): never {
@@ -75,9 +76,83 @@ export async function catchUpAction() {
   const start = Date.now();
   let queued = 0;
   for (const [i, item] of plan.missing.entries()) {
-    const key = `catchup:${item.type}:${item.year}:${item.week ?? 0}`;
+    // One job per article per catch-up run (the writer skips anything already written).
+    const key = `catchup:${item.type}:${item.year}:${item.week ?? 0}:${new Date(start).toISOString().slice(0, 16)}`;
     if (await enqueue(db, "write-article", { runAt: new Date(start + i * 60_000), payload: { ...item, actor: me.username }, dedupeKey: key, maxAttempts: 2 })) queued++;
   }
   await audit(db, me.username, "article-catchup-queued", null, { queued });
-  done(queued ? `Catch-up started: ${queued} articles, about one a minute. They publish as they pass the fact check.` : "Nothing to catch up: every article is already written or queued.");
+  done(queued ? `Catch-up started: ${queued} articles, about one a minute, oldest first. They publish as they pass the fact check.` : "Nothing to catch up: every article is already written or queued.");
+}
+
+/**
+ * Saves an admin's edit and re-runs the fact check against the facts the article was written from. A passing
+ * article can then be published; a failing one stays held with the new reasons.
+ */
+export async function editAction(form: FormData) {
+  const me = await requireAdmin("edit-content");
+  const id = Number(form.get("id"));
+  const title = String(form.get("title") ?? "").trim();
+  const dek = String(form.get("dek") ?? "").trim();
+  const body = String(form.get("body") ?? "").replace(/\r\n/g, "\n").trim();
+  if (!title || !body) throw new Error("An article needs a title and a body.");
+  const db = await getDb();
+  const [a] = await db.select().from(articles).where(eq(articles.id, id));
+  if (!a) throw new Error("No such article.");
+  if (a.status === "published") throw new Error("Published articles can't be edited here.");
+  const facts = (a.factCheck as { facts?: unknown } | null)?.facts;
+  const check = await recheckArticle(db, await buildLeague(db), { title, dek, body, facts });
+  const reasons = [...check.badNumbers.map((x) => `number not in the data: ${x}`), ...check.badNames.map((x) => `name not in this week's data: ${x}`)];
+  await db
+    .update(articles)
+    .set({
+      title, dek, body,
+      factCheck: { ...check, facts },
+      factCheckPassed: check.passed,
+      status: check.passed ? (a.status === "held" && a.holdReason?.startsWith("Held by") ? "held" : "scheduled") : "held",
+      holdReason: check.passed ? (a.holdReason?.startsWith("Held by") ? a.holdReason : null) : `Fact check: ${reasons.slice(0, 5).join("; ")}`,
+      updatedAt: new Date(),
+    })
+    .where(eq(articles.id, id));
+  await audit(db, me.username, "article-edited", String(id), { passed: check.passed });
+  done(check.passed ? "Saved. The fact check passed, so you can publish it now." : `Saved, but the fact check still fails: ${reasons.slice(0, 3).join("; ")}.`, `/admin/articles/${id}`);
+}
+
+/** Throws this draft away and has the writer try again for the same article (same type, season and week). */
+export async function rewriteAction(form: FormData) {
+  const me = await requireAdmin("edit-content");
+  const id = Number(form.get("id"));
+  const db = await getDb();
+  const [a] = await db.select().from(articles).where(eq(articles.id, id));
+  if (!a) throw new Error("No such article.");
+  if (a.status === "published") throw new Error("Published articles stay.");
+  await db.delete(articles).where(eq(articles.id, id));
+  await enqueue(db, "write-article", { payload: { type: a.type, year: a.season, week: a.week ?? undefined, actor: me.username }, maxAttempts: 1 });
+  await audit(db, me.username, "article-rewrite-requested", String(id), { type: a.type, season: a.season, week: a.week });
+  done("Rewrite requested. The new draft appears in a minute or two; it publishes as soon as it passes the fact check.");
+}
+
+/** Removes published articles that can't be fully verified (seasons with incomplete lineups, live-data types). */
+export async function removeUnverifiedAction() {
+  const me = await requireAdmin("edit-content");
+  const db = await getDb();
+  const gone = await unverifiedArticles(db, await buildLeague(db));
+  for (const a of gone) await db.delete(articles).where(eq(articles.id, a.id));
+  await audit(db, me.username, "articles-unverified-removed", null, { removed: gone.map((a) => ({ id: a.id, title: a.title })) });
+  done(`Removed ${gone.length} article${gone.length === 1 ? "" : "s"} built on data that can't be fully verified.`);
+}
+
+/** Rewrites every Season in Review from REVIEW_FROM on with the current writer (old versions are removed first). */
+export async function rewriteReviewsAction() {
+  const me = await requireAdmin("edit-content");
+  const db = await getDb();
+  const L = await buildLeague(db);
+  const items = catchUpItems(L).filter((x) => x.type === "season-review");
+  const old = (await db.select({ id: articles.id, type: articles.type, season: articles.season }).from(articles)).filter((a) => a.type === "season-review" && items.some((x) => x.year === a.season));
+  for (const a of old) await db.delete(articles).where(eq(articles.id, a.id));
+  const start = Date.now();
+  for (const [i, item] of items.entries()) {
+    await enqueue(db, "write-article", { runAt: new Date(start + i * 60_000), payload: { ...item, actor: me.username }, dedupeKey: `review-rewrite:${item.year}:${new Date(start).toISOString().slice(0, 16)}`, maxAttempts: 2 });
+  }
+  await audit(db, me.username, "season-reviews-rewrite", null, { removed: old.length, queued: items.length });
+  done(`Rewriting ${items.length} Season in Review articles (${items.map((x) => x.year).join(", ")}), one a minute. Each publishes as soon as it passes the fact check.`);
 }

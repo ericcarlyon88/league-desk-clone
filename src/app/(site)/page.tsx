@@ -13,7 +13,7 @@ import { shortRule } from "@/lib/hardware/short-rules";
 import { BannerMark } from "@/components/hardware/BannerMark";
 import { bannerFor } from "@/lib/hardware/banners";
 import { asTier, heldState, pointsLabel, publicDescription } from "@/lib/hardware";
-import { EmptyState, Matchup, Notice, PageHead, Sec, TeamWho, Tile, Tiles } from "@/components/site/ui";
+import { Chip, EmptyState, Matchup, Notice, PageHead, Sec, TeamWho, Tile, Tiles } from "@/components/site/ui";
 import { KeyGameCard } from "@/components/site/key-game";
 import { ClinchTag } from "@/components/site/ui";
 import { clinchLabel, seasonClinch } from "@/lib/site/clinch";
@@ -127,7 +127,7 @@ export default async function Home() {
 
       </div>
       <div className="cols c21 home-standings">
-        <Sec id="standings" title="Standings" more={{ href: `/seasons/${s.year}`, label: "Full table" }} note={`Through week ${s.standingsThrough}. Top ${s.playoffTeams} make the playoffs (dashed line).${hasDivisions(s) ? " Division winners are seeded first." : ""}`}>
+        <Sec id="standings" className="home-stand" title="Standings" more={{ href: `/seasons/${s.year}`, label: "Full table" }} note={`Through week ${s.standingsThrough}. Top ${s.playoffTeams} make the playoffs (dashed line).${hasDivisions(s) ? " Division winners are seeded first." : ""}`}>
           <div className="tbl">
             <table style={{ "--tmin": hasDivisions(s) ? "370px" : "340px" } as React.CSSProperties}>
               <thead>
@@ -146,10 +146,38 @@ export default async function Home() {
               </tbody>
             </table>
           </div>
+          {/* Phones: one compact row per team, standings and playoff chance together. */}
+          <ol className="mstand" aria-label={`Standings and playoff chances through week ${s.standingsThrough}`}>
+            {table.map((r, i) => {
+              const o = odds?.odds.find((x) => x.clubId === r.team.clubId);
+              const c = clinchLabel(clinch.get(r.team.clubId));
+              return (
+                <li key={r.team.clubId} className={i === s.playoffTeams - 1 && !s.complete ? "cut" : undefined}>
+                  <span className="ms-rk">{r.rank}</span>
+                  <Link className="ms-team" href={`/owners/${r.team.ownerId ?? ""}`}>
+                    <Chip L={L} ownerId={r.team.ownerId} size={30} />
+                    <span>
+                      <b>{r.team.name}</b>
+                      <small>{L.owner(r.team.ownerId)?.name ?? r.team.ownerName}{hasDivisions(s) ? ` · ${divisionLabel(s, r.team.divisionId, true)}` : ""}</small>
+                    </span>
+                  </Link>
+                  <span className="ms-rec">{record(r.stats.wins, r.stats.losses, r.stats.ties)}<small>{pts(r.stats.pointsForCenti)}</small></span>
+                  {o && (
+                    <span className="ms-odds" title="Playoff chance">
+                      <span>{pct(o.playoffs, o.inEveryRun || o.outEveryRun)}</span>
+                      <i className="bar"><i style={{ width: `${o.playoffs * 100}%` }} /></i>
+                    </span>
+                  )}
+                  {c && <span className={`ms-tag ${c.tone}`}>{c.text}</span>}
+                </li>
+              );
+            })}
+          </ol>
+          {odds && <p className="tnote mstand-note">Right-hand column: chance of making the playoffs, from 20,000 simulated finishes. <Link href="/playoff-chances">Every team&rsquo;s chances</Link></p>}
         </Sec>
 
         {odds ? (
-          <Sec id="odds" title="Playoff chances" more={{ href: "/playoff-chances", label: "Every team" }} note={`After week ${odds.afterWeek}. A simulation, not a promise.`}>
+          <Sec id="odds" className="home-odds" title="Playoff chances" more={{ href: "/playoff-chances", label: "Every team" }} note={`After week ${odds.afterWeek}. A simulation, not a promise.`}>
             <div className="stack" style={{ gap: 10 }}>
               {[...odds.odds].sort((a, b) => b.playoffs - a.playoffs).map((o) => (
                 <div key={o.clubId} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 120px", gap: 10, alignItems: "center" }}>
