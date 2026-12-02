@@ -70,4 +70,22 @@ describe("season honours", () => {
   });
 });
 
+describe("season honours while a season is played", () => {
+  it("gives nothing for an unfinished season unless asked for the races so far", () => {
+    const open = basicSeason({ lines: lines(), complete: false, standingsThrough: 1 });
+    expect(seasonHonours(open)).toBeNull();
+    const so = seasonHonours(open, true)!;
+    expect(so.final).toBe(false);
+    expect(so.through).toBe(1);
+    expect(managersOfTheYear(open)).toEqual([]);
+    expect(managersOfTheYear(open, true).length).toBeGreaterThan(0);
+  });
+
+  it("names a player of the week for every week counted", () => {
+    const h2 = seasonHonours(basicSeason({ lines: lines() }))!;
+    expect(h2.weekStars.map((x) => x.week)).toEqual([1, 2]);
+    expect(h2.weekStars.every((x) => ["QB", "RB", "WR", "TE"].includes(x.position))).toBe(true);
+  });
+});
+
 const h = (ctx: ReturnType<typeof ctxOf>) => seasonHonours(ctx.seasons[0]!)!.picks;

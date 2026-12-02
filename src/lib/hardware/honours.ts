@@ -44,8 +44,16 @@ const MVP_POS = new Set(["QB", "RB", "WR", "TE"]);
 export type Pick = { slot: Slot; team: 1 | 2; player: HonourPlayer };
 export type ManagerRow = { clubId: number; ranks: [number, number, number]; avg: number; wins: number; losses: number; ties: number; pointsForCenti: number };
 
+/** The week's most valuable player (QB/RB/WR/TE), by Wins Added that week alone. */
+export type WeekStar = { week: number; playerId: number; name: string; position: string; clubId: number; pts: number; wa: number; swing: boolean };
+
 export type SeasonHonours = {
   year: number;
+  /** False while the regular season is still being played: the honours so far, not awards. */
+  final: boolean;
+  /** Last regular-season week counted. */
+  through: number;
+  weekStars: WeekStar[];
   /** Top three by wins added (QB/RB/WR/TE); [0] is the MVP. */
   mvp: HonourPlayer[];
   /** Top two; [0] is Manager of the Year. */
@@ -59,8 +67,8 @@ export type SeasonHonours = {
 };
 
 /** Best average rank across wins, points for and all-play wins (shared ranks on ties), then points for. Top two. */
-export function managersOfTheYear(s: SeasonCtx): ManagerRow[] {
-  if (!regularDone(s)) return [];
+export function managersOfTheYear(s: SeasonCtx, partial = false): ManagerRow[] {
+  if (!regularDone(s) && !(partial && s.standingsThrough >= 1)) return [];
   const st = seasonStats(s.games, s.standingsThrough);
   const ranker = (f: (x: (typeof st)[number]) => number) => {
     const o = [...st].sort((a, b) => f(b) - f(a));
@@ -76,10 +84,11 @@ export function managersOfTheYear(s: SeasonCtx): ManagerRow[] {
     .slice(0, 2);
 }
 
-export const honoursReady = (s: SeasonCtx) => regularDone(s) && !!s.lines && s.lines.length > 0;
+export const honoursReady = (s: SeasonCtx, partial = false) => (regularDone(s) || (partial && s.standingsThrough >= 1)) && !!s.lines && s.lines.length > 0;
 
-export function seasonHonours(s: SeasonCtx): SeasonHonours | null {
-  if (!honoursReady(s)) return null;
+/** `partial`: also work out a season still in progress, through its last verified week (shown as "so far"). */
+export function seasonHonours(s: SeasonCtx, partial = false): SeasonHonours | null {
+  if (!honoursReady(s, partial)) return null;
   const score = new Map<string, number>(), opp = new Map<string, number>(), ok = new Set<string>();
   const weekScores = new Map<number, number[]>();
   for (const g of s.games) {
@@ -118,6 +127,7 @@ export function seasonHonours(s: SeasonCtx): SeasonHonours | null {
 
   type Acc = { name: string; position: string; pts: number; wa: number; swing: number; weeks: number; flex: number; flexWeeks: number; byWa: Map<number, number>; byPts: Map<number, number> };
   const tot = new Map<number, Acc>();
+  const stars = new Map<number, WeekStar>();
   for (const l of started) {
     const key = `${l.week}:${l.clubId}`;
     const S = score.get(key)!;
@@ -126,6 +136,10 @@ export function seasonHonours(s: SeasonCtx): SeasonHonours | null {
     const delta = l.pts - repl.get(`${l.week}:${l.position}`)!;
     const wa = allPlay(S, others) - allPlay(S - delta, others);
     const o = opp.get(key)!;
+    if (MVP_POS.has(l.position!)) {
+      const cur = stars.get(l.week);
+      if (!cur || wa > cur.wa || (wa === cur.wa && l.pts > cur.pts)) stars.set(l.week, { week: l.week, playerId: l.playerId, name: l.name, position: l.position!, clubId: l.clubId, pts: l.pts, wa: Math.round(wa * 100) / 100, swing: S > o && S - delta < o });
+    }
     const t = tot.get(l.playerId) ?? { name: l.name, position: l.position!, pts: 0, wa: 0, swing: 0, weeks: 0, flex: 0, flexWeeks: 0, byWa: new Map(), byPts: new Map() };
     t.pts += l.pts;
     t.wa += wa;
@@ -168,10 +182,13 @@ export function seasonHonours(s: SeasonCtx): SeasonHonours | null {
   if (flex[1]) picks.push({ slot: "FLEX", team: 2, player: flex[1] });
   picks.sort((a, b) => a.team - b.team || TEAM_SLOTS.indexOf(a.slot) - TEAM_SLOTS.indexOf(b.slot));
 
-  const moty = managersOfTheYear(s);
+  const moty = managersOfTheYear(s, partial);
 
   return {
     year: s.year,
+    final: regularDone(s),
+    through: Math.min(s.standingsThrough, s.regularWeeks),
+    weekStars: [...stars.values()].sort((a, b) => a.week - b.week),
     mvp: rows.filter((x) => MVP_POS.has(x.position)).sort(byWa).slice(0, 3),
     moty,
     picks,

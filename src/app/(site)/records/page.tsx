@@ -6,7 +6,13 @@ import { CareerManagers } from "@/components/site/history";
 import { gameRecords, streaks, type Side } from "@/lib/analytics/records";
 import { standings } from "@/lib/site/derive";
 import { milli, plural, pts, record, winPct } from "@/lib/site/format";
-import { Tab, Tabs } from "@/components/site/client";
+import { SubTabs, Tab, Tabs } from "@/components/site/client";
+import { OwnersBoard } from "@/components/site/owners-board";
+import { ownerSummaries } from "@/lib/site/owners";
+import { loadHoldings, rankings } from "@/lib/hardware/holdings";
+import { getShowHardwarePoints } from "@/lib/settings";
+import { finalHonours, getSeasonHonours } from "@/lib/hardware/honours-data";
+import { honoursView } from "@/lib/hardware/honours-view";
 import { CloseGames, RivalryGrid, type PairGame, type Person } from "@/components/site/insights";
 import { initials } from "@/lib/site/model";
 import { EmptyState, OwnerWho, PageHead, Sec, TeamWho, Tile, Tiles } from "@/components/site/ui";
@@ -41,6 +47,10 @@ export default async function Records() {
   const high = r.highScores[0]!;
   // Autodrafted picks per owner, every season with a draft on file.
   const db = await getDb();
+  const [held, showPts, honoursAll] = await Promise.all([loadHoldings(db), getShowHardwarePoints(db), getSeasonHonours(db)]);
+  const sums = ownerSummaries(L);
+  const ownerRank = new Map(rankings(held.holdings).map((x) => [x.ownerId, x]));
+  const honours = honoursView(L, finalHonours(honoursAll));
   const autos = new Map<number, number>();
   for (const s of L.seasons.filter((x) => x.lineupCoverage !== "none")) {
     for (const p of await picksOf(db, s.year)) if (p.autoDrafted) { const o = L.team(s.year, p.clubId)?.ownerId; if (o != null) autos.set(o, (autos.get(o) ?? 0) + 1); }
@@ -57,6 +67,37 @@ export default async function Records() {
       </Tiles>
 
       <Tabs label="Record book">
+        <Tab id="champions" title="Champions & honours">
+          <Sec title="Every season" more={{ href: "/trophy-case", label: "The Trophy case" }} note="The champion, the Season MVP and the Manager of the Year for every finished season.">
+            <ol className="roll">
+              {L.seasons.filter((s) => s.complete).map((s) => {
+                const row = standings(L, s.year).find((x) => x.team.clubId === s.championClubId);
+                const h = honours.find((x) => x.year === s.year);
+                return (
+                  <li key={s.year} className="roll-row">
+                    <Link className="roll-yr" href={`/seasons/${s.year}`}>{s.year}</Link>
+                    <div className="roll-cell">
+                      <small>Champion</small>
+                      <TeamWho L={L} season={s.year} clubId={s.championClubId} />
+                      <span className="muted">{row ? `${record(row.stats.wins, row.stats.losses, row.stats.ties)} · seed ${L.team(s.year, s.championClubId)?.playoffSeed ?? "—"}` : ""}</span>
+                    </div>
+                    <div className="roll-cell">
+                      <small>Season MVP</small>
+                      {h?.mvp ? <><Link href={`/players/${h.mvp.playerId}`}><b>{h.mvp.name}</b></Link><span className="muted">{h.mvp.pos} · {h.mvp.owner}</span></> : <span className="muted">—</span>}
+                    </div>
+                    <div className="roll-cell">
+                      <small>Manager of the Year</small>
+                      {h?.moty ? <>{h.moty.ownerId != null ? <Link href={`/owners/${h.moty.ownerId}`}><b>{h.moty.owner}</b></Link> : <b>{h.moty.owner}</b>}<span className="muted">{h.moty.rec}</span></> : <span className="muted">—</span>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </Sec>
+        </Tab>
+        <Tab id="owners" title="Owners">
+          <OwnersBoard L={L} sums={sums} rank={ownerRank} showPts={showPts} />
+        </Tab>
         <Tab id="games" title="Single game">
           <div className="cols c2">
             <GameList L={L} title="Highest scores" list={r.highScores} value={(s) => pts(s.forCenti)} />
@@ -89,35 +130,15 @@ export default async function Records() {
           </div>
           <p className="tnote">Regular-season games in a row, carried across seasons for the same owner. A tie ends a streak.</p>
         </Tab>
-        <Tab id="close" title="Close games">
-          <CloseGames owners={people} games={pairGames} />
-        </Tab>
-        <Tab id="champions" title="Champions">
-          <div className="tbl">
-            <table style={{ "--tmin": "640px" } as React.CSSProperties}>
-              <thead><tr><th>Season</th><th>Champion</th><th className="num">Seed</th><th className="num">Regular season</th><th className="num">PF</th></tr></thead>
-              <tbody>
-                {L.seasons.filter((s) => s.complete).map((s) => {
-                  const row = standings(L, s.year).find((x) => x.team.clubId === s.championClubId);
-                  return (
-                    <tr key={s.year}>
-                      <td><Link href={`/seasons/${s.year}`}>{s.year}</Link></td>
-                      <td><TeamWho L={L} season={s.year} clubId={s.championClubId} /></td>
-                      <td className="num">{L.team(s.year, s.championClubId)?.playoffSeed ?? "—"}</td>
-                      <td className="num">{row ? record(row.stats.wins, row.stats.losses, row.stats.ties) : "—"}</td>
-                      <td className="num">{row ? pts(row.stats.pointsForCenti) : "—"}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </Tab>
-        <Tab id="managers" title="Managers">
-          <CareerManagers L={L} autos={autos} />
-        </Tab>
-        <Tab id="rivalries" title="Rivalries">
-          <RivalryGrid owners={people} games={pairGames} />
+        <Tab id="advanced" title="Advanced" sub={["close", "rivalries", "managers"]}>
+          <SubTabs
+            label="Advanced records"
+            views={[
+              { id: "rivalries", title: "Rivalries", note: "Every owner's record against every other owner. Tap a square for the games.", children: <RivalryGrid owners={people} games={pairGames} /> },
+              { id: "close", title: "Close games", children: <><CloseGames owners={people} games={pairGames} /></> },
+              { id: "managers", title: "Manager habits", children: <CareerManagers L={L} autos={autos} /> },
+            ]}
+          />
         </Tab>
       </Tabs>
     </>

@@ -6,7 +6,7 @@ import { lineupEfficiency } from "@/lib/analytics/lineup-efficiency";
 import { getLeague, type League, type SeasonInfo } from "@/lib/site/model";
 import { standings } from "@/lib/site/derive";
 import { milli, pts, record, signedPts } from "@/lib/site/format";
-import { SortTable, Tab, Tabs, TeamPicker } from "@/components/site/client";
+import { SortTable, SubTabs, Tab, Tabs, TeamPicker } from "@/components/site/client";
 import { Bars, EmptyState, LineChart, PageHead, Sec, TeamWho } from "@/components/site/ui";
 import type { Game } from "@/lib/analytics/types";
 import { perfectStandings, powerHistory, scheduleSwap, swapWeeks } from "@/lib/analytics/insights";
@@ -58,15 +58,22 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
         </div>
       )}
       <Tabs label={`${s.year} stats`}>
-        <Tab id="power" title="Power & luck"><Power L={L} s={s} regular={regular} f={f} /></Tab>
-        <Tab id="swap" title="Schedule swap"><SwapTab L={L} s={s} regular={regular} /></Tab>
-        <Tab id="perfect" title="Perfect lineups"><PerfectTab L={L} s={s} regular={regular} lines={usable} slotCounts={slotCounts} /></Tab>
         <Tab id="scoring" title="Scoring"><Scoring L={L} s={s} regular={regular} lines={usable} f={f} /></Tab>
         <Tab id="lineups" title="Lineups"><Lineups L={L} s={s} lines={usable} slotCounts={slotCounts} regular={regular} f={f} /></Tab>
         <Tab id="pickups" title="Pickups"><Pickups L={L} s={s} lines={usable} moves={moves} f={f} /></Tab>
         <Tab id="draft" title="Draft"><DraftTab L={L} s={s} picks={picks} lines={lines} only={f?.clubId} /></Tab>
-        <Tab id="managers" title="Managers"><ManagersTab L={L} s={s} only={f?.clubId} /></Tab>
         <Tab id="trends" title="League trends"><Trends L={L} f={f} /></Tab>
+        <Tab id="advanced" title="Advanced" sub={["power", "swap", "perfect", "managers"]}>
+          <SubTabs
+            label="Advanced stats"
+            views={[
+              { id: "power", title: "Power & luck", note: "Power rankings by all-play record, and how much luck moved each record.", children: <Power L={L} s={s} regular={regular} f={f} /> },
+              { id: "swap", title: "Schedule swap", note: "Every team's record if it had played someone else's schedule.", children: <SwapTab L={L} s={s} regular={regular} /> },
+              { id: "perfect", title: "Perfect lineups", note: "How close each lineup came to the best one the roster allowed.", children: <PerfectTab L={L} s={s} regular={regular} lines={usable} slotCounts={slotCounts} /> },
+              { id: "managers", title: "Manager activity", note: "Lineup moves, adds and trades for each team this season.", children: <ManagersTab L={L} s={s} only={f?.clubId} /> },
+            ]}
+          />
+        </Tab>
       </Tabs>
     </>
   );

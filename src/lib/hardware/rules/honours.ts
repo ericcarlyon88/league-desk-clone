@@ -14,14 +14,14 @@ export const managerOfTheYear: Rule = (ctx) =>
   });
 
 export const seasonMvp: Rule = (ctx) =>
-  ctx.seasons.filter(honoursReady).flatMap((s) => {
+  ctx.seasons.filter((s) => honoursReady(s)).flatMap((s) => {
     const m = seasonHonours(s)?.mvp[0];
     if (!m) return [];
     return [grant(s, "season-mvp", m.mvpClubId, `${m.name} (${m.position}): +${m.wa.toFixed(2)} wins added, ${m.swing} losses turned into wins, ${p(m.pts)} points in ${m.weeks} starts`, { playerId: m.playerId })];
   });
 
 const allLeague = (team: 1 | 2): Rule => (ctx) =>
-  ctx.seasons.filter(honoursReady).flatMap((s) =>
+  ctx.seasons.filter((s) => honoursReady(s)).flatMap((s) =>
     (seasonHonours(s)?.picks ?? [])
       .filter((x) => x.team === team)
       .map((x) =>

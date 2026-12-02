@@ -58,8 +58,11 @@ export function AdminNav({ items }: { items: NavItem[] }) {
   );
 }
 
-/** Tabs: <Tabs label="…"><Tab id="standings" title="Standings">…</Tab>…</Tabs>. The URL hash picks the open tab. */
-export function Tab(_: { id: string; title: string; children: ReactNode }) {
+/**
+ * Tabs: <Tabs label="…"><Tab id="standings" title="Standings">…</Tab>…</Tabs>. The URL hash picks the open tab.
+ * `sub` lists the ids of <SubTabs> views inside a tab, so a link like #swap opens the tab that holds it.
+ */
+export function Tab(_: { id: string; title: string; sub?: string[]; children: ReactNode }) {
   return null;
 }
 
@@ -68,14 +71,15 @@ export function Tabs({ label, children, sticky = true }: { label: string; childr
     () =>
       Children.toArray(children)
         .filter(isValidElement)
-        .map((c) => c.props as { id: string; title: string; children: ReactNode }),
+        .map((c) => c.props as { id: string; title: string; sub?: string[]; children: ReactNode }),
     [children],
   );
   const [active, setActive] = useState(tabs[0]?.id);
   useEffect(() => {
     const fromHash = () => {
       const h = window.location.hash.slice(1);
-      if (tabs.some((t) => t.id === h)) setActive(h);
+      const t = tabs.find((x) => x.id === h || x.sub?.includes(h));
+      if (t) setActive(t.id);
     };
     fromHash();
     window.addEventListener("hashchange", fromHash);
@@ -128,6 +132,45 @@ export function Tabs({ label, children, sticky = true }: { label: string; childr
         </div>
       ))}
     </>
+  );
+}
+
+/**
+ * Views inside one tab (Records › Advanced, Stats › Advanced): a row of buttons, one view shown at a time.
+ * The URL hash names the view (#swap), so old links to it still land on it.
+ */
+export function SubTabs({ label, views }: { label: string; views: { id: string; title: string; note?: string; children: ReactNode }[] }) {
+  const [active, setActive] = useState(views[0]?.id);
+  useEffect(() => {
+    const fromHash = () => {
+      const h = window.location.hash.slice(1);
+      if (views.some((v) => v.id === h)) setActive(h);
+    };
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
+    return () => window.removeEventListener("hashchange", fromHash);
+  }, [views]);
+  const v = views.find((x) => x.id === active) ?? views[0];
+  return (
+    <div className="subtabs">
+      <div className="subtabs-bar" role="group" aria-label={label}>
+        {views.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            aria-pressed={x.id === v?.id}
+            onClick={() => {
+              setActive(x.id);
+              history.replaceState(null, "", `#${x.id}`);
+            }}
+          >
+            {x.title}
+          </button>
+        ))}
+      </div>
+      {v?.note && <p className="tnote" style={{ marginTop: 0 }}>{v.note}</p>}
+      <div>{v?.children}</div>
+    </div>
   );
 }
 

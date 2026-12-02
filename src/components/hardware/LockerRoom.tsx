@@ -96,6 +96,7 @@ function LockerDoor({ o, icons, open, onOpen }: { o: Locker; icons: Record<strin
 
 export function LockerRoom({ lockers, icons }: { lockers: Locker[]; icons: Record<string, string> }) {
   const [openId, setOpenId] = useState(lockers[0]?.id);
+  const [view, setView] = useState<"wall" | "list">("wall");
   const panel = useRef<HTMLElement>(null);
   const first = useRef(true);
   useEffect(() => {
@@ -109,12 +110,27 @@ export function LockerRoom({ lockers, icons }: { lockers: Locker[]; icons: Recor
   const o = lockers.find((x) => x.id === openId);
   const active = lockers.filter((x) => x.current), former = lockers.filter((x) => !x.current);
   const door = (x: Locker) => <LockerDoor key={x.id} o={x} icons={icons} open={x.id === openId} onOpen={() => setOpenId(x.id)} />;
+  const row = (x: Locker) => (
+    <button key={x.id} type="button" className={x.current ? "lk-row" : "lk-row former"} aria-pressed={x.id === openId} onClick={() => setOpenId(x.id)}>
+      <i style={{ background: x.color }} aria-hidden>{x.initials}</i>
+      <b>{x.name}</b>
+      <span>{x.cups.map((c) => `${c.count} ${c.id === "the-champs-cup" ? (c.count > 1 ? "titles" : "title") : c.id === "runner-up" ? "runner-up" : "third"}`).join(" · ") || "No titles yet"}</span>
+      <span className="n">{x.rail.reduce((a, b) => a + b.count, 0)} banners · {x.total} trophies</span>
+    </button>
+  );
+  const wall = (xs: Locker[]) => (view === "wall" ? <div className="lk-wall">{xs.map(door)}</div> : <div className="lk-list">{xs.map(row)}</div>);
   const allLeague = o?.door[0]?.[1] ?? 0;
 
   return (
     <div className="lockers">
-      <h3 className="subhead">Active owners</h3>
-      <div className="lk-wall">{active.map(door)}</div>
+      <div className="lk-bar">
+        <h3 className="subhead">Active owners</h3>
+        <div className="seg" role="group" aria-label="Locker view">
+          <button type="button" aria-pressed={view === "wall"} onClick={() => setView("wall")}>Lockers</button>
+          <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}>List</button>
+        </div>
+      </div>
+      {wall(active)}
       {o && (
         <section className="lk-open" ref={panel} aria-live="polite" aria-label={`${o.name}'s locker`}>
           <div className="lk-ohead">
@@ -162,7 +178,7 @@ export function LockerRoom({ lockers, icons }: { lockers: Locker[]; icons: Recor
       {former.length > 0 && (
         <>
           <h3 className="subhead" style={{ marginTop: 32 }}>Retired lockers</h3>
-          <div className="lk-wall">{former.map(door)}</div>
+          {wall(former)}
         </>
       )}
     </div>

@@ -70,12 +70,12 @@ export default async function Hardware() {
             style={style}
           />
         </Tab>
-        <Tab id="room" title="By shelf">
-          <TrophyRoom L={L} holdings={holdings} />
-        </Tab>
-        <Tab id="rankings" title="Player Rankings">
+        <Tab id="rankings" title="Rankings">
           <Rankings L={L} rows={rankings(holdings, current, by)} title={`This season (${current ?? "—"})`} showPoints={showPoints} />
           <Rankings L={L} rows={all} title="All-time" showPoints={showPoints} />
+          <Sec title="Trophies by shelf">
+            <TrophyRoom L={L} holdings={holdings} />
+          </Sec>
         </Tab>
       </Tabs>
 

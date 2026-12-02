@@ -6,6 +6,9 @@ import { SortTable, Tab, Tabs, TeamPicker } from "@/components/site/client";
 import { GotAwayTab, LoyalTab, TradesTab } from "@/components/site/player-insights";
 import { EmptyState, PageHead, Sec, Tile, Tiles } from "@/components/site/ui";
 
+import { getDb } from "@/db/client";
+import { getSeasonHonours, honourCounts } from "@/lib/hardware/honours-data";
+
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Players" };
 
@@ -27,6 +30,7 @@ export default async function Players({ searchParams }: { searchParams: Promise<
   const weeks: WeeksFilter = WEEKS.some((w) => w.id === sp.weeks) ? (sp.weeks as WeeksFilter) : "regular";
   const f: PlayerFilter = { season, position, ownerId: owner?.id, weeks };
   const D = await getPlayers(L);
+  const honours = honourCounts(await getSeasonHonours(await getDb()));
   const rows = playerRows(L, D, f).filter((r) => r.starts > 0 || (r.benchWeeks ?? 0) > 0);
 
   const href = (change: Partial<Search>) => {
@@ -76,7 +80,10 @@ export default async function Players({ searchParams }: { searchParams: Promise<
               search="Find a player"
               long
               initial="pts"
-              minWidth={860 + (anyBench ? 100 : 0) + (anyProj ? 100 : 0)}
+              views={[
+                { id: "scoring", label: "Scoring", keys: ["p", "rk", "st", "pts", "avg", "best", "al"] },
+                { id: "roster", label: "Rosters", keys: ["p", "own", "dr", "ad", ...(anyBench ? ["bn"] : []), ...(anyProj ? ["vp"] : [])] },
+              ]}
               cols={[
                 { key: "p", label: "Player", type: "text" },
                 { key: "rk", label: "Rank", num: true, firstAsc: true, title: "Rank at their position by started points, for this choice" },
@@ -89,8 +96,9 @@ export default async function Players({ searchParams }: { searchParams: Promise<
                 { key: "own", label: "Owners", num: true },
                 { key: "dr", label: "Drafted", num: true, title: "Times drafted" },
                 { key: "ad", label: "Adds", num: true, title: "Times added from waivers or free agency (2018 on)" },
+                { key: "al", label: "All-League", num: true, title: "Career All-League selections (First and Second Team); a star for each Season MVP" },
               ]}
-              rows={rows.sort((a, b) => b.startedCenti - a.startedCenti).map((r) => playerRow(L, r, anyBench, anyProj))}
+              rows={rows.sort((a, b) => b.startedCenti - a.startedCenti).map((r) => playerRow(L, r, anyBench, anyProj, honours.get(r.playerId)))}
             />
           </Sec>
           <Sec title="About these numbers">
@@ -112,13 +120,13 @@ export default async function Players({ searchParams }: { searchParams: Promise<
   );
 }
 
-function playerRow(L: League, r: PlayerRow, anyBench: boolean, anyProj: boolean) {
+function playerRow(L: League, r: PlayerRow, anyBench: boolean, anyProj: boolean, h?: { allLeague: number; first: number; mvp: number }) {
   const ownerNames = r.owners.map((o) => L.owner(o)?.name ?? "").filter(Boolean);
   const earliest = r.drafted.length ? Math.min(...r.drafted.map((d) => d.round)) : null;
   const vp = r.projectedStarts ? r.actualWhenProjectedCenti - r.projectedCenti : null;
   return {
     key: String(r.playerId),
-    values: [r.info.name, r.rank?.rank ?? null, r.starts, r.startedCenti, r.starts ? r.startedCenti / r.starts : null, r.bestCenti, ...(anyBench ? [r.benchCenti] : []), ...(anyProj ? [vp] : []), r.owners.length, r.drafted.length, r.adds],
+    values: [r.info.name, r.rank?.rank ?? null, r.starts, r.startedCenti, r.starts ? r.startedCenti / r.starts : null, r.bestCenti, ...(anyBench ? [r.benchCenti] : []), ...(anyProj ? [vp] : []), r.owners.length, r.drafted.length, r.adds, h ? h.allLeague + h.mvp * 0.5 : 0],
     cells: [
       <span key="p" className="pname">
         <Link href={`/players/${r.playerId}`}><b>{r.info.name}</b></Link>
@@ -134,6 +142,7 @@ function playerRow(L: League, r: PlayerRow, anyBench: boolean, anyProj: boolean)
       r.owners.length,
       r.drafted.length ? <span key="dr" title={`Earliest: round ${earliest}`}>{r.drafted.length}×</span> : "—",
       r.adds || "—",
+      h && (h.allLeague || h.mvp) ? <span key="al" title={`${h.allLeague} All-League (${h.first} First Team)${h.mvp ? `, ${h.mvp} Season MVP` : ""}`}>{h.allLeague ? `${h.allLeague}×` : ""}{h.mvp ? ` ${"★".repeat(h.mvp)}` : ""}</span> : "—",
     ],
   };
 }

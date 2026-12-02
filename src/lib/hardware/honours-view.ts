@@ -6,6 +6,9 @@ import type { HonourPlayer } from "./honours";
 export type HonourRow = { slot: string; playerId: number; name: string; pos: string; pts: number; flexWeeks: number; owner: string; ownerId: number | null };
 export type HonoursYearView = {
   year: number;
+  /** False: the season is still being played and these are the races so far. */
+  final: boolean;
+  through: number;
   moty: { owner: string; ownerId: number | null; team: string; rec: string; pf: number; ranks: [number, number, number] } | null;
   mvp: { playerId: number; name: string; pos: string; wa: number; swing: number; pts: number; weeks: number; owner: string; ownerId: number | null; team: string } | null;
   runners: { playerId: number; name: string; pos: string; wa: number; owner: string }[];
@@ -29,6 +32,8 @@ export function honoursView(L: League, all: HonoursYear[]): HonoursYearView[] {
     const rec = (w: number, l: number, t: number) => `${w}-${l}${t ? `-${t}` : ""}`;
     return {
       year: h.year,
+      final: h.final,
+      through: h.through,
       moty: m ? { ...who(m.clubId), rec: rec(m.wins, m.losses, m.ties), pf: m.pointsForCenti / 100, ranks: m.ranks } : null,
       mvp: mv ? { playerId: mv.playerId, name: mv.name, pos: mv.position, wa: mv.wa, swing: mv.swing, pts: mv.pts / 100, weeks: mv.weeks, ...who(mv.mvpClubId) } : null,
       runners: (P?.mvp.slice(1, 3) ?? []).map((r) => ({ playerId: r.playerId, name: r.name, pos: r.position, wa: r.wa, owner: who(r.mvpClubId).owner })),
