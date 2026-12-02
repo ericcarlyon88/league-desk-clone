@@ -14,7 +14,9 @@ import { bannerFor, isBannerAward } from "./banners";
 import { rankings, type Holding } from "./holdings";
 import { shelfOf } from "./shelf";
 
-export type LockerItem = { id: string; name: string; count: number; years: number[]; reasons: string[]; points: number };
+/** What the page gets. Points never leave the server: they only order the highlights. */
+export type LockerItem = { id: string; name: string; count: number; years: number[]; reasons: string[] };
+type Item = LockerItem & { points: number };
 export type LockerGroup = { title: string; items: LockerItem[] };
 export type Locker = {
   id: number;
@@ -24,16 +26,21 @@ export type Locker = {
   seasons: number;
   color: string;
   initials: string;
+  /** Hardware Score and its rank: null unless an admin has made points public. */
   score: number | null;
   rank: number | null;
   total: number;
   banners: string[];
+  /** Locker front: up to 3 banner kinds (League Champion, then East, then West), the newest of each, with a count. */
+  rail: { name: string; count: number; svg: string }[];
   cups: { id: string; name: string; count: number }[];
   door: [string, number][];
   highlights: (LockerItem & { rarity: number })[];
   groups: LockerGroup[];
 };
 
+/** Banners on the locker front, most prestigious first. */
+const RAIL_ORDER = ["champion-banner", "division-banner-east", "division-banner-west"];
 /** Title trophies that stand on the locker shelf, in this order. */
 const SHELF_CUPS = ["the-champs-cup", "runner-up", "third-place"];
 const HONOUR_IDS = new Set(["season-mvp", "manager-of-the-year", "all-league-first", "all-league-second"]);
@@ -63,8 +70,8 @@ export function buildLockers(L: League, holdings: Holding[], showPoints: boolean
     .map((o): Locker | null => {
       const mine = holdings.filter((h) => h.ownerId === o.id);
       if (!mine.length && !o.current) return null;
-      const group = (pred: (h: Holding) => boolean): LockerItem[] => {
-        const m = new Map<string, LockerItem>();
+      const group = (pred: (h: Holding) => boolean): Item[] => {
+        const m = new Map<string, Item>();
         for (const h of mine.filter(pred)) {
           const k = h.awardId + (h.step ? `:${h.step}` : "");
           const g = m.get(k) ?? { id: h.awardId, name: h.award.name + (h.step ? ` · ${h.step}` : ""), count: 0, years: [], reasons: [], points: 0 };
@@ -83,22 +90,28 @@ export function buildLockers(L: League, holdings: Holding[], showPoints: boolean
       const milestones = group((h) => on("Founders")(h) || on("Milestones")(h));
       const gameballs = group(on("Gameballs"));
       const scars = group(on("Scars"));
-      const count = (xs: LockerItem[]) => xs.reduce((a, x) => a + x.count, 0);
+      const strip = ({ points: _p, ...x }: Item): LockerItem => x;
+      const count = (xs: Item[]) => xs.reduce((a, x) => a + x.count, 0);
 
       const tierOf = new Map(mine.map((h) => [h.awardId, h.award.tier]));
       const highlights = [...crowns, ...honours, ...season, ...milestones, ...gameballs]
         .filter((x) => x.points > 0)
         .map((x) => ({ ...x, rarity: freq.get(x.id) ?? 0 }))
         .sort((a, b) => (TIER_RANK[tierOf.get(a.id) ?? ""] ?? 99) - (TIER_RANK[tierOf.get(b.id) ?? ""] ?? 99) || a.rarity - b.rarity || b.points - a.points)
-        .slice(0, 8);
+        .slice(0, 8)
+        .map(({ rarity, ...x }) => ({ ...strip(x), rarity }));
 
-      const banners = mine
-        .filter((h) => isBannerAward(h.awardId) && h.awardId !== "founder-banner")
-        .sort((a, b) => b.season - a.season || a.awardId.localeCompare(b.awardId))
-        .flatMap((h) => {
-          const b = bannerFor(L, h, holdings);
-          return b ? [renderBanner(b, { uid: `lk${o.id}${h.awardId.replace(/\W/g, "")}${h.season}`, motion: false })] : [];
-        });
+      const bannerHs = mine.filter((h) => isBannerAward(h.awardId) && h.awardId !== "founder-banner").sort((a, b) => b.season - a.season || a.awardId.localeCompare(b.awardId));
+      const draw = (h: Holding, uid: string) => {
+        const b = bannerFor(L, h, holdings);
+        return b ? renderBanner(b, { uid: `${uid}${o.id}${h.awardId.replace(/\W/g, "")}${h.season}`, motion: false }) : null;
+      };
+      const banners = bannerHs.flatMap((h) => draw(h, "lk") ?? []);
+      const rail = RAIL_ORDER.flatMap((id) => {
+        const hs = bannerHs.filter((h) => h.awardId === id);
+        const svg = hs[0] && draw(hs[0], "lr");
+        return svg ? [{ name: hs[0]!.award.name, count: hs.length, svg }] : [];
+      }).slice(0, 3);
       const r = ranks.get(o.id);
       return {
         id: o.id,
@@ -109,9 +122,10 @@ export function buildLockers(L: League, holdings: Holding[], showPoints: boolean
         color: L.ownerColor(o.id),
         initials: L.ownerInitials(o.id),
         score: showPoints ? (r?.score ?? 0) : null,
-        rank: r?.rank ?? null,
+        rank: showPoints ? (r?.rank ?? null) : null,
         total: mine.length,
         banners,
+        rail,
         cups: SHELF_CUPS.flatMap((id) => {
           const c = crowns.find((x) => x.id === id);
           return c ? [{ id, name: c.name, count: c.count }] : [];
@@ -132,10 +146,13 @@ export function buildLockers(L: League, holdings: Holding[], showPoints: boolean
           { title: "Milestones", items: milestones },
           { title: "Gameballs and weekly feats", items: gameballs },
           { title: "Scars", items: scars },
-        ].filter((g) => g.items.length > 0),
+        ]
+          .filter((g) => g.items.length > 0)
+          .map((g) => ({ title: g.title, items: g.items.map(strip) })),
       };
     })
     .filter((x): x is Locker => x !== null)
-    .sort((a, b) => Number(b.current) - Number(a.current) || (a.rank ?? 999) - (b.rank ?? 999) || a.name.localeCompare(b.name));
+    // Points public: by rank. Private: by trophy count, so the order gives nothing away.
+    .sort((a, b) => Number(b.current) - Number(a.current) || (showPoints ? (a.rank ?? 999) - (b.rank ?? 999) : b.total - a.total) || a.name.localeCompare(b.name));
   return { lockers, icons };
 }

@@ -540,9 +540,10 @@ tr.sel td { background: color-mix(in srgb, var(--gold) 8%, transparent); }
 .lk:hover { transform: translateY(-2px); }
 .lk:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .lk[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--gold), 0 0 0 2px var(--gold), 0 6px 14px rgb(0 0 0 / 0.5); }
-.lk-rail { height: 74px; display: flex; align-items: flex-start; gap: 2px; overflow: hidden; background: #0b0d12; border-radius: 3px; padding: 4px 4px 0; box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.7); }
-.lk-rail > span:not(.none):not(.more) { display: contents; }
-.lk-rail svg { height: 66px; width: auto; flex: none; }
+.lk-rail { height: 74px; display: flex; align-items: flex-start; gap: 6px; overflow: hidden; background: #0b0d12; border-radius: 3px; padding: 4px 4px 0; box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.7); }
+.lk-rail .bn { display: flex; align-items: flex-end; gap: 1px; padding-bottom: 6px; font: 800 15px/1 var(--display); color: var(--paper); }
+.lk-rail .bn > span { display: contents; }
+.lk-rail .bn svg { height: 62px; width: auto; flex: none; align-self: flex-start; }
 .lk-rail .more { display: block; font: 700 13px/1 var(--display); color: var(--muted); align-self: center; padding: 0 4px; }
 .lk .none { display: block; font: 600 13px/1 var(--display); color: #9aa3b0; text-transform: uppercase; letter-spacing: 0.06em; align-self: center; margin: auto; }
 .lk-shelf { display: flex; gap: 8px; align-items: flex-end; height: 58px; margin-top: 6px; padding: 4px 6px; border-bottom: 4px solid #8c939e; background: linear-gradient(transparent 60%, rgb(0 0 0 / 0.35)); }
@@ -551,7 +552,7 @@ tr.sel td { background: color-mix(in srgb, var(--gold) 8%, transparent); }
 .lk-vents { display: block; height: 12px; margin: 8px 6px 0; background: repeating-linear-gradient(90deg, #0b0d12 0 18px, transparent 18px 24px); opacity: 0.75; border-radius: 2px; }
 .lk-door { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 8px 0; }
 .lk-door > span { background: rgb(0 0 0 / 0.35); border-radius: 4px; padding: 4px 2px; text-align: center; font: 700 17px/1 var(--display); }
-.lk-door small { display: block; font: 600 11px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.04em; color: #c9c5bb; margin-top: 2px; }
+.lk-door small { display: block; font: 600 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.04em; color: #c9c5bb; margin-top: 2px; }
 .lk-plate { margin-top: auto; border-radius: 3px; padding: 6px 8px; background: linear-gradient(#f3dc9a, #c9a24a); color: #2a1d00; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; border-left: 6px solid var(--oc); }
 .lk-plate b { font: 800 17px/1.05 var(--display); text-transform: uppercase; letter-spacing: 0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lk-plate i { font: 700 14px/1 var(--mono); font-style: normal; white-space: nowrap; }
