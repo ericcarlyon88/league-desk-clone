@@ -55,8 +55,16 @@ function LockerDoor({ o, icons, open, onOpen }: { o: Locker; icons: Record<strin
   return (
     <button type="button" className={o.current ? "lk" : "lk former"} aria-pressed={open} aria-label={`Open ${o.name}'s locker`} onClick={onOpen}>
       <span className="lk-rail">
-        {o.banners.length ? o.banners.slice(0, 6).map((b, i) => <Svg key={i} html={b} />) : <span className="none">No banners yet</span>}
-        {o.banners.length > 6 && <span className="more">+{o.banners.length - 6}</span>}
+        {o.rail.length ? (
+          o.rail.map((b) => (
+            <span key={b.name} className="bn" title={`${b.name} ×${b.count}`}>
+              <Svg html={b.svg} />
+              {b.count > 1 && <>×{b.count}</>}
+            </span>
+          ))
+        ) : (
+          <span className="none">No banners yet</span>
+        )}
       </span>
       <span className="lk-shelf">
         {o.cups.length ? (
@@ -78,9 +86,9 @@ function LockerDoor({ o, icons, open, onOpen }: { o: Locker; icons: Record<strin
           </span>
         ))}
       </span>
-      <span className="lk-plate" style={{ "--oc": o.color } as React.CSSProperties} title={o.score != null ? "Hardware Score" : "Pieces of hardware"}>
+      <span className="lk-plate" style={{ "--oc": o.color } as React.CSSProperties} title={o.score != null ? "Hardware Score" : undefined}>
         <b>{last}</b>
-        <i>{o.score != null ? signed(o.score) : o.total}</i>
+        {o.score != null && <i>{signed(o.score)}</i>}
       </span>
     </button>
   );
@@ -119,7 +127,7 @@ export function LockerRoom({ lockers, icons }: { lockers: Locker[]; icons: Recor
             </div>
             <div className="lk-stats">
               {o.score != null && <div><b>{signed(o.score)}</b><span>Hardware Score</span></div>}
-              <div><b>{o.rank ? `#${o.rank}` : "—"}</b><span>Rank</span></div>
+              {o.score != null ? <div><b>{o.rank ? `#${o.rank}` : "—"}</b><span>Rank</span></div> : <div><b>{o.total}</b><span>Trophies</span></div>}
               <div><b>{o.banners.length}</b><span>Banners</span></div>
               <div><b>{allLeague}</b><span>All-League</span></div>
             </div>
