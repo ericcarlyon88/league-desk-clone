@@ -49,10 +49,10 @@ export function FinalBy({ g }: { g: Game }) {
 export function SeasonRail({ s, on, href }: { s: SeasonInfo; on?: number; href: (week: number) => string }) {
   const stops = Array.from({ length: s.regularWeeks }, (_, i) => i + 1);
   const live = s.complete ? 0 : s.decidedThrough + 1;
-    const vt = `Verified ${s.complete ? `all of ${s.year}` : `through week ${s.decidedThrough}`}, matches ESPN`;
+    const vt = `verified ${s.complete ? `all of ${s.year}` : `through week ${s.decidedThrough}`}, matches ESPN`;
   return (
-    <nav className="srail" aria-label={`${s.year} season, week by week`}>
-      <ol style={{ "--cols": s.regularWeeks + 2 } as CSSProperties}>
+    <nav className="srail" aria-label={`${s.year} season, week by week, ${vt}`}>
+      <ol style={{ "--cols": s.regularWeeks + 1 } as CSSProperties}>
         {stops.map((w) => {
           const done = w <= s.decidedThrough;
           const cls = ["stop", done ? "done" : w === live ? "live" : "", w === on ? "on" : ""].filter(Boolean).join(" ");
@@ -72,9 +72,6 @@ export function SeasonRail({ s, on, href }: { s: SeasonInfo; on?: number; href: 
         })}
         <li className={`stop${s.complete ? " done" : s.decidedThrough >= s.regularWeeks ? " live" : ""}`}>
           <span aria-label={s.complete ? "Playoffs, finished" : "Playoffs"}><span>PO</span></span>
-        </li>
-        <li className="stop ok">
-          <span role="img" title={vt} aria-label={vt}>✓</span>
         </li>
       </ol>
 
