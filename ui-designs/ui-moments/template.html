@@ -70,6 +70,21 @@ header{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--ink) 
 .rp .rip{position:absolute;border-radius:50%;background:currentColor;opacity:.25;transform:scale(0);animation:rip .55s ease-out forwards;pointer-events:none}
 @keyframes rip{to{transform:scale(1);opacity:0}}
 
+/* Status dot (Astryx): 8px semantic dots. Positive, warning, negative, info, neutral. Always paired with words. */
+.sd{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--sd);position:relative;vertical-align:1px}
+.sd.pos{--sd:#90ca90}.sd.warn{--sd:#eec448}.sd.neg{--sd:#ffaea7}.sd.info{--sd:#f1f1f1}.sd.neu{--sd:#9e9e9e}
+:root[data-theme=light] .sd.pos{--sd:#15803d}:root[data-theme=light] .sd.warn{--sd:#b45309}:root[data-theme=light] .sd.neg{--sd:#b91c1c}:root[data-theme=light] .sd.info{--sd:#0369a1}:root[data-theme=light] .sd.neu{--sd:#6b6455}
+.sd.live::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--sd);animation:sdping 1.8s ease-out infinite}
+@keyframes sdping{to{transform:scale(2.6);opacity:0}}
+.st{display:inline-flex;align-items:center;gap:7px;font:12px var(--mono);color:var(--muted);white-space:nowrap}
+.st b{color:var(--paper);font-weight:600}
+.status{display:flex;gap:8px 16px;flex-wrap:wrap;margin-top:12px}
+.status .st{border:1px solid var(--line-2);border-radius:99px;padding:4px 10px}
+.dots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin-top:10px}
+.dots div{display:flex;gap:10px;align-items:baseline;padding:10px 12px;font-size:14px}
+.dots div .sd{transform:translateY(-1px)}
+.dots b{font:700 14px var(--display);text-transform:uppercase;letter-spacing:.04em;display:block}
+
 /* Hero, step track */
 .hero{padding:28px 0 8px}
 .hero p{max-width:60ch;margin:10px 0 0}
@@ -81,13 +96,13 @@ header{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--ink) 
 .stop i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-2);background:var(--ink-2);transition:transform .25s,background .25s,border-color .25s}
 .stop.done i{background:var(--gold);border-color:var(--gold)}
 .stop.on i{transform:scale(1.45);box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 30%,transparent)}
-.stop.live i{border-color:var(--win);animation:pulse 1.6s infinite}
+.stop.live i{border-color:#eec448;animation:pulse 1.6s infinite}
 .stop span{font:11px var(--mono);color:var(--muted)}
 .stop.on span{color:var(--paper);font-weight:600}
 .stop:disabled{cursor:default}
-@keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--win) 25%,transparent)}}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgb(238 196 72/.25)}}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font:12px var(--mono);color:var(--muted);margin-top:6px}
-.legend b{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
 
 /* Tiles + odometer */
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:12px}
@@ -282,10 +297,16 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 0 60px;font
     <h1>Week 12 in the books</h1>
     <p>Two regular-season weeks left and six playoff spots. A test template: every pattern below comes from the UI Moments gallery, dressed in the League Desk look. Turn on <b>Labels</b> to see which is which.</p>
 
+    <div class="mo" style="margin-top:12px">Status Dot (Astryx) · Component</div>
+    <div class="status">
+      <span class="st"><span class="sd pos" role="img" aria-label="Positive"></span><b>Verified</b> weeks 1 to 12 match ESPN</span>
+      <span class="st"><span class="sd warn live" role="img" aria-label="Warning"></span><b>Week 13</b> being played · live, unofficial</span>
+      <span class="st"><span class="sd info" role="img" aria-label="Info"></span><b>Snapshot</b> copied Dec 5, 2026</span>
+    </div>
     <div class="panel track">
       <div class="mo">Step Track · Progress</div>
       <div class="rail" id="rail"></div>
-      <div class="legend"><span><b style="background:var(--gold)"></b>Verified week (tap to open it)</span><span><b style="border:2px solid var(--win)"></b>Being played</span><span><b style="border:2px solid var(--line-2)"></b>To come</span></div>
+      <div class="legend"><span><span class="sd pos"></span>Verified week (tap to open it)</span><span><span class="sd warn live"></span>Being played</span><span><span class="sd neu"></span>To come</span></div>
     </div>
 
     <div class="mo" style="margin-top:12px">Odometer digits · count roll-in</div>
@@ -357,6 +378,18 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 0 60px;font
     <p class="note" id="raceNote"></p>
   </section>
 
+  <section id="status">
+    <div class="sh"><div><h2>Status dots</h2><div class="note">One small dot, five meanings, used the same way on every page. A dot always sits next to words, so nobody has to rely on colour.</div></div></div>
+    <div class="mo">Status Dot (Astryx) · Component</div>
+    <div class="dots">
+      <div class="panel"><span class="sd pos"></span><span><b>Positive</b>Verified, final, in a playoff spot</span></div>
+      <div class="panel"><span class="sd warn live"></span><span><b>Warning</b>Live and unofficial; outside the spots but alive</span></div>
+      <div class="panel"><span class="sd neg"></span><span><b>Negative</b>0% in the simulations; a failed check</span></div>
+      <div class="panel"><span class="sd info"></span><span><b>Info</b>A snapshot or a note about the data</span></div>
+      <div class="panel"><span class="sd neu"></span><span><b>Neutral</b>Not started yet</span></div>
+    </div>
+  </section>
+
   <section id="about">
     <div class="mo">Accordion · Disclosure</div>
     <div class="acc">
@@ -368,7 +401,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 0 60px;font
         <p>A standalone test page to judge the patterns, not a change to the live site. It is a snapshot: it won't update with week 13. If a pattern earns its place, it gets built into the real pages, reading the verified data like every other page.</p>
       </div></div></details>
       <details><summary>The UI Moments patterns used</summary><div class="in"><div>
-        <p>Step Track, Odometer Stepper, Leaf Tabs, Tide Progress, Drawer, Notch Slider, Copy Button, Toast, Teaching Popover, Plan Picker (radio cards), Searchable Combobox, Ink Switch, Ripple Pad, Skeleton loading state and Accordion. Our own additions: rolling odometer numbers on the headline figures, last-five form strips, score sparklines, the score heat grid, the scroll read meter and a bottom-sheet team file.</p>
+        <p>Step Track, Odometer Stepper, Leaf Tabs, Tide Progress, Drawer, Notch Slider, Copy Button, Toast, Teaching Popover, Plan Picker (radio cards), Searchable Combobox, Status Dot, Ink Switch, Ripple Pad, Skeleton loading state and Accordion. Our own additions: rolling odometer numbers on the headline figures, last-five form strips, score sparklines, the score heat grid, the scroll read meter and a bottom-sheet team file.</p>
       </div></div></details>
     </div>
   </section>
@@ -494,12 +527,18 @@ function spark(i) {
   const best = pts.indexOf(Math.max(...pts));
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${path}" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="${x(best)}" cy="${y(pts[best])}" r="2.6" fill="var(--gold)"/><circle cx="${x(pts.length - 1)}" cy="${y(pts.at(-1))}" r="2.2" fill="var(--paper)"/></svg>`;
 }
+/* Status dot for a team's place: in a playoff spot, outside but alive in the simulations, or 0% in them. Words, not just colour. */
+function place(seed, i) {
+  const c = chanceOf(i)[2];
+  const [k, why] = seed <= D.playoffSpots ? ["pos", "In a playoff spot"] : c === "0%" ? ["neg", "0% in the simulations"] : ["warn", "Outside the spots, still alive"];
+  return `<span class="sd ${k}" role="img" aria-label="${why}" title="${why}"></span>`;
+}
 function standings() {
   $("#table tbody").innerHTML = D.chances.map(([seed, i]) => {
     const t = T[i], c = chanceOf(i)[chanceK], last5 = byTeam[i].slice(-5);
     return `<tr class="row ${seed === D.playoffSpots ? "cut" : ""}" tabindex="0" data-i="${i}" aria-label="${esc(t.team)}, open team file">
       <td class="seed">${seed}</td>
-      <td><div class="tm">${logo(i)}<span><b>${esc(t.team)}</b><small>${esc(t.owner)} · ${t.div[0]}</small></span></div></td>
+      <td><div class="tm">${logo(i)}<span><b>${esc(t.team)}</b><small>${place(seed, i)} ${esc(t.owner)} · ${t.div[0]}</small></span></div></td>
       <td class="r num">${t.wl}</td><td class="r num hide-s">${t.pf}</td>
       <td class="hide-s"><span class="form" title="Last five, oldest first">${last5.map((g) => `<i class="${g.won ? "w" : ""}" title="Week ${g.w}: ${g.won ? "W" : "L"}"></i>`).join("")}</span></td>
       <td class="hide-s">${spark(i)}</td>
@@ -525,7 +564,7 @@ function games(w) {
     const line = `Week ${w}: ${T[a].team} ${fmt(ap)}, ${T[b].team} ${fmt(bp)}`;
     return `<article class="panel game" style="--tc:${aw ? "var(--gold)" : "var(--info)"}">${side(a, ap, aw, ap === bp && aw)}${side(b, bp, !aw, ap === bp && !aw)}
       <div class="split" aria-hidden="true"><i style="--s:${share.toFixed(1)}%"></i></div>
-      <div class="gf"><span>${ap === bp ? "Tied on points" : "by " + fmt(Math.abs(ap - bp))}</span><button class="copy rp" data-copy="${esc(line)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div></article>`;
+      <div class="gf"><span class="st"><span class="sd pos" role="img" aria-label="Positive"></span>Final · ${ap === bp ? "tied on points" : "by " + fmt(Math.abs(ap - bp))}</span><button class="copy rp" data-copy="${esc(line)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div></article>`;
   }).join("");
   document.querySelectorAll(".g-odo").forEach((el) => { el.textContent = el.dataset.v.replace(/\d/g, "0"); requestAnimationFrame(() => { el.textContent = ""; odo(el, el.dataset.v); }); });
 }
