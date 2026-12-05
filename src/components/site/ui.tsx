@@ -5,6 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Game } from "@/lib/analytics/types";
 import type { League } from "@/lib/site/model";
 import { pts } from "@/lib/site/format";
+import { CopyButton, Odo } from "./moments-client";
 
 export function PageHead({ kicker, title, lede, crumbs, children }: { kicker?: ReactNode; title: ReactNode; lede?: ReactNode; crumbs?: { href: string; label: string }[]; children?: ReactNode }) {
   return (
@@ -53,7 +54,7 @@ export function Tile({ label, value, sub, hi, variant, href }: { label: string; 
   const body = (
     <>
       <div className="lbl">{label}</div>
-      <div className={variant ? `val ${variant}` : "val"}>{value}</div>
+      <div className={variant ? `val ${variant}` : "val"}>{(typeof value === "string" || typeof value === "number") && /\d/.test(String(value)) && /^[\d.,%+\u2212\- ]+$/.test(String(value)) ? <Odo text={String(value)} /> : value}</div>
       {sub && <div className="sub">{sub}</div>}
     </>
   );
@@ -138,7 +139,7 @@ export function OwnerWho({ L, ownerId, sub, link = true, size }: { L: League; ow
 }
 
 /** One game: both sides, scores, and a footer. The winner's score is bold; incomplete lineups are marked. */
-export function Matchup({ L, g, foot, first, compact, topLine }: { L: League; g: Game; foot?: ReactNode; first?: number; compact?: boolean; topLine?: (clubId: number) => ReactNode }) {
+export function Matchup({ L, g, foot, first, compact, topLine, copy }: { L: League; g: Game; foot?: ReactNode; first?: number; compact?: boolean; topLine?: (clubId: number) => ReactNode; /** Add a Copy button for the score line. */ copy?: boolean }) {
   const sides: [number, number, boolean | null, "home" | "away"][] = [
     [g.homeClubId, g.homePointsCenti, g.homeLineupComplete, "home"],
     [g.awayClubId!, g.awayPointsCenti, g.awayLineupComplete, "away"],
@@ -159,7 +160,14 @@ export function Matchup({ L, g, foot, first, compact, topLine }: { L: League; g:
           </div>
         </div>
       ))}
-      {foot && <div className="foot">{foot}</div>}
+      {(foot || copy) && (
+        <div className="foot">
+          {foot}
+          {copy && g.winner !== "undecided" && (
+            <CopyButton text={`${g.season} ${g.isPlayoff ? "playoffs, " : ""}week ${g.matchupPeriod}: ${sides.map(([club, score]) => `${L.team(g.season, club)?.name ?? "?"} ${pts(score)}`).join(", ")}${g.decidedByTiebreak ? " (decided on tiebreak)" : ""}`} />
+          )}
+        </div>
+      )}
     </article>
   );
 }

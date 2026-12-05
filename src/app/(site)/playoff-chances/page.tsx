@@ -13,6 +13,9 @@ import { clinchLabel, seasonClinch } from "@/lib/site/clinch";
 import { KEY_ANY_MIN, KEY_TOP_MIN, WATCH_MIN } from "@/lib/analytics/key-games";
 import type { League } from "@/lib/site/model";
 import type { SeasonOdds } from "@/lib/site/odds";
+import { Status, Tide } from "@/components/site/moments";
+import { PickCards } from "@/components/site/moments-client";
+import { TeamLogo } from "@/components/site/TeamLogo";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Playoff chances" };
@@ -72,11 +75,50 @@ export default async function PlayoffChances() {
                 <span className="odds-team">
                   <TeamWho L={L} season={s.year} clubId={r.team.clubId} size={28} sub={`${record(r.stats.wins, r.stats.losses, r.stats.ties)}${clinchLabel(clinch.get(r.team.clubId)) ? ` · ${clinchLabel(clinch.get(r.team.clubId))!.text}` : ""}`} />
                 </span>
-                <span className="pctcell"><span className="num" style={{ textAlign: "right" }}>{pct(o.playoffs, o.inEveryRun || o.outEveryRun)}</span><span className="bar"><i style={{ width: `${o.playoffs * 100}%` }} /></span></span>
+                <span className="pctcell tidecell"><Tide p={o.playoffs} text={pct(o.playoffs, o.inEveryRun || o.outEveryRun)} label="Playoff chance" /></span>
               </li>
             );
           })}
         </ol>
+      </Sec>
+
+      <Sec id="bubble-watch" title="Bubble watch" note={`The teams either side of the cut. Pick one to see its chances of a playoff spot${byes ? ", a bye" : ""} and the title.`}>
+        <PickCards
+          label="Team"
+          cards={bubble.map((c) => {
+            const r = rows.find((x) => x.team.clubId === c)!;
+            const cl = clinchLabel(clinch.get(c));
+            return {
+              key: String(c),
+              head: (
+                <span className="who">
+                  <TeamLogo L={L} name={r.team.name} size={30} />
+                  <span><b>{r.team.name}</b><small>Seed {r.rank} · {record(r.stats.wins, r.stats.losses, r.stats.ties)}{cl ? ` · ${cl.text}` : ""}</small></span>
+                </span>
+              ),
+            };
+          })}
+          panels={Object.fromEntries(bubble.map((c) => {
+            const o = by.get(c)!;
+            const r = rows.find((x) => x.team.clubId === c)!;
+            const t = odds.trend.get(c) ?? [];
+            const delta = t.length > 1 ? Math.round((t[t.length - 1]! - t[t.length - 2]!) * 100) : null;
+            const cl = clinchLabel(clinch.get(c));
+            return [String(c), (
+              <>
+                <div className="tides">
+                  <div><Tide big p={o.playoffs} text={pct(o.playoffs, o.inEveryRun || o.outEveryRun)} label="Make the playoffs" /><span className="lbl">Make the playoffs</span></div>
+                  {byes > 0 && <div><Tide big p={o.bye} text={pct(o.bye)} label={`Top-${byes} bye`} /><span className="lbl">Top-{byes} bye</span></div>}
+                  <div><Tide big p={o.title} text={pct(o.title)} label="Win the title" /><span className="lbl">Win the title</span></div>
+                </div>
+                <p className="tnote">
+                  {cl ? <Status kind={cl.tone === "ok" ? "pos" : "neg"}>{cl.text}</Status> : <Status kind={r.rank <= s.playoffTeams ? "pos" : "warn"}>{r.rank <= s.playoffTeams ? "In a playoff spot today" : "Outside the spots today"}</Status>}
+                  {delta !== null && <> · {delta === 0 ? "No change" : `${delta > 0 ? "+" : "−"}${Math.abs(delta)} points`} since last week</>}
+                </p>
+              </>
+            )];
+          }))}
+        />
       </Sec>
 
       <KeyGames L={L} odds={odds} compact />

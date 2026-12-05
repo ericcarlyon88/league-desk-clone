@@ -28,7 +28,8 @@
     "awards": "tsx scripts/award-rules.ts",
     "live": "tsx scripts/live.ts",
     "backtest": "tsx scripts/backtest-odds.ts",
-    "check:players": "tsx scripts/check-players.ts"
+    "check:players": "tsx scripts/check-players.ts",
+    "demo:seed": "tsx scripts/demo-seed.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

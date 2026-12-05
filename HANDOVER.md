@@ -200,6 +200,13 @@ Taken from the hardware catalog, which Eric liked:
 - **Articles** are built with empty states until phase 6 publishes. **Playoff chances** are a seeded simulation
   (same numbers on every load), shown from week 8 to the end of the regular season.
 - **Final places** come only from ESPN's final rank (the mockup data had a bug that called a #1 seed "Champion").
+- **UI Moments round (Dec 5).** Patterns from the UI Moments gallery, tried first in `ui-designs/ui-moments/`, are now
+  in the site: status dots (`Dot`, `Status`), the season rail, form strips, playoff "tide" orbs, the score heat grid
+  (`src/components/site/moments.tsx`); rolling digits on tiles, sliding leaf tabs, the team drawer on Home, the week
+  stepper and slider, copy buttons with toasts, "?" column explanations, bubble-watch radio cards, the ink theme switch,
+  ripples, the read meter and the "/" search shortcut (`moments-client.tsx`); skeletons in `(site)/loading.tsx`.
+  For design work without the real database: `npm run demo:seed -- <empty-folder>` writes a clearly labelled SAMPLE
+  league, then run the site with `DATABASE_DIR=<that folder>`.
 - **Additional analytics:** `/records` (single-game, season, streak, close-game, champion and rivalry records) and
   `/stats` (all-play, luck, form, schedule strength, lineup efficiency, projections, underdog record, where points
   come from, best pickups, league scoring trends).

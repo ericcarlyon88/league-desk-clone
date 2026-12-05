@@ -25,6 +25,11 @@ import { liveScores } from "@/lib/site/live";
 import { AwardRaces, NewlyEngraved } from "@/components/site/home-honours";
 import { PhoneFold } from "@/components/site/client";
 import { getSeasonHonours } from "@/lib/hardware/honours-data";
+import { Dot, FinalBy, FormStrip, SeasonRail, Status, Tide } from "@/components/site/moments";
+import { TeamFileButton, TeamFiles } from "@/components/site/moments-client";
+import { teamFile } from "@/components/site/team-file";
+import { weeklyScores } from "@/lib/analytics/types";
+import { Spark } from "@/components/site/ui";
 import { honoursView } from "@/lib/hardware/honours-view";
 
 export const dynamic = "force-dynamic";
@@ -63,6 +68,23 @@ export default async function Home() {
   const prevChamp = prev ? L.team(prev.year, prev.championClubId) : undefined;
   const newest = held.holdings.slice(0, 8);
   const today = new Date();
+  const clinchedN = [...clinch.values()].filter((c) => c.playoffs === "clinched").length;
+  // Weekly scores for the sparklines, scaled to the league's lowest and highest week this season.
+  const weekly = weeklyScores(L.gamesOf(s.year), s.regularWeeks);
+  const allWeekly = [...weekly.values()].flatMap((m) => [...m.values()]);
+  const wLo = Math.min(...allWeekly), wHi = Math.max(...allWeekly);
+  const weeksDone = [...weekly.keys()].sort((a, b) => a - b);
+  const sparkOf = (club: number) => weeksDone.map((w) => weekly.get(w)?.get(club)).filter((v): v is number => v !== undefined).map((v) => (wHi === wLo ? 0.5 : (v - wLo) / (wHi - wLo)));
+  const placeOf = (rank: number, club: number) => {
+    const c = clinchLabel(clinch.get(club));
+    if (s.complete) return null;
+    if (c) return { kind: c.tone === "ok" ? ("pos" as const) : ("neg" as const), text: c.text };
+    return rank <= s.playoffTeams ? { kind: "pos" as const, text: "In a playoff spot" } : { kind: "warn" as const, text: "Outside the spots" };
+  };
+  const files = Object.fromEntries(table.map((r) => {
+    const pl = placeOf(r.rank, r.team.clubId);
+    return [String(r.team.clubId), teamFile(L, s.year, r, odds?.odds.find((x) => x.clubId === r.team.clubId), pl ? `Seed ${r.rank} · ${pl.text}` : undefined)];
+  }));
 
   return (
     <>
@@ -77,11 +99,17 @@ export default async function Home() {
               : `The playoffs are under way. Results below are through week ${s.decidedThrough}.`
         }
       >
+        <p className="statusbar">
+          <Status kind="pos" pill><b>Verified</b> {s.complete ? `all of ${s.year}` : `through week ${s.decidedThrough}`} · matches ESPN</Status>
+          {!s.complete && upcoming.length > 0 && <Status kind="warn" live pill><b>Week {nextWeek}</b> being played{ls ? " · live, unofficial" : ""}</Status>}
+          {clinchedN > 0 && <Status kind="pos" pill><b>{clinchedN}</b> {clinchedN === 1 ? "team has" : "teams have"} clinched</Status>}
+        </p>
         {!s.complete && upcoming.length > 0 && (
           <Notice label="Week">
             Week {nextWeek} is being played. {ls ? "Live scores below update after each set of NFL games; they" : "Its scores"} count in the standings once ESPN finalises the week and the site checks it.
           </Notice>
         )}
+        <SeasonRail s={s} on={lastWeek} href={(w) => `/seasons/${s.year}?week=${w}&tab=results`} />
       </PageHead>
 
       <div className="home-tiles">
@@ -102,19 +130,17 @@ export default async function Home() {
       {/* On phones the standings come first (CSS order), then last week's results. */}
       <div className="home-flow">
       <div className="home-results">
-      <PhoneFold summary={`Week ${lastWeek} results`}>
       <Sec id="scores" title={`Week ${lastWeek} results`} more={{ href: `/seasons/${s.year}?tab=results`, label: "Every week" }}>
         {games.length ? (
           <div className="grid" style={{ "--min": "300px" } as React.CSSProperties}>
             {games.map((g) => (
-              <Matchup key={`${g.homeClubId}-${g.awayClubId}`} L={L} g={g} compact foot={<><span>{g.isPlayoff ? "Playoffs" : `Week ${g.matchupPeriod}`}</span><span>by {pts(Math.abs(g.homePointsCenti - g.awayPointsCenti))}</span></>} />
+              <Matchup key={`${g.homeClubId}-${g.awayClubId}`} L={L} g={g} compact copy foot={<FinalBy g={g} />} />
             ))}
           </div>
         ) : (
           <EmptyState title="No results yet">The first week's scores appear once they're checked.</EmptyState>
         )}
       </Sec>
-      </PhoneFold>
 
       {odds && watchList.length > 0 && (
         <PhoneFold summary={`Week ${watchWeek}: games to watch`}>
@@ -127,23 +153,32 @@ export default async function Home() {
       )}
 
       </div>
-      <div className="cols c21 home-standings">
+      <div className={odds ? "home-standings" : "cols c21 home-standings"}>
         <Sec id="standings" className="home-stand" title="Standings" more={{ href: `/seasons/${s.year}`, label: "Full table" }} note={`Through week ${s.standingsThrough}. Top ${s.playoffTeams} make the playoffs (dashed line).${hasDivisions(s) ? " Division winners are seeded first." : ""}`}>
-          <div className="tbl">
-            <table style={{ "--tmin": hasDivisions(s) ? "370px" : "340px" } as React.CSSProperties}>
+          <TeamFiles files={files}>
+          <div className="tbl no-stack stand-x">
+            <table style={{ "--tmin": "560px" } as React.CSSProperties}>
               <thead>
-                <tr><th scope="col">#</th><th scope="col">Team</th>{hasDivisions(s) && <th scope="col" title="Division">Div</th>}<th scope="col" className="num">W-L</th><th scope="col" className="num">PF</th></tr>
+                <tr><th scope="col">#</th><th scope="col">Team</th>{hasDivisions(s) && <th scope="col" title="Division">Div</th>}<th scope="col" className="num">W-L</th><th scope="col" className="num">PF</th><th scope="col" title="Last five results, oldest first">Last 5</th><th scope="col" title="Each week's score this season; the gold dot is the latest">Weekly</th>{odds && <th scope="col" className="num" title="Chance of making the playoffs">Playoffs</th>}<th scope="col"><span className="sr">Open</span></th></tr>
               </thead>
               <tbody>
-                {table.map((r, i) => (
-                  <tr key={r.team.clubId} className={i === s.playoffTeams - 1 && !s.complete ? "cut" : undefined}>
-                    <td className="rk">{r.rank}</td>
-                    <td><TeamWho L={L} season={s.year} clubId={r.team.clubId} /><ClinchTag label={clinchLabel(clinch.get(r.team.clubId))} /></td>
-                    {hasDivisions(s) && <td title={divisionLabel(s, r.team.divisionId)}>{divisionLabel(s, r.team.divisionId, true)}</td>}
-                    <td className="num">{record(r.stats.wins, r.stats.losses, r.stats.ties)}</td>
-                    <td className="num">{pts(r.stats.pointsForCenti)}</td>
-                  </tr>
-                ))}
+                {table.map((r, i) => {
+                  const o = odds?.odds.find((x) => x.clubId === r.team.clubId);
+                  const pl = placeOf(r.rank, r.team.clubId);
+                  return (
+                    <tr key={r.team.clubId} data-file={r.team.clubId} className={i === s.playoffTeams - 1 && !s.complete ? "cut" : undefined}>
+                      <td className="rk">{r.rank}</td>
+                      <td><TeamWho L={L} season={s.year} clubId={r.team.clubId} />{pl && <div style={{ marginTop: 4 }}><Status kind={pl.kind}>{pl.text}</Status></div>}</td>
+                      {hasDivisions(s) && <td title={divisionLabel(s, r.team.divisionId)}>{divisionLabel(s, r.team.divisionId, true)}</td>}
+                      <td className="num">{record(r.stats.wins, r.stats.losses, r.stats.ties)}</td>
+                      <td className="num">{pts(r.stats.pointsForCenti)}</td>
+                      <td className="fx"><FormStrip games={L.gamesOf(s.year)} clubId={r.team.clubId} through={s.standingsThrough} /></td>
+                      <td className="fx"><Spark values={sparkOf(r.team.clubId)} label={`${r.team.name}'s weekly scores`} /></td>
+                      {odds && <td className="num">{o ? <Tide p={o.playoffs} text={pct(o.playoffs, o.inEveryRun || o.outEveryRun)} label="Playoff chance" /> : "—"}</td>}
+                      <td><TeamFileButton name={r.team.name} /></td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -151,44 +186,29 @@ export default async function Home() {
           <ol className="mstand" aria-label={`Standings and playoff chances through week ${s.standingsThrough}`}>
             {table.map((r, i) => {
               const o = odds?.odds.find((x) => x.clubId === r.team.clubId);
-              const c = clinchLabel(clinch.get(r.team.clubId));
+              const pl = placeOf(r.rank, r.team.clubId);
               return (
-                <li key={r.team.clubId} className={i === s.playoffTeams - 1 && !s.complete ? "cut" : undefined}>
+                <li key={r.team.clubId} data-file={r.team.clubId} className={i === s.playoffTeams - 1 && !s.complete ? "cut" : undefined}>
                   <span className="ms-rk">{r.rank}</span>
                   <Link className="ms-team" href={`/owners/${r.team.ownerId ?? ""}`}>
                     <TeamLogo L={L} name={r.team.name} size={32} />
                     <span>
                       <b>{r.team.name}</b>
-                      <small>{L.owner(r.team.ownerId)?.name ?? r.team.ownerName}{hasDivisions(s) ? ` · ${divisionLabel(s, r.team.divisionId, true)}` : ""}</small>
+                      <small>{pl && <><Dot kind={pl.kind} label={pl.text} /> </>}{L.owner(r.team.ownerId)?.name ?? r.team.ownerName}{hasDivisions(s) ? ` · ${divisionLabel(s, r.team.divisionId, true)}` : ""}</small>
                     </span>
                   </Link>
                   <span className="ms-rec">{record(r.stats.wins, r.stats.losses, r.stats.ties)}<small>{pts(r.stats.pointsForCenti)}</small></span>
-                  {o && (
-                    <span className="ms-odds" title="Playoff chance">
-                      <span>{pct(o.playoffs, o.inEveryRun || o.outEveryRun)}</span>
-                      <i className="bar"><i style={{ width: `${o.playoffs * 100}%` }} /></i>
-                    </span>
-                  )}
-                  {c && <span className={`ms-tag ${c.tone}`}>{c.text}</span>}
+                  {o ? <span className="ms-odds"><Tide p={o.playoffs} text={pct(o.playoffs, o.inEveryRun || o.outEveryRun)} label="Playoff chance" /></span> : <span className="ms-odds" />}
+                  <span className="ms-x"><FormStrip games={L.gamesOf(s.year)} clubId={r.team.clubId} through={s.standingsThrough} />{pl && <span className="ms-pl">{pl.text}</span>}<TeamFileButton name={r.team.name} /></span>
                 </li>
               );
             })}
           </ol>
-          {odds && <p className="tnote mstand-note">Right-hand column: chance of making the playoffs, from 20,000 simulated finishes. <Link href="/playoff-chances">Every team&rsquo;s chances</Link></p>}
+          </TeamFiles>
+          {odds && <p className="tnote mstand-note">The orb is the chance of making the playoffs, from 20,000 simulated finishes. Tap a team for its season. <Link href="/playoff-chances">Every team&rsquo;s chances</Link></p>}
         </Sec>
 
-        {odds ? (
-          <Sec id="odds" className="home-odds" title="Playoff chances" more={{ href: "/playoff-chances", label: "Every team" }} note={`After week ${odds.afterWeek}. A simulation, not a promise.`}>
-            <div className="stack" style={{ gap: 10 }}>
-              {[...odds.odds].sort((a, b) => b.playoffs - a.playoffs).map((o) => (
-                <div key={o.clubId} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 120px", gap: 10, alignItems: "center" }}>
-                  <TeamWho L={L} season={s.year} clubId={o.clubId} size={28} />
-                  <div className="pctcell"><span className="num" style={{ textAlign: "right", fontSize: 14 }}>{pct(o.playoffs, o.inEveryRun || o.outEveryRun)}</span><div className="bar"><i style={{ width: `${o.playoffs * 100}%` }} /></div></div>
-                </div>
-              ))}
-            </div>
-          </Sec>
-        ) : (
+        {odds ? null : (
           <Sec id="champs" title={s.complete ? "How it ended" : "Playoff picture"}>
             {s.complete ? (
               <div className="stack">

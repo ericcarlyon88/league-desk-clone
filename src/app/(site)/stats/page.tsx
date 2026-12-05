@@ -16,6 +16,8 @@ import { perfectStandings, powerHistory, scheduleSwap, swapWeeks } from "@/lib/a
 import { PerfectLineups, ScheduleSwap, type Person, type SwapCell } from "@/components/site/insights";
 
 export const dynamic = "force-dynamic";
+import { HeatGrid } from "@/components/site/moments";
+
 export const metadata = { title: "Stats" };
 
 type Line = Awaited<ReturnType<typeof namedLineupsOf>>[number];
@@ -239,6 +241,11 @@ function Scoring({ L, s, regular, lines, f }: { L: League; s: SeasonInfo; regula
           </div>
         </Sec>
       )}
+      {weeks.length > 0 && (
+        <Sec id="every-score" title="Every score, every week" note="Each team's score in each verified week, darker for lower scores. Switch to Result to see wins and losses. Tap a score for that week.">
+          <HeatGrid L={L} year={s.year} through={Math.min(s.standingsThrough, s.regularWeeks)} clubIds={[...L.teamsOf(s.year)].sort((a, b) => (a.playoffSeed ?? 99) - (b.playoffSeed ?? 99)).map((t) => t.clubId)} />
+        </Sec>
+      )}
       <Sec title="Where the points come from" note="Share of each team's starting-lineup points by position slot.">
         {share.size ? (
           <>
@@ -303,7 +310,7 @@ function Lineups({ L, s, lines, slotCounts, regular, f }: { L: League; s: Season
         minWidth={900}
         cols={[
           { key: "t", label: "Team", type: "text" },
-          ...(hasBench ? [{ key: "eff", label: "Efficiency", num: true }, { key: "lost", label: "Bench pts lost", num: true, firstAsc: true }, { key: "pf", label: "Perfect weeks", num: true }] : []),
+          ...(hasBench ? [{ key: "eff", label: "Efficiency", num: true, title: "Starters' points as a share of the best legal lineup from the roster each week." }, { key: "lost", label: "Bench pts lost", num: true, firstAsc: true, title: "Points the best legal lineup would have added over the lineup started, over the season." }, { key: "pf", label: "Perfect weeks", num: true, title: "Weeks where nothing on the bench would have scored more." }] : []),
           ...(hasProj ? [{ key: "vp", label: "Vs projection", num: true, title: "Starters' points minus their projections" }, { key: "ud", label: "As underdog", num: true, title: "Record when your starters were projected to score less" }] : []),
         ]}
         rows={[...per.entries()].map(([c, p]) => ({

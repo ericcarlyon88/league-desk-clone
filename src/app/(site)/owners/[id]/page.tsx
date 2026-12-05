@@ -215,7 +215,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
               const r = resultFor(g, c);
               return (
                 <Matchup key={`${g.season}-${g.matchupPeriod}-${g.homeClubId}`} L={L} g={g} first={c} compact
-                  foot={<><span>{g.season} · week {g.matchupPeriod}{g.isPlayoff ? " · playoffs" : ""}</span><span className={r === "W" ? "w" : r === "L" ? "l" : ""}>{r === "W" ? "Won" : r === "L" ? "Lost" : "Tied"} by {pts(Math.abs(g.homePointsCenti - g.awayPointsCenti))}</span></>} />
+                  foot={<><span>{g.season} · week {g.matchupPeriod}{g.isPlayoff ? " · playoffs" : ""}</span><span className={r === "W" ? "w" : r === "L" ? "l" : ""}>{g.homePointsCenti === g.awayPointsCenti ? (g.decidedByTiebreak ? `Tied, ${r === "W" ? "won" : "lost"} on tiebreak` : "Tied") : `${r === "W" ? "Won" : r === "L" ? "Lost" : "Tied"} by ${pts(Math.abs(g.homePointsCenti - g.awayPointsCenti))}`}</span></>} />
               );
             })}
           </div>

@@ -59,6 +59,7 @@ export function SiteSearch() {
       <button type="button" className="ssearch-btn" aria-expanded={open} aria-controls={`${id}-panel`} onClick={() => setOpen((x) => !x)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" strokeWidth="2.2" /><path d="M15.5 15.5 21 21" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
         <span>Search</span>
+        <kbd className="ssearch-kbd" aria-hidden>/</kbd>
       </button>
       {open && (
         <div className="ssearch-panel" id={`${id}-panel`}>
@@ -101,7 +102,7 @@ export function SiteSearch() {
             {hits.map((h, i) => (
               <li key={h.href + h.label} id={`${id}-o${i}`} role="option" aria-selected={i === sel}>
                 <Link href={h.href} onClick={() => setOpen(false)}>
-                  <b>{h.label}</b>
+                  <b><Hl text={h.label} q={q} /></b>
                   <small>
                     <span className="ssearch-kind">{KIND[h.kind]}</span> {h.sub}
                   </small>
@@ -114,4 +115,12 @@ export function SiteSearch() {
       )}
     </div>
   );
+}
+
+/** The typed text, marked inside a result's name. */
+function Hl({ text, q }: { text: string; q: string }) {
+  const n = q.trim().toLowerCase();
+  const i = n ? text.toLowerCase().indexOf(n) : -1;
+  if (i < 0) return <>{text}</>;
+  return <>{text.slice(0, i)}<mark>{text.slice(i, i + n.length)}</mark>{text.slice(i + n.length)}</>;
 }

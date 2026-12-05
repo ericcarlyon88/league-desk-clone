@@ -2,6 +2,7 @@
 /** Small interactive pieces: site nav (current page), tabs, sortable tables. */
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { Leaf, TeachTip } from "./moments-client";
 import { Children, isValidElement, useEffect, useMemo, useRef, useState, useTransition, type KeyboardEvent, type ReactNode } from "react";
 
 export type NavItem = { href: string; label: string };
@@ -135,7 +136,8 @@ export function Tabs({ label, children, sticky = true, active: given, lazy = fal
   return (
     <>
       <div className={sticky ? "toolbar" : ""} style={sticky ? undefined : { marginTop: 20 }}>
-        <div className="seg" role="tablist" aria-label={label} onKeyDown={onKey}>
+        <div className="seg has-leaf" role="tablist" aria-label={label} onKeyDown={onKey}>
+          <Leaf />
           {tabs.map((t, i) => (
             <button
               key={t.id}
@@ -158,7 +160,7 @@ export function Tabs({ label, children, sticky = true, active: given, lazy = fal
       {tabs.map((t) => (
         <div key={t.id} className="tabpanel" role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={t.id !== active}>
           {t.intro && <p className="tab-intro">{t.intro}</p>}
-          {loaded.current.get(t.id) ?? (t.id === active && <p className="muted tab-loading" aria-live="polite">{pending ? "Loading…" : ""}</p>)}
+          {loaded.current.get(t.id) ?? (t.id === active && (pending ? <div className="skel tab-loading" aria-busy="true" aria-live="polite"><span className="sr">Loading</span>{[60, 48, 48, 48].map((h, i) => <div key={i} className="sk" style={{ height: h }} />)}</div> : null))}
         </div>
       ))}
     </>
@@ -281,7 +283,8 @@ export function SortTable({ cols: allCols, rows: allRows, initial, dir: initialD
   }, [minWidth, viewId]);
   const sortable = cols.filter((c) => c.sortable !== false);
   const viewBar = views && views.length > 1 && (
-    <div className="seg tviews" role="group" aria-label="Columns">
+    <div className="seg tviews has-leaf" role="group" aria-label="Columns">
+      <Leaf />
       {views.map((v) => (
         <button key={v.id} type="button" aria-pressed={v.id === viewId} onClick={() => setViewId(v.id)}>
           {v.label}
@@ -301,8 +304,9 @@ export function SortTable({ cols: allCols, rows: allRows, initial, dir: initialD
         <thead>
           <tr>
             {cols.map((c) => (
-              <th key={c.key} className={c.num ? "num" : undefined} scope="col" title={c.title} aria-sort={c.sortable === false ? undefined : sort.key === c.key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+              <th key={c.key} className={c.num ? "num" : undefined} scope="col" aria-sort={c.sortable === false ? undefined : sort.key === c.key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
                 {c.sortable === false ? c.label : <button type="button" onClick={() => click(c)}>{c.label}</button>}
+                {c.title && <TeachTip title={c.label}>{c.title}</TeachTip>}
               </th>
             ))}
           </tr>

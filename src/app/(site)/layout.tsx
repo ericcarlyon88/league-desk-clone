@@ -5,6 +5,7 @@ import { SiteSearch } from "@/components/site/SiteSearch";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { cookies } from "next/headers";
 import { appVersion } from "@/lib/version";
+import { MomentsRuntime } from "@/components/site/moments-client";
 
 const NAV = [
   { href: "/", label: "Home" },
@@ -45,6 +46,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         {children}
         <FitTables />
       </main>
+      <MomentsRuntime />
       <footer className="site-ft">
         <div className="wrap">
           <p>

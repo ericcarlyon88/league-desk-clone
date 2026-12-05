@@ -24,6 +24,8 @@ import type { Game } from "@/lib/analytics/types";
 import { getSeasonHonours } from "@/lib/hardware/honours-data";
 import { honoursView } from "@/lib/hardware/honours-view";
 import { SeasonHonours } from "@/components/hardware/SeasonHonours";
+import { FinalBy, Status, marginText } from "@/components/site/moments";
+import { WeekStepper } from "@/components/site/moments-client";
 
 export const dynamic = "force-dynamic";
 
@@ -104,9 +106,9 @@ export default async function SeasonPage({ params, searchParams }: { params: Pro
         <div className="yearnav">
           {older ? <Link className="btn" href={`/seasons/${older}`}>← {older}</Link> : null}
           {newer ? <Link className="btn" href={`/seasons/${newer}`}>{newer} →</Link> : null}
-          <span className="tag ok">Verified · matches ESPN</span>
-          {incompleteWeeks.size > 0 && <span className="tag warn">{incompleteWeeks.size} weeks have an incomplete lineup</span>}
-          {!s.complete && <span className="tag live">In progress · through week {s.decidedThrough}</span>}
+          <Status kind="pos" pill><b>Verified</b> · matches ESPN</Status>
+          {incompleteWeeks.size > 0 && <Status kind="warn" pill>{incompleteWeeks.size} weeks have an incomplete lineup</Status>}
+          {!s.complete && <Status kind="warn" live pill><b>In progress</b> · through week {s.decidedThrough}</Status>}
         </div>
       </PageHead>
 
@@ -131,13 +133,7 @@ export default async function SeasonPage({ params, searchParams }: { params: Pro
           )}
         </Tab>
         <Tab id="results" intro="Every game, one week at a time. Pick a week; each team&rsquo;s top scorer is shown." title="Results">
-          <nav className="chips" aria-label="Pick a week">
-            {weeks.map((w) => (
-              <Link key={w} href={`/seasons/${year}?week=${w}&tab=results`} aria-current={w === week ? "page" : undefined} scroll={false}>
-                {games.find((g) => g.matchupPeriod === w)?.isPlayoff ? `P${w}` : `Wk ${w}`}
-              </Link>
-            ))}
-          </nav>
+          <WeekStepper weeks={weeks} week={week} keep={{ tab: "results" }} labelOf={Object.fromEntries(weeks.filter((w) => games.find((g) => g.matchupPeriod === w)?.isPlayoff).map((w) => [w, `P${w}`]))} />
           <h3 className="subhead">Week {week}{weekGames[0]?.isPlayoff ? " · playoffs" : ""}</h3>
           <div className="grid" style={{ "--min": "300px" } as React.CSSProperties}>
             {weekGames.map((g) => (
@@ -146,7 +142,8 @@ export default async function SeasonPage({ params, searchParams }: { params: Pro
                 L={L}
                 g={g}
                 topLine={(club) => <TopScorer lines={weekLines} clubId={club} />}
-                foot={<><span>{tierLabel(g)}</span><span>by {pts(Math.abs(g.homePointsCenti - g.awayPointsCenti))}</span></>}
+                copy
+                foot={<><span>{tierLabel(g)}</span><FinalBy g={g} /></>}
               />
             ))}
           </div>
@@ -253,7 +250,7 @@ function WeekNotes({ L, year, week, games }: { L: League; year: number; week: nu
     <ul className="rules">
       <li><span><b>High score:</b> {L.team(year, hi.clubId)?.name}, {pts(hi.centi)}.</span></li>
       <li><span><b>Low score:</b> {L.team(year, lo.clubId)?.name}, {pts(lo.centi)}.</span></li>
-      <li><span><b>Closest game:</b> decided by {pts(Math.abs(close.homePointsCenti - close.awayPointsCenti))}.</span></li>
+      <li><span><b>Closest game:</b> {close.homePointsCenti === close.awayPointsCenti ? marginText(close).toLowerCase() : `decided ${marginText(close)}`}.</span></li>
     </ul>
   );
 }
