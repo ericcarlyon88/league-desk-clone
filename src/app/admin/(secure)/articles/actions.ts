@@ -10,6 +10,7 @@ import { enqueue } from "@/lib/jobs/runner";
 import { ARTICLE_TYPES } from "@/lib/articles/facts";
 import { catchUpItems, catchUpPlan, unverifiedArticles } from "@/lib/articles/catchup";
 import { recheckArticle } from "@/lib/articles/write";
+import { problemsOf } from "@/lib/articles/factcheck";
 import { buildLeague } from "@/lib/site/model";
 
 function done(message: string, to = "/admin/articles"): never {
@@ -101,7 +102,7 @@ export async function editAction(form: FormData) {
   if (a.status === "published") throw new Error("Published articles can't be edited here.");
   const facts = (a.factCheck as { facts?: unknown } | null)?.facts;
   const check = await recheckArticle(db, await buildLeague(db), { title, dek, body, facts });
-  const reasons = [...check.badNumbers.map((x) => `number not in the data: ${x}`), ...check.badNames.map((x) => `name not in this week's data: ${x}`)];
+  const reasons = problemsOf(check);
   await db
     .update(articles)
     .set({
@@ -155,4 +156,61 @@ export async function rewriteReviewsAction() {
   }
   await audit(db, me.username, "season-reviews-rewrite", null, { removed: old.length, queued: items.length });
   done(`Rewriting ${items.length} Season in Review articles (${items.map((x) => x.year).join(", ")}), one a minute. Each publishes as soon as it passes the fact check.`);
+}
+
+/**
+ * Checks every published article again with the current fact check and style rules, against the data as it is now.
+ * Failing ones go back to the writer (when it's on); anything still failing the fact check is held, off the site.
+ */
+export async function recheckAllAction() {
+  const me = await requireAdmin("edit-content");
+  const db = await getDb();
+  await enqueue(db, "recheck-articles", { payload: { rewrite: true, actor: me.username }, maxAttempts: 1 });
+  await audit(db, me.username, "articles-recheck-requested");
+  done("Re-check started. It takes a minute or two (longer while the writer rewrites). Anything that fails shows under Held.");
+}
+
+/**
+ * Saves the order of the public Articles page: Top stories (pinned, in order) and the order inside each week.
+ * Form field "order" is JSON: { top: number[], sections: { [key]: number[] } }. Only published articles are touched,
+ * and an article can only be ordered inside its own week.
+ */
+export async function saveOrderAction(form: FormData) {
+  const me = await requireAdmin("edit-content");
+  let plan: { top?: unknown; sections?: unknown };
+  try {
+    plan = JSON.parse(String(form.get("order") ?? "{}"));
+  } catch {
+    throw new Error("The order couldn't be read. Reload the page and try again.");
+  }
+  const ids = (x: unknown) => (Array.isArray(x) ? x.map(Number).filter((n) => Number.isInteger(n) && n > 0) : []);
+  const top = ids(plan.top);
+  const sections = Object.entries((plan.sections && typeof plan.sections === "object" ? plan.sections : {}) as Record<string, unknown>).map(([k, v]) => [k, ids(v)] as const);
+  const db = await getDb();
+  const live = await db.select({ id: articles.id, season: articles.season, week: articles.week }).from(articles).where(eq(articles.status, "published"));
+  const byId = new Map(live.map((a) => [a.id, a]));
+  const { sectionKey, publishedArticles } = await import("@/lib/site/articles");
+  const pin = new Map(top.filter((id) => byId.has(id)).map((id, i) => [id, i + 1]));
+  // The automatic order (newest first) of each week, so a week left as it is stays automatic: an article published
+  // later then lands at the top of its week, as usual, instead of after the hand-placed ones.
+  const auto = new Map<string, number[]>();
+  for (const a of await publishedArticles(db)) if (!pin.has(a.id)) auto.set(sectionKey(a), [...(auto.get(sectionKey(a)) ?? []), a.id]);
+  const list = new Map<number, number>();
+  for (const [key, order] of sections) {
+    const mine = order.filter((id) => byId.has(id) && sectionKey(byId.get(id)!) === key && !pin.has(id));
+    if (mine.join() === (auto.get(key) ?? []).join()) continue;
+    mine.forEach((id, i) => list.set(id, i + 1));
+  }
+  for (const a of live) await db.update(articles).set({ pinOrder: pin.get(a.id) ?? null, listOrder: list.get(a.id) ?? null }).where(eq(articles.id, a.id));
+  await audit(db, me.username, "articles-order-saved", null, { top: [...pin.keys()], ordered: list.size });
+  done(`Order saved: ${pin.size} in Top stories, ${list.size} placed by hand.`, "/admin/articles/order");
+}
+
+/** Back to automatic: no Top stories, newest first inside every week. */
+export async function resetOrderAction() {
+  const me = await requireAdmin("edit-content");
+  const db = await getDb();
+  await db.update(articles).set({ pinOrder: null, listOrder: null });
+  await audit(db, me.username, "articles-order-reset");
+  done("Order reset: newest first, no Top stories.", "/admin/articles/order");
 }

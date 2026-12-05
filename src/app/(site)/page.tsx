@@ -6,7 +6,7 @@ import { getLeague } from "@/lib/site/model";
 import { standings, finishLabel, playoffRounds } from "@/lib/site/derive";
 import { pts, record, pct, dateLabel, plural } from "@/lib/site/format";
 import { seasonOdds } from "@/lib/site/odds";
-import { publishedArticles, articleHref, TYPE_LABEL } from "@/lib/site/articles";
+import { featuredFirst, articleHref, TYPE_LABEL } from "@/lib/site/articles";
 import { loadHoldings } from "@/lib/hardware/holdings";
 import { getHardwareStyle, getShowHardwarePoints } from "@/lib/settings";
 import { FlipMark } from "@/components/hardware/FlipMark";
@@ -46,7 +46,7 @@ export default async function Home() {
       </PageHead>
     );
   }
-  const [arts, held, style, showPts, ls, honoursAll] = await Promise.all([publishedArticles(db, { limit: 4 }), loadHoldings(db), getHardwareStyle(db), getShowHardwarePoints(db), liveScores(db, L), getSeasonHonours(db)]);
+  const [arts, held, style, showPts, ls, honoursAll] = await Promise.all([featuredFirst(db, 4), loadHoldings(db), getHardwareStyle(db), getShowHardwarePoints(db), liveScores(db, L), getSeasonHonours(db)]);
   const race = honoursView(L, honoursAll.filter((x) => x.year === s.year))[0];
 
   const week = s.complete ? null : s.standingsThrough;

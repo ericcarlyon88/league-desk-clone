@@ -13,7 +13,7 @@ import { league } from "@/config/league";
 import { playerDirectory } from "@/lib/data/league";
 import type { League } from "@/lib/site/model";
 import { buildFacts, factsFor, type ArticleType, type FactPack } from "./facts";
-import { factCheck, numbersIn, styleProblems } from "./factcheck";
+import { factCheck, numbersIn, problemsOf, styleProblems } from "./factcheck";
 
 const MODEL = "claude-opus-5-5";
 
@@ -29,8 +29,12 @@ Facts only. These rules are absolute:
   outright, and no guesses about anyone's feelings or plans.
 - You may compare facts that are given (a 5 seed reaching the final, the points leader finishing third), and say so
   plainly.
-- Copy numbers exactly as written in the facts (178.50, 7-5, 98%). Do not round, convert, add, subtract or count them
-  into new numbers. Write small counts as words (two, three).
+- Copy numbers exactly as written in the facts (178.50, 7-5, 98%, <1%). Do not round, convert, add, subtract or count
+  them into new numbers: no streaks, no "three teams at", no "fourteen weeks" unless that count is in the facts.
+- Put each score, record, chance and place right after the full name of the team, owner or player it belongs to
+  ("Flint Tropics scored 124.25", "Who's Next? sits sixth at 6-6"). For a game, name the winner first and give the
+  winner's score first ("Flint Tropics beat Who's Next? 124.25 to 108.25"). The code checks each number against the
+  name next to it.
 - Name teams, owners and players exactly as written in the facts. Use full player names.
 - Ties broken by bench points are wins, not ties.
 
@@ -123,7 +127,7 @@ async function ask(client: Anthropic, content: string): Promise<Draft> {
 }
 
 /** Every team, owner and player name in the league's history (what the name check looks for). */
-async function knownNames(db: Db, L: League): Promise<string[]> {
+export async function knownNames(db: Db, L: League): Promise<string[]> {
   const players = (await playerDirectory(db)).map((p) => p.name);
   return [...new Set([...L.teams.map((t) => t.name), ...L.owners.map((o) => o.name), ...players])];
 }
@@ -162,7 +166,6 @@ export async function draftArticle(db: Db, L: League, type: ArticleType, opts: {
   // Write, check, and fix: up to two rounds of revision, then a trim of the flagged sentences, before holding.
   const names = await knownNames(db, L);
   const checkOf = (d: Draft) => factCheck(`${d.title}\n${d.dek}\n${d.body}`, pack.facts, names);
-  const problemsOf = (c: ReturnType<typeof factCheck>) => [...c.badNumbers.map((n) => `number not in the data: ${n}`), ...c.badNames.map((n) => `name not in this week's data: ${n}`)];
   const styleOf = (d: Draft) => styleProblems(`${d.title}\n${d.dek}\n${d.body}`);
   let draft = await writeDraft(pack);
   let check = checkOf(draft);

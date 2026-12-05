@@ -158,8 +158,7 @@ export async function buildFacts(db: Db, L: League, type: ArticleType): Promise<
   if (!s || week == null) return null;
   const year = s.year;
 
-  if (type === "recap") return recapFacts(db, L, year, week);
-
+  // Every type, the recap included, goes through factsFor so a week with an incomplete lineup gets no article.
   return factsFor(db, L, type, year, week);
 }
 

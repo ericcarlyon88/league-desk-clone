@@ -274,6 +274,10 @@ export const articles = pgTable(
     /** Why an article is held (fact check failed, admin hold). */
     holdReason: text("hold_reason"),
     createdBy: text("created_by").notNull().default("ai"),
+    /** Admin's order on /articles: set = shown in Top stories, in this order (1 first). Null = not featured. */
+    pinOrder: integer("pin_order"),
+    /** Admin's order inside the article's own week section (1 first). Null = newest first, after any ordered ones. */
+    listOrder: integer("list_order"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

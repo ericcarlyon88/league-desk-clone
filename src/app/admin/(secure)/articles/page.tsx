@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/auth/web";
 import { TYPE_LABEL, articleHref } from "@/lib/site/articles";
 import { dateTimeLabel } from "@/lib/site/format";
 import { EmptyState, PageHead, Sec } from "@/components/site/ui";
-import { catchUpAction, discardAction, draftNowAction, holdAction, publishNowAction, removeUnverifiedAction, rewriteReviewsAction } from "./actions";
+import { catchUpAction, discardAction, draftNowAction, holdAction, publishNowAction, recheckAllAction, removeUnverifiedAction, rewriteReviewsAction } from "./actions";
 import { catchUpPlan, REVIEW_FROM, unverifiedArticles } from "@/lib/articles/catchup";
 import { UNVERIFIED_TYPES, type ArticleType } from "@/lib/articles/facts";
 import { buildLeague } from "@/lib/site/model";
@@ -36,6 +36,14 @@ export default async function AdminArticles({ searchParams }: { searchParams: Pr
       <PageHead kicker="Admin" title="Articles" lede="Claude writes each article from the league's verified data on the schedule below. An article publishes only after the code fact check finds every number and name in the data." />
       {ok && <p className="flash ok" role="status" style={{ marginTop: 16 }}>{ok}</p>}
       {!hasKey && <p className="flash bad" role="alert" style={{ marginTop: 16 }}>The writer is off: set ANTHROPIC_API_KEY in /etc/league-desk/env on the server (or .env on a PC) and restart the site and worker. Until then nothing is drafted.</p>}
+      <Sec title="Published articles" note="Set what readers see first, and check everything already up against the data as it is now. A re-check also runs by itself after every data refresh: an article that no longer passes the fact check is held (taken off the site) and you get an alert.">
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <Link className="btn primary" href="/admin/articles/order">Order the Articles page</Link>
+          <form action={recheckAllAction}>
+            <button className="btn" type="submit">Re-check every published article{hasKey ? " (rewrite any that fail)" : ""}</button>
+          </form>
+        </div>
+      </Sec>
       <Sec title="Write a draft now" note="Writes a fresh draft for the current week right away (the worker picks it up within a minute or two), then runs the fact check. A passing draft waits for its publish time; you can also publish it straight away.">
         <form action={draftNowAction} className="form-row">
           <label className="field"><span>Article</span>
