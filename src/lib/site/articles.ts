@@ -66,3 +66,43 @@ export async function articleBySlug(db: Db, slug: string): Promise<Article | und
   const [a] = await db.select().from(articles).where(and(eq(articles.id, id), eq(articles.status, "published"), eq(articles.factCheckPassed, true)));
   return a ? withDate([a], await editionContext(db))[0] : undefined;
 }
+
+/** One block of the /articles page: a week of a season, a season's wrap-up, or features. */
+export type ArticleSection<A> = { key: string; label: string; season: number | null; items: A[] };
+
+type Orderable = { id: number; season: number | null; week: number | null; pinOrder: number | null; listOrder: number | null };
+
+/** The section an article belongs to (its own week, never one an admin picks). */
+export function sectionKey(a: Pick<Orderable, "season" | "week">): string {
+  return a.season ? `${a.season}:${a.week ?? 0}` : "features";
+}
+
+export function sectionLabel(a: Pick<Orderable, "season" | "week">): string {
+  return a.season ? `${a.season} · ${a.week ? `Week ${a.week}` : "After the season"}` : "Features";
+}
+
+/** Admin order first (1, 2, 3 …), then the rest in the order they came in (newest first). */
+const byOrder = <A,>(list: A[], of: (a: A) => number | null) =>
+  list.map((a, i) => ({ a, i, o: of(a) })).sort((x, y) => (x.o ?? Infinity) - (y.o ?? Infinity) || x.i - y.i).map((x) => x.a);
+
+/**
+ * Lays out the /articles page from a newest-first list: Top stories (the admin's pinned articles, in their order),
+ * then a section per week, newest week first, each in the admin's order. A pinned article shows only in Top stories.
+ */
+export function arrangeArticles<A extends Orderable>(list: A[]): { top: A[]; sections: ArticleSection<A>[] } {
+  const top = byOrder(list.filter((a) => a.pinOrder != null), (a) => a.pinOrder);
+  const sections = new Map<string, ArticleSection<A>>();
+  for (const a of list) {
+    if (a.pinOrder != null) continue;
+    const k = sectionKey(a);
+    if (!sections.has(k)) sections.set(k, { key: k, label: sectionLabel(a), season: a.season, items: [] });
+    sections.get(k)!.items.push(a);
+  }
+  return { top, sections: [...sections.values()].map((s) => ({ ...s, items: byOrder(s.items, (a) => a.listOrder) })) };
+}
+
+/** Published articles in the admin's order: Top stories first, then newest first. For "latest articles" lists. */
+export async function featuredFirst(db: Db, limit: number): Promise<Article[]> {
+  const { top, sections } = arrangeArticles(await publishedArticles(db));
+  return [...top, ...sections.flatMap((s) => s.items)].slice(0, limit);
+}

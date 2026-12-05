@@ -1,5 +1,6 @@
 /** Rows every install starts with. Safe to run on every start: existing rows are left alone. */
 import { league } from "@/config/league";
+import { and, eq } from "drizzle-orm";
 import type { Db } from "./client";
 import spec from "../../hardware-design/awards-spec.json";
 import { articleSchedules, awards, siteSettings } from "./schema";
@@ -13,6 +14,7 @@ export async function seedDefaults(db: Db): Promise<void> {
       .values(slots.map((s) => ({ ...s, autoPublish: true, enabled: true })))
       .onConflictDoNothing();
   }
+  await applyScheduleChanges(db);
   await seedAwards(db);
   // People with more than one ESPN account (leagues/<slug>.json ownerMerges). Idempotent; audited when it moves rows.
   const { applyOwnerMerges, applyOwnerNames } = await import("@/lib/import/owner-merges");
@@ -72,4 +74,18 @@ async function seedAwards(db: Db) {
       })),
     )
     .onConflictDoNothing();
+}
+
+/**
+ * Schedule changes for rows seeded before them (the seed never overwrites a row).
+ *  - Dec 2026: the Week Preview moves from Friday noon (after Thursday's game) to Thursday 9 a.m. Only a row still on
+ *    the old default moves, so an admin's own time is kept.
+ *  - Dec 2026: the Waiver Wire stays off: it's built on ESPN's live data, which the fact check can't verify.
+ */
+export async function applyScheduleChanges(db: Db): Promise<void> {
+  await db
+    .update(articleSchedules)
+    .set({ draftDay: 4, draftTime: "06:00", publishDay: 4, publishTime: "09:00" })
+    .where(and(eq(articleSchedules.type, "preview"), eq(articleSchedules.publishDay, 5), eq(articleSchedules.publishTime, "12:00")));
+  await db.update(articleSchedules).set({ enabled: false }).where(eq(articleSchedules.type, "waiver-wire"));
 }

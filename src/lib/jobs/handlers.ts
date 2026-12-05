@@ -17,6 +17,7 @@ import { articleSchedules } from "@/db/schema";
 import { buildLeague } from "@/lib/site/model";
 import { ARTICLE_TYPES, type ArticleType } from "@/lib/articles/facts";
 import { draftArticle, publishDue, writerKey } from "@/lib/articles/write";
+import { recheckPublished } from "@/lib/articles/recheck";
 import { enqueue } from "./runner";
 import type { JobHandler, Recurring } from "./runner";
 
@@ -53,6 +54,8 @@ export const HANDLERS: Record<string, JobHandler> = {
     }
     // Newly verified weeks can earn hardware: run the award rules (idempotent; locked seasons are left alone).
     const awards = await runAwardRules(db, "refresh-season");
+    // Published articles are checked again against the refreshed data (a stat correction can change a score).
+    await enqueue(db, "recheck-articles", { payload: { actor: "refresh-season" }, maxAttempts: 1, dedupeKey: `recheck-articles:${new Date().toISOString().slice(0, 16)}` });
     return { season: year, status: r.status, counts: r.counts, transactions: r.transactions.status, named: names.named.length, awardsAdded: awards.inserted, flagged: awards.flagged };
   },
 
@@ -119,6 +122,19 @@ export const HANDLERS: Record<string, JobHandler> = {
     if (!writerKey()) return { skipped: "ANTHROPIC_API_KEY is not set on the server" };
     const p = payload as { type: ArticleType; year: number; week?: number; actor?: string };
     return draftArticle(db, await buildLeague(db), p.type, { target: { year: p.year, week: p.week }, actor: p.actor });
+  },
+
+  /**
+   * Checks every published article again, against the data as it stands now, with the current fact check and style
+   * rules ({ rewrite: true } also sends failing ones back to the writer). Anything that fails is held, so it leaves
+   * the site, and the job then fails on purpose so the alert reaches the admins.
+   */
+  "recheck-articles": async ({ db, payload }) => {
+    const p = (payload as { rewrite?: boolean; actor?: string } | null) ?? {};
+    const r = await recheckPublished(db, await buildLeague(db), { rewrite: p.rewrite, actor: p.actor });
+    const summary = { checked: r.checked, passed: r.passed, held: r.held.map((x) => `#${x.id} ${x.title}: ${x.reasons.slice(0, 2).join("; ")}`), rewritten: r.rewritten.map((x) => `#${x.id} ${x.title}`), styleOnly: r.styleOnly.map((x) => `#${x.id} ${x.title}: ${x.phrases.join(", ")}`) };
+    if (r.held.length) throw new Error(`Re-check held ${r.held.length} published article(s), now off the site until fixed in Admin > Articles: ${summary.held.join(" | ")}`);
+    return summary;
   },
 
   /** Publishes scheduled articles whose time has come (fact check passed, type auto-publishes). */
