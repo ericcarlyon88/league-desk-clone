@@ -1009,8 +1009,8 @@ html[data-theme="paper"] { --sd-pos: #15803d; --sd-warn: #b45309; --sd-neg: #b91
 /* Season rail (step track) */
 .srail { margin: var(--sp-4) 0 0; padding: var(--sp-2); background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r); }
 .srail ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)) repeat(var(--po, 0), minmax(0, 1.9fr)); gap: 3px; }
-:root { --po1: #6cb4e4; --po2: #b79cf0; --po3: #f08c6c; }
-html[data-theme="paper"] { --po1: #1d6fa5; --po2: #6d3fc0; --po3: #b4441f; }
+:root { --po1: #3ccf91; --po2: #ff5d73; --po3: #d7dde6; }
+html[data-theme="paper"] { --po1: #0f7a52; --po2: #c0263d; --po3: #4b5563; }
 .srail .stop.po1 { --pc: var(--po1); } .srail .stop.po2 { --pc: var(--po2); } .srail .stop.po3 { --pc: var(--po3); }
 .srail .stop.po > a, .srail .stop.po > span { color: var(--pc); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc) 45%, transparent); font-weight: 700; letter-spacing: .02em; }
 .srail .stop.po.done > a { background: color-mix(in srgb, var(--pc) 16%, transparent); box-shadow: none; }
