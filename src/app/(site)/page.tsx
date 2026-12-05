@@ -14,7 +14,7 @@ import { shortRule } from "@/lib/hardware/short-rules";
 import { BannerMark } from "@/components/hardware/BannerMark";
 import { bannerFor } from "@/lib/hardware/banners";
 import { asTier, heldState, pointsLabel, publicDescription } from "@/lib/hardware";
-import { Chip, EmptyState, Matchup, Notice, PageHead, Sec, TeamWho, Tile, Tiles } from "@/components/site/ui";
+import { Chip, EmptyState, Matchup, PageHead, Sec, TeamWho, Tile, Tiles } from "@/components/site/ui";
 import { KeyGameCard } from "@/components/site/key-game";
 import { ClinchTag } from "@/components/site/ui";
 import { clinchLabel, seasonClinch } from "@/lib/site/clinch";
@@ -61,14 +61,11 @@ export default async function Home() {
   const deadline = s.tradeDeadline && s.tradeDeadline.getTime() > Date.now() ? s.tradeDeadline : null;
   const watchWeek = odds?.keys.length ? Math.min(...odds.keys.map((k) => k.week)) : 0;
   const watchList = odds ? odds.keys.filter((k) => k.week === watchWeek && k.level) : [];
-  const nextWeek = s.decidedThrough + 1;
-  const upcoming = L.schedule.filter((g) => g.season === s.year && g.matchupPeriod === nextWeek);
   const leaderPF = [...table].sort((a, b) => b.stats.pointsForCenti - a.stats.pointsForCenti)[0];
   const prev = L.seasons.find((x) => x.complete);
   const prevChamp = prev ? L.team(prev.year, prev.championClubId) : undefined;
   const newest = held.holdings.slice(0, 8);
   const today = new Date();
-  const clinchedN = [...clinch.values()].filter((c) => c.playoffs === "clinched").length;
   // Weekly scores for the sparklines, scaled to the league's lowest and highest week this season.
   const weekly = weeklyScores(L.gamesOf(s.year), s.regularWeeks);
   const allWeekly = [...weekly.values()].flatMap((m) => [...m.values()]);
@@ -99,16 +96,6 @@ export default async function Home() {
               : `The playoffs are under way. Results below are through week ${s.decidedThrough}.`
         }
       >
-        <p className="statusbar">
-          <Status kind="pos" pill><b>Verified</b> {s.complete ? `all of ${s.year}` : `through week ${s.decidedThrough}`} · matches ESPN</Status>
-          {!s.complete && upcoming.length > 0 && <Status kind="warn" live pill><b>Week {nextWeek}</b> being played{ls ? " · live, unofficial" : ""}</Status>}
-          {clinchedN > 0 && <Status kind="pos" pill><b>{clinchedN}</b> {clinchedN === 1 ? "team has" : "teams have"} clinched</Status>}
-        </p>
-        {!s.complete && upcoming.length > 0 && (
-          <Notice label="Week">
-            Week {nextWeek} is being played. {ls ? "Live scores below update after each set of NFL games; they" : "Its scores"} count in the standings once ESPN finalises the week and the site checks it.
-          </Notice>
-        )}
         <SeasonRail s={s} on={lastWeek} href={(w) => `/seasons/${s.year}?week=${w}&tab=results`} />
       </PageHead>
 
