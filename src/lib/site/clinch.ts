@@ -3,7 +3,8 @@ import { clinchStatus, type Clinch } from "@/lib/analytics/clinch";
 import { byeCount } from "@/lib/analytics/playoff-odds";
 import type { League } from "./model";
 
-const memo = new Map<string, Map<number, Clinch>>();
+// On globalThis so the start-up warm-up (./warm.ts) and the pages share it (they are bundled separately).
+const memo: Map<string, Map<number, Clinch>> = ((globalThis as { __ldClinchMemo?: Map<string, Map<number, Clinch>> }).__ldClinchMemo ??= new Map());
 
 export function seasonClinch(L: League): Map<number, Clinch> {
   const s = L.current;

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LazyDetails } from "@/components/site/client";
 import { TeamLogo, latestTeamName } from "@/components/site/TeamLogo";
 import { notFound } from "next/navigation";
 import { getDb } from "@/db/client";
@@ -106,7 +107,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
   return (
     <>
       <PageHead
-        crumbs={[{ href: "/records#owners", label: "Owners" }, { href: `/owners/${id}`, label: owner.name }]}
+        crumbs={[{ href: "/records?tab=owners", label: "Owners" }, { href: `/owners/${id}`, label: owner.name }]}
         kicker={`Owner since ${since} · ${plural(me.seasons.length, "season")}${owner.current ? "" : " · former owner"}`}
         title={
           <span style={{ display: "inline-flex", alignItems: "center", gap: 16 }}>
@@ -117,7 +118,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
         lede={<>Team names: {me.teamNames.map((n, i) => <span key={i} className="tname">{i > 0 && ", "}<TeamLogo L={L} name={n.name} size={22} /><b>{n.name}</b> ({n.from === n.to ? n.from : `${n.from} to ${n.to}`})</span>)}.</>}      >
         <div className="yearnav">
           <Link className="btn" href={`/owners/compare?a=${id}`}>Compare with another owner</Link>
-          <Link className="btn" href={`/hardware#lockers`}>Locker Room</Link>
+          <Link className="btn" href={`/hardware`}>Locker Room</Link>
         </div>
       </PageHead>
       <Tiles>
@@ -135,12 +136,12 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
       )}
 
       {(motyYears.length > 0 || mvps.length > 0 || picksMine.length > 0) && (
-        <Sec id="honours" title="Season honours" more={{ href: "/hardware#honours", label: "Every season" }} note="Manager of the Year seasons, and the NFL players this owner started who were named Season MVP or All-League (each credited to the owner who started him most).">
+        <Sec id="honours" title="Season honours" more={{ href: "/hardware?tab=honours", label: "Every season" }} note="Manager of the Year seasons, and the NFL players this owner started who were named Season MVP or All-League (each credited to the owner who started him most).">
           <div className="owner-hon">
             {motyYears.length > 0 && (
               <div className="race">
                 <h3>Manager of the Year ×{motyYears.length}</h3>
-                <p className="race-lead">{motyYears.map((y, i) => <span key={y}>{i > 0 && ", "}<Link href={`/hardware?year=${y}#honours`}>{y}</Link></span>)}</p>
+                <p className="race-lead">{motyYears.map((y, i) => <span key={y}>{i > 0 && ", "}<Link href={`/hardware?year=${y}&tab=honours`}>{y}</Link></span>)}</p>
               </div>
             )}
             {mvps.length > 0 && (
@@ -159,7 +160,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
                   <tbody>
                     {[...picksMine].sort((a, b) => b.year - a.year || a.team - b.team).map((x) => (
                       <tr key={`${x.year}-${x.player.playerId}`}>
-                        <td><Link href={`/hardware?year=${x.year}#honours`}>{x.year}</Link></td>
+                        <td><Link href={`/hardware?year=${x.year}&tab=honours`}>{x.year}</Link></td>
                         <td><Link href={`/players/${x.player.playerId}`}><b>{x.player.name}</b></Link></td>
                         <td>{x.team === 1 ? "First" : "Second"}</td>
                         <td>{x.slot}</td>
@@ -180,8 +181,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
           <>
           <h3 className="subhead">Highlights</h3>
           <div className="shelf" style={{ "--w": "110px" } as React.CSSProperties}>{highlights.map(fig)}</div>
-          <details className="lk-more">
-          <summary>Show everything ({mine.length} pieces)</summary>
+          <LazyDetails className="lk-more" summary={<summary>Show everything ({mine.length} pieces)</summary>}>
           {SHELVES.map((shelf) => {
             const items = [...grouped.values()].filter((e) => shelfOf(e.award) === shelf).sort((a, b) => a.award.sortOrder - b.award.sortOrder);
             if (!items.length) return null;
@@ -194,14 +194,14 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
               </div>
             );
           })}
-          </details>
+          </LazyDetails>
           </>
         )}
         {notYet.length > 0 && grouped.size > 0 && (
           <details style={{ marginTop: 18 }}>
             <summary className="btn sm">Show awards not yet earned ({notYet.length})</summary>
             <ul className="tags" style={{ marginTop: 12, listStyle: "none", padding: 0 }}>
-              {notYet.map((a) => <li key={a.id}><Link className="tag" href={`/hardware#${a.id}`}>{a.name}</Link></li>)}
+              {notYet.map((a) => <li key={a.id}><Link className="tag" href={`/hardware/${a.id}`}>{a.name}</Link></li>)}
             </ul>
           </details>
         )}

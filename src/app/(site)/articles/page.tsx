@@ -10,11 +10,12 @@ import { EmptyState, PageHead, Sec } from "@/components/site/ui";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Articles" };
 
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const ONCE = new Set(["playoff-preview", "championship"]);
 
 function time12(hhmm: string) {
   const [h, m] = hhmm.split(":").map(Number) as [number, number];
-  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "a.m." : "p.m."}`;
+  return `${((h + 11) % 12) + 1}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "a.m." : "p.m."}`;
 }
 
 export default async function Articles({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
@@ -25,19 +26,30 @@ export default async function Articles({ searchParams }: { searchParams: Promise
   const tz = league().timezone;
   const groups = new Map<string, typeof list>();
   for (const a of list) {
-    const k = a.season ? `${a.season}${a.week ? ` · Week ${a.week}` : ""}` : "Features";
+    const k = a.season ? `${a.season} · ${a.week ? `Week ${a.week}` : "After the season"}` : "Features";
     groups.set(k, [...(groups.get(k) ?? []), a]);
   }
   return (
     <>
       <PageHead kicker="Written from the league's verified data" title="Articles" lede="Recaps, power rankings, waiver notes and previews. Each one is fact-checked by code against the database before it publishes: every score and name has to match." />
-      <Sec title="Publishing schedule" note="Times are Central.">
-        <ul className="rules">
-          {slots.filter((s) => s.enabled).map((s) => (
-            <li key={s.type}><span><b>{s.label}:</b> {DAYS[s.publishDay]}s at {time12(s.publishTime)}, weeks {s.firstWeek} to {s.lastWeek ?? "the final"}.</span></li>
+      <section className="sched" aria-label="Publishing schedule">
+        <p className="kicker">Each week · Central time</p>
+        <div className="sched-days">
+          {[...new Set(slots.filter((s) => s.enabled).map((s) => s.publishDay))].sort((a, b) => ((a + 5) % 7) - ((b + 5) % 7)).map((d) => (
+            <div key={d} className="sched-day">
+              <b>{DAYS[d]}</b>
+              <ul>
+                {slots.filter((s) => s.enabled && s.publishDay === d).map((s) => (
+                  <li key={s.type}>
+                    <span className="t">{time12(s.publishTime)}</span> {s.label}
+                    {ONCE.has(s.type) ? <i> · once</i> : s.firstWeek > 1 ? <i> · from wk {s.firstWeek}</i> : s.lastWeek ? <i> · to wk {s.lastWeek}</i> : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </ul>
-      </Sec>
+        </div>
+      </section>
       <Sec title="All articles">
         <nav className="chips" aria-label="Filter by type">
           <Link href="/articles" aria-current={!pick ? "page" : undefined}>All</Link>
@@ -56,7 +68,7 @@ export default async function Articles({ searchParams }: { searchParams: Promise
                       <p className="kicker">{TYPE_LABEL[a.type] ?? a.type}</p>
                       <h3>{a.title}</h3>
                       {a.dek && <p>{a.dek}</p>}
-                      <p className="byline">{dateLabel(a.publishedAt, tz)} <span className="tag ok">Fact-checked</span></p>
+                      <p className="byline">{dateLabel(a.date, tz)} <span className="tag ok">Fact-checked</span></p>
                     </Link>
                   ))}
                 </div>

@@ -103,7 +103,7 @@ export default async function Home() {
       <div className="home-flow">
       <div className="home-results">
       <PhoneFold summary={`Week ${lastWeek} results`}>
-      <Sec id="scores" title={`Week ${lastWeek} results`} more={{ href: `/seasons/${s.year}#results`, label: "Every week" }}>
+      <Sec id="scores" title={`Week ${lastWeek} results`} more={{ href: `/seasons/${s.year}?tab=results`, label: "Every week" }}>
         {games.length ? (
           <div className="grid" style={{ "--min": "300px" } as React.CSSProperties}>
             {games.map((g) => (
@@ -197,7 +197,7 @@ export default async function Home() {
                 ))}
               </div>
             ) : playoffRounds(L, s.year).length ? (
-              <p className="muted">The bracket is on the <Link href={`/seasons/${s.year}#playoffs`}>season page</Link>.</p>
+              <p className="muted">The bracket is on the <Link href={`/seasons/${s.year}?tab=playoffs`}>season page</Link>.</p>
             ) : (
               <EmptyState title="Chances start at week 8">Before then there isn't enough scoring to say much. The standings tell the story so far.</EmptyState>
             )}
@@ -219,7 +219,7 @@ export default async function Home() {
                 <p className="kicker">{TYPE_LABEL[a.type] ?? a.type}{a.week ? ` · Week ${a.week}` : ""}</p>
                 <h3>{a.title}</h3>
                 {a.dek && <p>{a.dek}</p>}
-                <p className="byline">{dateLabel(a.publishedAt, cfg.timezone)} <span className="tag ok">Fact-checked</span></p>
+                <p className="byline">{dateLabel(a.date, cfg.timezone)} <span className="tag ok">Fact-checked</span></p>
               </Link>
             ))}
           </div>

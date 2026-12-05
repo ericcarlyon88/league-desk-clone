@@ -33,7 +33,8 @@ export type PlayersData = {
   drops: DropIn[];
 };
 
-let memo: { key: string; data: PlayersData } | null = null;
+// On globalThis so the start-up warm-up and the pages share it (they are bundled separately).
+const holder = globalThis as { __ldPlayersMemo?: { key: string; data: PlayersData } | null };
 
 async function build(L: League): Promise<PlayersData> {
   const db = await getDb();
@@ -98,8 +99,8 @@ async function build(L: League): Promise<PlayersData> {
 /** The players data, kept while every season's verified weeks stay the same. */
 export const getPlayers = cache(async (L: League): Promise<PlayersData> => {
   const key = L.seasons.map((s) => `${s.year}:${s.decidedThrough}:${s.verifiedAt?.getTime() ?? 0}`).join(",");
-  if (memo?.key !== key) memo = { key, data: await build(L) };
-  return memo.data;
+  if (holder.__ldPlayersMemo?.key !== key) holder.__ldPlayersMemo = { key, data: await build(L) };
+  return holder.__ldPlayersMemo.data;
 });
 
 export type WeeksFilter = GameKind | "all";

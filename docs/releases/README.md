@@ -5,6 +5,7 @@ publishing; the first line is the release title.
 
 | Release | Date | What |
 |---|---|---|
+| [v0.1.33](v0.1.33.md) | draft | Faster pages (only the open tab loads; slow numbers precomputed); archive articles dated by their week; compact schedule |
 | [v0.1.32](v0.1.32.md) | draft | Paper light theme; Playoff Preview and Championship articles; logos in lockers and honour roll; style check |
 | [v0.1.31](v0.1.31.md) | Dec 1, 2026 | Team logos across the site; articles revise or trim their own fact-check misses before holding |
 | [v0.1.30](v0.1.30.md) | Dec 1, 2026 | Articles from verified data only; 2026 catch-up in every type; season reviews 2020 to 2025; edit and rewrite held articles |

@@ -942,6 +942,15 @@ html[data-theme="paper"] :is(.lk, .lk-rafters, .lk-open, .hn-big, .race, .potw-m
 
 .art-plate { display: inline-grid; margin: 0 0 var(--sp-5); min-width: min(100%, 320px); }
 
+/* Articles: the publishing schedule as one compact strip, a column per day. */
+.sched { margin-top: var(--sp-4); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line); border-radius: var(--r); background: var(--ink-2); }
+.sched-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-2) var(--sp-4); margin-top: var(--sp-2); }
+.sched-day b { display: block; font: 700 var(--fs-label)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold); }
+.sched-day ul { list-style: none; margin: var(--sp-1) 0 0; padding: 0; font-size: var(--fs-body-s); line-height: 1.45; }
+.sched-day .t { font: 500 var(--fs-label) var(--mono); color: var(--muted); }
+.sched-day i { font-style: normal; color: var(--muted); font-size: var(--fs-label); }
+@media (max-width: 560px) { .sched-days { grid-template-columns: 1fr 1fr; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { PageTabs } from "@/components/site/page-tabs";
 import { getLeague, type League } from "@/lib/site/model";
 import { getPlayers, playerRows, POSITIONS, type PlayerFilter, type PlayerRow, type WeeksFilter } from "@/lib/site/players";
 import { plural, pts, signedPts } from "@/lib/site/format";
-import { QueryPicker, SortTable, Tab, Tabs, TeamPicker } from "@/components/site/client";
+import { QueryPicker, SortTable, Tab, TeamPicker } from "@/components/site/client";
 import { GotAwayTab, LoyalTab, TradesTab } from "@/components/site/player-insights";
 import { EmptyState, PageHead, Sec, Tile, Tiles } from "@/components/site/ui";
 
@@ -18,7 +19,7 @@ const WEEKS: { id: WeeksFilter; label: string }[] = [
   { id: "all", label: "All games" },
 ];
 
-type Search = { season?: string; pos?: string; owner?: string; weeks?: string; all?: string };
+type Search = { tab?: string; season?: string; pos?: string; owner?: string; weeks?: string; all?: string };
 
 /** Rows sent by default: the table stays quick; "Show all" sends the rest. */
 const TOP = 250;
@@ -57,7 +58,7 @@ export default async function Players({ searchParams }: { searchParams: Promise<
         lede="Every player who has been on a league roster: what they scored for the league's teams, who drafted, added and started them, and their best games. Pick a season, a position or an owner to narrow it down, or see every trade graded, the drops that got away and the most loyal players."
       />
 
-      <Tabs label="Players">
+      <PageTabs label="Players" tab={sp.tab}>
         <Tab id="all" intro="Every NFL player who has been on a league roster, with the points he scored while in a starting lineup. Pick a season, position or owner to narrow it; tap a player for his page." title="Players">
         <div className="stack" style={{ gap: 10, marginBottom: 24 }}>
           <div className="pickers">
@@ -119,7 +120,7 @@ export default async function Players({ searchParams }: { searchParams: Promise<
         <Tab id="trades" intro="Every trade, with what each side&rsquo;s players scored for their new team afterwards and who came out ahead." title="Trades"><TradesTab L={L} D={D} /></Tab>
         <Tab id="got-away" intro="Dropped players who went on to score for other league teams the rest of that season." title="Got away"><GotAwayTab L={L} D={D} /></Tab>
         <Tab id="loyal" intro="Players who stayed three or more seasons with the same owner, and what they scored for them." title="Loyal"><LoyalTab L={L} D={D} /></Tab>
-      </Tabs>
+      </PageTabs>
     </>
   );
 }

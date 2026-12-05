@@ -46,7 +46,7 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
   );
   if (!A || !B || aId === bId) {
     return (
-      <PageHead crumbs={[{ href: "/records#owners", label: "Owners" }, { href: "/owners/compare", label: "Compare" }]} title="Compare owners" lede="Pick two different owners.">
+      <PageHead crumbs={[{ href: "/records?tab=owners", label: "Owners" }, { href: "/owners/compare", label: "Compare" }]} title="Compare owners" lede="Pick two different owners.">
         {form}
         <EmptyState title="Pick two owners" />
       </PageHead>
@@ -83,7 +83,7 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <PageHead crumbs={[{ href: "/records#owners", label: "Owners" }, { href: "/owners/compare", label: "Compare" }]} kicker="Owner vs owner" title={`${an} vs ${bn}`} lede="Two careers side by side. The better number in each row is marked in gold.">
+      <PageHead crumbs={[{ href: "/records?tab=owners", label: "Owners" }, { href: "/owners/compare", label: "Compare" }]} kicker="Owner vs owner" title={`${an} vs ${bn}`} lede="Two careers side by side. The better number in each row is marked in gold.">
         {form}
       </PageHead>
       {h && (

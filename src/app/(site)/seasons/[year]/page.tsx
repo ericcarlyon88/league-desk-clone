@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageTabs } from "@/components/site/page-tabs";
 import { notFound } from "next/navigation";
 import { getDb } from "@/db/client";
 import { draftValue } from "@/lib/analytics/draft";
@@ -14,7 +15,7 @@ import { FlipMark } from "@/components/hardware/FlipMark";
 import { shortRule } from "@/lib/hardware/short-rules";
 import { BannerRafters } from "@/components/hardware/BannerRafters";
 import { bannerFor, isBannerAward } from "@/lib/hardware/banners";
-import { SortTable, Tab, Tabs } from "@/components/site/client";
+import { SortTable, Tab } from "@/components/site/client";
 import { ClinchTag, EmptyState, Matchup, Notice, PageHead, Sec, TeamWho, Tile, Tiles } from "@/components/site/ui";
 import { clinchLabel, seasonClinch } from "@/lib/site/clinch";
 import { DivisionStandings, divisionLabel, hasDivisions } from "@/components/site/divisions";
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ year: str
   return { title: `${(await params).year} season` };
 }
 
-export default async function SeasonPage({ params, searchParams }: { params: Promise<{ year: string }>; searchParams: Promise<{ week?: string }> }) {
+export default async function SeasonPage({ params, searchParams }: { params: Promise<{ year: string }>; searchParams: Promise<{ week?: string; tab?: string }> }) {
   const year = Number((await params).year);
   const L = await getLeague();
   const s = L.season(year);
@@ -44,7 +45,8 @@ export default async function SeasonPage({ params, searchParams }: { params: Pro
   const rows = standings(L, year);
   const games = L.gamesOf(year).filter((g) => g.awayClubId !== null);
   const weeks = [...new Set(games.map((g) => g.matchupPeriod))].sort((a, b) => a - b);
-  const wq = Number((await searchParams).week);
+  const sq = await searchParams;
+  const wq = Number(sq.week);
   const week = weeks.includes(wq) ? wq : (weeks[weeks.length - 1] ?? 1);
   const weekGames = games.filter((g) => g.matchupPeriod === week);
   const weekLines = s.lineupCoverage === "none" ? [] : await namedLineupsOf(db, year, week);
@@ -117,7 +119,7 @@ export default async function SeasonPage({ params, searchParams }: { params: Pro
         {s.complete && by(s.teamCount) && <Tile label="Sacko" variant="s" value={by(s.teamCount)!.name} sub={by(s.teamCount)!.ownerName ?? ""} />}
       </Tiles>
 
-      <Tabs label={`${year} season`}>
+      <PageTabs label={`${year} season`} tab={sq.tab}>
         <Tab id="standings" intro="The table as it stands (or finished). The dashed line is the playoff cut." title="Standings">
           <StandingsTable L={L} s={s} rows={rows} bench={bench} fullData={fullData} />
           {hasDivisions(s) && (
@@ -131,7 +133,7 @@ export default async function SeasonPage({ params, searchParams }: { params: Pro
         <Tab id="results" intro="Every game, one week at a time. Pick a week; each team&rsquo;s top scorer is shown." title="Results">
           <nav className="chips" aria-label="Pick a week">
             {weeks.map((w) => (
-              <Link key={w} href={`/seasons/${year}?week=${w}#results`} aria-current={w === week ? "page" : undefined} scroll={false}>
+              <Link key={w} href={`/seasons/${year}?week=${w}&tab=results`} aria-current={w === week ? "page" : undefined} scroll={false}>
                 {games.find((g) => g.matchupPeriod === w)?.isPlayoff ? `P${w}` : `Wk ${w}`}
               </Link>
             ))}
@@ -223,7 +225,7 @@ export default async function SeasonPage({ params, searchParams }: { params: Pro
         <Tab id="moves" intro="Every add, drop and trade this season." title="Moves">
           <Moves L={L} year={year} moves={moves} />
         </Tab>
-      </Tabs>
+      </PageTabs>
     </>
   );
 }

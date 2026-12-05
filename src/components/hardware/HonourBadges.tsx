@@ -36,7 +36,7 @@ export function HonourBadges({ h }: { h: PlayerHonours }) {
     <div className="hbadges" aria-label="League honours">
       <div className="hchips">
         {h.mvp.map((y) => (
-          <Link key={y} className="hchip mvp" href={`/hardware?year=${y}#honours`}>
+          <Link key={y} className="hchip mvp" href={`/hardware?year=${y}&tab=honours`}>
             {STAR}
             {y} Season MVP
           </Link>
@@ -46,7 +46,7 @@ export function HonourBadges({ h }: { h: PlayerHonours }) {
       {h.selections.length > 0 && (
         <div className="hchips">
           {h.selections.map((s) => (
-            <Link key={s.year} className={s.team === 1 ? "hchip yr first" : "hchip yr"} href={`/hardware?year=${s.year}#honours`} title={`${s.team === 1 ? "First" : "Second"} Team ${s.slot}`}>
+            <Link key={s.year} className={s.team === 1 ? "hchip yr first" : "hchip yr"} href={`/hardware?year=${s.year}&tab=honours`} title={`${s.team === 1 ? "First" : "Second"} Team ${s.slot}`}>
               {s.year} {s.team === 1 ? "1st" : "2nd"}
             </Link>
           ))}

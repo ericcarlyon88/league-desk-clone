@@ -32,7 +32,7 @@ export default async function PlayoffChances() {
         <PageHead kicker={s ? `${s.year} season` : undefined} title="Playoff chances" lede="How often each team makes the playoffs when the rest of the season is played out thousands of times." />
         <div className="sec">
           <EmptyState title="No chances to show right now">{why}</EmptyState>
-          {s && <p style={{ marginTop: 16 }}><Link className="btn" href={`/seasons/${s.year}#playoffs`}>{s.year} bracket and standings</Link></p>}
+          {s && <p style={{ marginTop: 16 }}><Link className="btn" href={`/seasons/${s.year}?tab=playoffs`}>{s.year} bracket and standings</Link></p>}
         </div>
         <OddsAccuracy L={L} />
       </>

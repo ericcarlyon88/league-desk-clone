@@ -13,7 +13,7 @@ export function AwardRaces({ L, h }: { L: League; h: HonoursYearView | undefined
   if (!h || h.final || !h.mvp) return null;
   const mvps = [{ ...h.mvp, owner: h.mvp.owner }, ...h.runners];
   return (
-    <Sec id="races" title={`${h.year} award races`} more={{ href: "/hardware#honours", label: "Every race" }} note={`Through week ${h.through}. The awards are given when the regular season is verified.`}>
+    <Sec id="races" title={`${h.year} award races`} more={{ href: "/hardware?tab=honours", label: "Every race" }} note={`Through week ${h.through}. The awards are given when the regular season is verified.`}>
       <div className="races">
         <div className="race">
           <h3>Season MVP</h3>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageTabs } from "@/components/site/page-tabs";
 import { getDb } from "@/db/client";
 import { loadSeason, namedLineupsOf, picksOf, transactionsOf } from "@/lib/data/league";
 import { DraftTab, ManagersTab } from "@/components/site/history";
@@ -8,7 +9,7 @@ import { lineupEfficiency } from "@/lib/analytics/lineup-efficiency";
 import { getLeague, type League, type SeasonInfo } from "@/lib/site/model";
 import { standings } from "@/lib/site/derive";
 import { milli, pts, record, signedPts } from "@/lib/site/format";
-import { QueryPicker, SortTable, SubTabs, Tab, Tabs, TeamPicker } from "@/components/site/client";
+import { QueryPicker, SortTable, SubTabs, Tab, TeamPicker } from "@/components/site/client";
 import { Bars, EmptyState, LineChart, PageHead, Sec, TeamWho } from "@/components/site/ui";
 import type { Game } from "@/lib/analytics/types";
 import { perfectStandings, powerHistory, scheduleSwap, swapWeeks } from "@/lib/analytics/insights";
@@ -23,7 +24,7 @@ type Focus = { clubId: number; key: string; name: string; color: string; ownerId
 const GROUPS = ["QB", "RB", "WR", "TE", "FLEX", "D/ST", "K"] as const;
 const groupOf = (slot: string) => (slot === "RB/WR/TE" || slot === "OP" || slot.includes("FLEX") ? "FLEX" : (GROUPS as readonly string[]).includes(slot) ? slot : "FLEX");
 
-export default async function Stats({ searchParams }: { searchParams: Promise<{ season?: string; owner?: string }> }) {
+export default async function Stats({ searchParams }: { searchParams: Promise<{ season?: string; owner?: string; tab?: string }> }) {
   const L = await getLeague();
   if (!L.current) return <PageHead title="Stats"><EmptyState title="No seasons yet" /></PageHead>;
   const sp = await searchParams;
@@ -60,7 +61,7 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
           <Link href={`/stats?season=${s.year}`}>Show all teams</Link>
         </div>
       )}
-      <Tabs label={`${s.year} stats`}>
+      <PageTabs label={`${s.year} stats`} tab={sp.tab}>
         <Tab id="scoring" intro="Who scores the most, week by week, and where each team&rsquo;s points come from by position." title="Scoring"><Scoring L={L} s={s} regular={regular} lines={usable} f={f} /></Tab>
         <Tab id="lineups" intro="How well each team set its lineup: points left on the bench and how close to the best lineup possible." title="Lineups"><Lineups L={L} s={s} lines={usable} slotCounts={slotCounts} regular={regular} f={f} /></Tab>
         <Tab id="pickups" intro="The best waiver and free-agent adds, by points and by wins added." title="Pickups"><Pickups L={L} s={s} lines={usable} moves={moves} f={f} /><PickupValue L={L} year={s.year} adds={addsOf(moves, lines)} values={values} only={f?.clubId} /></Tab>
@@ -77,7 +78,7 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
             ]}
           />
         </Tab>
-      </Tabs>
+      </PageTabs>
     </>
   );
 }
