@@ -1007,15 +1007,16 @@ html[data-theme="paper"] { --sd-pos: #15803d; --sd-warn: #b45309; --sd-neg: #b91
 .tides .lbl { font: 600 var(--fs-label)/1.2 var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 
 /* Season rail (step track) */
-.srail { margin: var(--sp-4) 0 0; padding: var(--sp-3) var(--sp-3) var(--sp-2); background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r); }
+.srail { margin: var(--sp-4) 0 0; padding: var(--sp-2); background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r); }
 .srail ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 3px; }
 .srail .stop > a, .srail .stop > span { display: grid; place-items: center; min-height: 36px; border-radius: 6px; text-decoration: none; color: var(--muted); font: 500 12px/1 var(--mono); }
 .srail .stop.done > a { color: var(--gold); background: color-mix(in srgb, var(--gold) 10%, transparent); }
 .srail .stop.done > a:hover { background: color-mix(in srgb, var(--gold) 22%, transparent); }
 .srail .stop.live > span { color: var(--sd-warn); box-shadow: inset 0 0 0 1px var(--sd-warn); }
 .srail .stop.on > a { color: var(--ink); background: var(--gold); font-weight: 700; }
-.srail-key { margin: var(--sp-2) 0 0; color: var(--muted); font: 500 11px/1.3 var(--mono); }
-@media (max-width: 520px) { .srail ol { gap: 2px; } .srail .stop > a, .srail .stop > span { font-size: 10px; min-height: 32px; } }
+.srail .stop.ok { display: grid; place-items: center; }
+.srail .stop.ok > span { justify-self: center; align-self: center; width: 22px; height: 22px; min-height: 0; border-radius: 50%; background: var(--sd-pos); color: var(--ink); font: 800 13px/1 var(--mono); cursor: help; }
+@media (max-width: 520px) { .srail ol { gap: 2px; } .srail .stop > a, .srail .stop > span { font-size: 10px; min-height: 32px; } .srail .stop.ok > span { width: 18px; height: 18px; min-height: 0; font-size: 11px; } }
 
 /* Form strip (last five) */
 .form5 { display: inline-flex; gap: 3px; vertical-align: middle; }
