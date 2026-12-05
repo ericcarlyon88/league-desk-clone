@@ -3,7 +3,7 @@ import { TeamLogo, latestTeamName } from "@/components/site/TeamLogo";
 import { getDb } from "@/db/client";
 import { league as leagueCfg } from "@/config/league";
 import { getLeague } from "@/lib/site/model";
-import { standings, weekScores, finishLabel, playoffRounds } from "@/lib/site/derive";
+import { standings, finishLabel, playoffRounds } from "@/lib/site/derive";
 import { pts, record, pct, dateLabel, plural } from "@/lib/site/format";
 import { seasonOdds } from "@/lib/site/odds";
 import { publishedArticles, articleHref, TYPE_LABEL } from "@/lib/site/articles";
@@ -53,8 +53,6 @@ export default async function Home() {
   const inRegular = !s.complete && s.decidedThrough < s.regularWeeks;
   const lastWeek = s.complete ? s.decidedThrough : s.decidedThrough;
   const games = L.gamesOf(s.year).filter((g) => g.matchupPeriod === lastWeek && g.awayClubId !== null);
-  const scores = weekScores(games, lastWeek);
-  const high = scores[0];
   const table = standings(L, s.year);
   const odds = seasonOdds(L);
   const clinch = seasonClinch(L);
@@ -101,11 +99,7 @@ export default async function Home() {
 
       <div className="home-tiles">
       <Tiles>
-        {high && (
-          <Tile label={`Week ${lastWeek} high`} variant="m" value={pts(high.centi)} sub={L.team(s.year, high.clubId)?.name} />
-        )}
         {deadline && <Tile label="Trade deadline" variant="s" value={deadline.toLocaleDateString("en-US", { timeZone: cfg.timezone, weekday: "short", month: "short", day: "numeric" })} sub={`${Math.ceil((deadline.getTime() - Date.now()) / 86_400_000)} days left`} />}
-        {inRegular && <Tile label="Playoff spots" value={s.playoffTeams} sub={`${plural(s.regularWeeks - s.decidedThrough, "week")} to play`} />}
         {leaderPF && <Tile label="Points leader" variant="s" value={leaderPF.team.name} sub={`${pts(leaderPF.stats.pointsForCenti)} points for`} />}
         {prevChamp && prev && <Tile hi label={`${prev.year} champion`} variant="s" value={prevChamp.name} sub={prevChamp.ownerName ?? ""} href={`/seasons/${prev.year}`} />}
       </Tiles>

@@ -49,11 +49,9 @@ export function FinalBy({ g }: { g: Game }) {
 export function SeasonRail({ s, on, href }: { s: SeasonInfo; on?: number; href: (week: number) => string }) {
   const stops = Array.from({ length: s.regularWeeks }, (_, i) => i + 1);
   const live = s.complete ? 0 : s.decidedThrough + 1;
-  const through = Math.min(s.decidedThrough, s.regularWeeks);
-  const fill = s.complete ? 100 : Math.max(0, ((through - 0.5) / (s.regularWeeks + 1)) * 100);
-  return (
+    return (
     <nav className="srail" aria-label={`${s.year} season, week by week`}>
-      <ol style={{ "--cols": s.regularWeeks + 1, "--fill": `${fill}%` } as CSSProperties}>
+      <ol style={{ "--cols": s.regularWeeks + 1 } as CSSProperties}>
         {stops.map((w) => {
           const done = w <= s.decidedThrough;
           const cls = ["stop", done ? "done" : w === live ? "live" : "", w === on ? "on" : ""].filter(Boolean).join(" ");
@@ -61,24 +59,22 @@ export function SeasonRail({ s, on, href }: { s: SeasonInfo; on?: number; href: 
             <li key={w} className={cls}>
               {done ? (
                 <Link href={href(w)} scroll={false} aria-current={w === on ? "page" : undefined} aria-label={`Week ${w}, verified`}>
-                  <i /><span>{w}</span>
+                  <span>{w}</span>
                 </Link>
               ) : (
                 <span aria-label={w === live ? `Week ${w}, being played` : `Week ${w}, to come`}>
-                  <i /><span>{w}</span>
+                  <span>{w}</span>
                 </span>
               )}
             </li>
           );
         })}
         <li className={`stop${s.complete ? " done" : s.decidedThrough >= s.regularWeeks ? " live" : ""}`}>
-          <span aria-label={s.complete ? "Playoffs, finished" : "Playoffs"}><i /><span>PO</span></span>
+          <span aria-label={s.complete ? "Playoffs, finished" : "Playoffs"}><span>PO</span></span>
         </li>
       </ol>
       <p className="srail-key">
-        <Status kind="pos">Verified{s.complete ? "" : `, through week ${s.decidedThrough}`}</Status>
-        {!s.complete && <Status kind="warn" live>Being played</Status>}
-        {!s.complete && <Status kind="neu">To come</Status>}
+        Verified {s.complete ? `all of ${s.year}` : `through week ${s.decidedThrough}`}{!s.complete && live <= s.regularWeeks ? ` · week ${live} being played` : ""}
       </p>
     </nav>
   );
