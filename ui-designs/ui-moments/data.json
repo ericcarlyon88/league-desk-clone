@@ -1,0 +1,32 @@
+{
+  "source": "Copied from https://leaguedesk-test.carlyon.net on Sat Dec 5, 2026 (season page, playoff chances page, stats page). 2026 regular season through week 12. Values are the site's own text, not recomputed.",
+  "season": 2026,
+  "throughWeek": 12,
+  "regularSeasonWeeks": 14,
+  "playoffSpots": 6,
+  "teams": [
+    {"team":"Flint Tropics","owner":"Andrew Malosh","logo":"flinttropics","div":"East","wl":"7-5","pf":"1,693.75","pa":"1,499.50","avg":"141.15","streak":"W3"},
+    {"team":"Xtra Lrg.Scooter","owner":"Scott Whitcomb","logo":"xtralrgscooter","div":"West","wl":"7-5","pf":"1,642.00","pa":"1,530.25","avg":"136.83","streak":"W1"},
+    {"team":"🔥ghostface killa🧟‍♂️","owner":"Eric Carlyon","logo":"ghostfacekilla","div":"West","wl":"7-5","pf":"1,595.00","pa":"1,389.25","avg":"132.92","streak":"W2"},
+    {"team":"Springfield Isotopes","owner":"Ryan Six","logo":"springfieldisotopes","div":"East","wl":"7-5","pf":"1,569.00","pa":"1,525.50","avg":"130.75","streak":"L3"},
+    {"team":"2Gurlys 1Kupp","owner":"Brandon Martinson","logo":"2gurlys1kupp","div":"West","wl":"7-5","pf":"1,553.75","pa":"1,494.25","avg":"129.48","streak":"L1"},
+    {"team":"Who's Next?","owner":"Mark Jolly","logo":"whosnext","div":"East","wl":"6-6","pf":"1,577.50","pa":"1,522.75","avg":"131.46","streak":"L1"},
+    {"team":"Personal Foul","owner":"Tara Bechtol","logo":"personalfoul","div":"West","wl":"5-7","pf":"1,568.75","pa":"1,743.00","avg":"130.73","streak":"W2"},
+    {"team":"Astro Creepers","owner":"Travis Atherton","logo":"astrocreepers","div":"East","wl":"5-7","pf":"1,424.50","pa":"1,539.50","avg":"118.71","streak":"L4"},
+    {"team":"Maize Rage","owner":"Jack Sweet","logo":"maizerage","div":"East","wl":"5-7","pf":"1,420.25","pa":"1,563.00","avg":"118.35","streak":"W1"},
+    {"team":"#RaiseHail","owner":"Daniel Munoz","logo":"raisehail","div":"West","wl":"4-8","pf":"1,284.25","pa":"1,521.75","avg":"107.02","streak":"L3"}
+  ],
+  "chancesNote": "Seed, playoffs, top-2 bye and title chance from the playoff chances page (20,000 simulated finishes); trend is the change since last week in points.",
+  "chances": [
+    [1,0,"100%","85%","30%","+2"],[2,1,">99%","56%","22%","+3"],[3,2,"98%","25%","14%","+9"],[4,3,"92%","14%","11%","−7"],[5,4,"95%","19%","11%","−1"],
+    [6,5,"79%","2%","9%","−13"],[7,6,"29%","0%","3%","+18"],[8,7,"2%","0%","<1%","−13"],[9,8,"4%","0%","<1%","+3"],[10,9,"0%","0%","0%","−1"]
+  ],
+  "lineupsNote": "2026 lineup decisions table from the stats page: [team, efficiency, bench pts lost, perfect weeks, vs projection, record as underdog].",
+  "lineups": [
+    [5,"90.8%","159.75","3 of 12","+16.24","2-6"],[4,"86.9%","234.25","1 of 12","−29.45","1-4"],[0,"84.7%","305.50","1 of 12","−11.12","0-2"],
+    [3,"84.1%","297.50","2 of 12","+119.32","4-5"],[9,"79.7%","327.50","0 of 12","−81.04","3-6"],[6,"87.5%","224.25","0 of 12","−59.43","2-2"],
+    [8,"89.4%","168.00","1 of 12","−10.21","2-6"],[7,"84.0%","271.25","0 of 12","−58.98","1-5"],[1,"86.6%","254.00","0 of 12","−93.55","0-2"],[2,"89.8%","182.00","1 of 12","+34.70","2-5"]
+  ],
+  "gamesNote": "Every 2026 game, weeks 1-12, from the season page results: week, home team index, home points, away team index, away points. A trailing t marks the side that won on a tiebreak.",
+  "games": "1,5,99.00,4,135.25;1,0,142.50,3,157.25;1,9,100.25,6,106.75;1,8,127.00,7,151.50;1,1,161.50,2,161.50t;2,3,219.50,6,119.00;2,7,156.75,5,165.00;2,2,122.50,4,73.25;2,8,109.25,0,174.50;2,1,87.75,9,98.75;3,7,130.25,2,128.25;3,3,118.75,8,110.00;3,6,181.75,1,154.00;3,5,130.50,0,142.25;3,4,119.00,9,120.00;4,8,71.75,1,135.50;4,0,168.75,7,99.50;4,9,112.25,2,160.25;4,5,95.00,3,170.00;4,4,199.75,6,131.50;5,0,140.00,9,142.25;5,8,92.00,5,218.25;5,1,159.00,4,166.50;5,7,141.50,3,105.25;5,2,116.75,6,128.00;6,4,127.50,3,148.50;6,6,86.25,7,104.00;6,2,115.50,8,110.00;6,1,145.75,0,141.00;6,9,74.00,5,98.00;7,7,107.75,4,115.00;7,8,146.25,6,123.75;7,0,124.75,2,129.50;7,5,106.50,1,125.25;7,3,101.75,9,95.75;8,4,102.25,8,134.00;8,6,95.50,0,140.75;8,2,96.25,5,109.25;8,1,151.75,3,111.75;8,9,118.50,7,148.25;9,0,117.75,4,158.50;9,5,105.00,8,121.25;9,6,116.25,9,123.25;9,3,118.75,7,106.25;9,2,141.75,1,159.50;10,5,190.75,6,179.50;10,3,116.50,0,141.75;10,4,97.50,2,95.25;10,7,82.75,8,146.50;10,9,134.50,1,152.50;11,3,101.25,2,149.00;11,5,152.00,7,106.00;11,1,101.25,6,124.50;11,0,135.50,8,106.75;11,9,83.00,4,112.75;12,7,90.00,1,108.25;12,8,145.50,3,99.75;12,2,178.50,9,81.75;12,0,124.25,5,108.25;12,6,176.00,4,146.50"
+}
