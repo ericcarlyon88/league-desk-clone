@@ -34,6 +34,17 @@ export const LeagueConfig = z.object({
     .default([]),
   /** Display names to use instead of ESPN's, by ESPN member id (e.g. fixing capitals). Imports never undo them. */
   ownerNames: z.record(z.string().regex(/^\{[0-9A-F-]{36}\}$/i, "an ESPN member id like {XXXXXXXX-...}"), z.string().min(1)).default({}),
+  /**
+   * Playoff round names, first round to final. A season with fewer rounds uses the last ones (the final is always
+   * the last name). `short` is the label on the week rail.
+   */
+  playoffRounds: z
+    .array(z.object({ name: z.string().min(1), short: z.string().min(1).max(5) }))
+    .default([
+      { name: "Quarterfinals", short: "QF" },
+      { name: "Semifinals", short: "SF" },
+      { name: "Final", short: "FINAL" },
+    ]),
   schedules: z.array(
     z.object({
       type: z.string().min(1),

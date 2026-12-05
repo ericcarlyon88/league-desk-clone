@@ -25,7 +25,7 @@ import { liveScores } from "@/lib/site/live";
 import { AwardRaces, NewlyEngraved } from "@/components/site/home-honours";
 import { PhoneFold } from "@/components/site/client";
 import { getSeasonHonours } from "@/lib/hardware/honours-data";
-import { Dot, FinalBy, FormStrip, SeasonRail, Status, Tide } from "@/components/site/moments";
+import { Dot, FinalBy, FormStrip, SeasonRail, Status, Tide, playoffStops } from "@/components/site/moments";
 import { TeamFileButton, TeamFiles } from "@/components/site/moments-client";
 import { teamFile } from "@/components/site/team-file";
 import { weeklyScores } from "@/lib/analytics/types";
@@ -94,7 +94,7 @@ export default async function Home() {
               : `The playoffs are under way. Results below are through week ${s.decidedThrough}.`
         }
       >
-        <SeasonRail s={s} on={lastWeek} href={(w) => `/seasons/${s.year}?week=${w}&tab=results`} />
+        <SeasonRail s={s} on={lastWeek} href={(w) => `/seasons/${s.year}?week=${w}&tab=results`} playoffs={playoffStops(s, playoffRounds(L, s.year).map((r) => r.week), cfg.playoffRounds)} />
       </PageHead>
 
       <div className="home-tiles">

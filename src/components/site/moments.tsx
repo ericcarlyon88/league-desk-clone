@@ -43,40 +43,55 @@ export function FinalBy({ g }: { g: Game }) {
 }
 
 /**
- * The season as a rail of stops: verified weeks (links to their results), the week being played, weeks to come
- * and the playoffs. `on` marks the week being looked at.
+ * The season as a rail of stops: every regular-season week, then each playoff round (its own colour), marked
+ * verified (links to its results), being played, or to come. `on` marks the week being looked at.
  */
-export function SeasonRail({ s, on, href }: { s: SeasonInfo; on?: number; href: (week: number) => string }) {
-  const stops = Array.from({ length: s.regularWeeks }, (_, i) => i + 1);
+export function SeasonRail({ s, on, href, playoffs = [] }: { s: SeasonInfo; on?: number; href: (week: number) => string; playoffs?: PlayoffStop[] }) {
   const live = s.complete ? 0 : s.decidedThrough + 1;
-    const vt = `verified ${s.complete ? `all of ${s.year}` : `through week ${s.decidedThrough}`}, matches ESPN`;
+  const vt = `verified ${s.complete ? `all of ${s.year}` : `through week ${s.decidedThrough}`}, matches ESPN`;
+  const stops: { week: number; text: string; name: string; round?: number }[] = [
+    ...Array.from({ length: s.regularWeeks }, (_, i) => ({ week: i + 1, text: String(i + 1), name: `Week ${i + 1}` })),
+    ...playoffs.map((p, i) => ({ week: p.week, text: p.short, name: `Week ${p.week}, ${p.name}`, round: i + 1 })),
+  ];
   return (
     <nav className="srail" aria-label={`${s.year} season, week by week, ${vt}`}>
-      <ol style={{ "--cols": s.regularWeeks + 1 } as CSSProperties}>
-        {stops.map((w) => {
+      <ol style={{ "--cols": s.regularWeeks, "--po": playoffs.length } as CSSProperties}>
+        {stops.map(({ week: w, text, name, round }) => {
           const done = w <= s.decidedThrough;
-          const cls = ["stop", done ? "done" : w === live ? "live" : "", w === on ? "on" : ""].filter(Boolean).join(" ");
+          const cls = ["stop", round ? `po po${Math.max(1, round + 3 - playoffs.length)}` : "", done ? "done" : w === live ? "live" : "", w === on ? "on" : ""].filter(Boolean).join(" ");
           return (
             <li key={w} className={cls}>
               {done ? (
-                <Link href={href(w)} scroll={false} aria-current={w === on ? "page" : undefined} aria-label={`Week ${w}, verified`}>
-                  <span>{w}</span>
+                <Link href={href(w)} scroll={false} aria-current={w === on ? "page" : undefined} aria-label={`${name}, verified`} title={round ? name : undefined}>
+                  <span>{text}</span>
                 </Link>
               ) : (
-                <span aria-label={w === live ? `Week ${w}, being played` : `Week ${w}, to come`}>
-                  <span>{w}</span>
+                <span aria-label={`${name}, ${w === live ? "being played" : "to come"}`} title={round ? name : undefined}>
+                  <span>{text}</span>
                 </span>
               )}
             </li>
           );
         })}
-        <li className={`stop${s.complete ? " done" : s.decidedThrough >= s.regularWeeks ? " live" : ""}`}>
-          <span aria-label={s.complete ? "Playoffs, finished" : "Playoffs"}><span>PO</span></span>
-        </li>
       </ol>
-
     </nav>
   );
+}
+
+export type PlayoffStop = { week: number; name: string; short: string };
+
+/**
+ * The playoff rounds of a season as rail stops. Weeks come from the bracket games once ESPN has them; before that,
+ * from the playoff size (one week a round, straight after the regular season). Names come from the league settings,
+ * counted back from the final, so a smaller bracket keeps "final" on its last round.
+ */
+export function playoffStops(s: SeasonInfo, bracketWeeks: number[], names: { name: string; short: string }[]): PlayoffStop[] {
+  const n = bracketWeeks.length || (s.playoffTeams > 1 ? Math.ceil(Math.log2(s.playoffTeams)) : 0);
+  const weeks = bracketWeeks.length ? bracketWeeks : Array.from({ length: n }, (_, i) => s.regularWeeks + 1 + i);
+  return weeks.map((week, i) => {
+    const nm = names[names.length - n + i];
+    return { week, name: nm?.name ?? `Playoff round ${i + 1}`, short: nm?.short ?? `R${i + 1}` };
+  });
 }
 
 /** Last five regular-season results, oldest first: a green or red bar each, with W/L in the label. */
