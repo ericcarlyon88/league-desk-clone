@@ -1187,7 +1187,9 @@ th .qtip { margin-left: 2px; }
 .art-jump .lbl { font: 600 var(--fs-label)/1 var(--display); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-right: 4px; }
 .art-jump a { color: var(--paper); text-decoration: none; border: 1px solid var(--line-2); border-radius: 999px; padding: 6px 10px; }
 .art-jump a:hover { border-color: var(--gold); color: var(--gold); }
-.art-top { margin-top: var(--sp-5); }
+.art-top { margin-top: var(--sp-3); }
+.art-top > summary .t { color: var(--gold); }
+.art-top .art-top-grid { padding-bottom: var(--sp-4); }
 .art-top-grid { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .art-top-grid .lead { grid-column: 1 / -1; }
 .art-grid { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); padding: var(--sp-2) 0 var(--sp-4); }

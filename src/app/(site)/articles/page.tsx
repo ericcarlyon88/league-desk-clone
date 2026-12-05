@@ -79,12 +79,16 @@ export default async function Articles({ searchParams }: { searchParams: Promise
           </div>
 
           {top.length > 0 && (
-            <section className="art-top" aria-labelledby="top-h">
-              <h2 id="top-h" className="subhead">Top stories</h2>
+            <details className="art-sec art-top" open>
+              <summary>
+                <span className="t">★ Top stories</span>
+                <span className="types" aria-hidden>{top.map((a) => <i key={a.id} className={`tdot t-${a.type}`} />)}</span>
+                <span className="c">{top.length} {top.length === 1 ? "article" : "articles"}</span>
+              </summary>
               <div className="art-top-grid">
                 {top.map((a, i) => <Card key={a.id} a={a} tz={tz} lead={i === 0} />)}
               </div>
-            </section>
+            </details>
           )}
 
           {sections.length === 0 && top.length === 0 && <EmptyState title={`No ${pick ? TYPE_LABEL[pick] : ""} articles yet`} />}
