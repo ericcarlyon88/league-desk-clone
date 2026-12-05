@@ -33,6 +33,7 @@ integer hundredths throughout. It is a snapshot and does not update.
 | Ink Switch | Labels switch | Turns on the dashed labels naming each pattern, for this review |
 | Ripple Pad | Buttons | Tap feedback |
 | Accordion | Notes at the end | Smooth open and close |
+| Status Dot (Astryx) | Hero status pills, season rail, standings, every result, a legend | One 8px dot, five meanings (positive, warning, negative, info, neutral), always beside words |
 
 Our own additions: last-five form strips, a weekly score sparkline per team (gold dot = best week), a score heat
 grid (teams x weeks), and a scroll read meter under the header.
