@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>League Desk · Hardware review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+/*
+ VOICE   League Desk's own: a sports desk at night. An equipment manager's clipboard for the trophy room.
+ IDEA    The trophy-room inventory: every piece on its shelf (tier), in order, with a tag for its status.
+ PICTURE The shelves themselves: each tier a ruled shelf of awards drawn with the site's own art, drag to rearrange.
+ COLOUR  Site tokens: ink #0b0d12, panels #13161d, paper #f2efe7, gold #fbbf24; each tier keeps its own accent.
+ TYPE    Barlow Condensed (display, labels), Source Serif 4 (body), JetBrains Mono (every number).
+*/
+:root{color-scheme:dark;
+  --ink:#0b0d12;--ink-2:#13161d;--ink-3:#1b1f28;--line:#2a2f3a;--line-2:#3a404d;--ctl:#6b7280;
+  --paper:#f2efe7;--muted:#a19d93;--gold:#fbbf24;--win:#4ade80;--loss:#fca5a5;--info:#7dd3fc;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--serif:"Source Serif 4",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --r:8px;--max:1120px;--ease:cubic-bezier(.2,.8,.2,1)}
+:root[data-theme=light]{color-scheme:light;--ink:#f2efe7;--ink-2:#fbf9f4;--ink-3:#ebe6da;--line:#d6cfbf;--line-2:#c2b9a6;--ctl:#6b6455;
+  --paper:#16130d;--muted:#5d574b;--gold:#a16207;--win:#15803d;--loss:#b91c1c;--info:#0369a1}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--ink);scroll-padding-top:76px}
+body{margin:0;background:var(--ink);color:var(--paper);font:16px/1.5 var(--serif);overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 16px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--display);text-transform:uppercase;letter-spacing:.01em;line-height:1.05;margin:0}
+h1{font-size:clamp(40px,9vw,60px);font-weight:800;text-wrap:balance}
+h2{font-size:24px;font-weight:700}
+.kick{font:600 13px var(--display);text-transform:uppercase;letter-spacing:.08em;color:var(--gold)}
+.muted{color:var(--muted)}
+.note{font-size:14px;color:var(--muted);max-width:70ch}
+.panel{background:var(--ink-2);border:1px solid var(--line);border-radius:var(--r)}
+mark{background:none;color:var(--gold);font-weight:600}
+
+/* Header */
+header{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--ink) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hd{display:flex;align-items:center;gap:10px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand i{width:14px;height:14px;background:var(--gold);transform:rotate(45deg);border-radius:2px;flex:none}
+.brand b{font:800 22px/1 var(--display);text-transform:uppercase}
+.brand small{display:block;font:12px var(--mono);color:var(--muted)}
+.hbtn{height:40px;min-width:40px;padding:0 12px;border:1px solid var(--ctl);border-radius:6px;background:transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 14px var(--display);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.hbtn:hover{border-color:var(--paper)}
+.hbtn.pri{background:var(--gold);border-color:var(--gold);color:#0b0d12}
+.hbtn.pri:hover{background:#fcd34d}
+.hbtn.neg{border-color:var(--loss);color:var(--loss)}
+.hbtn:disabled{opacity:.45;cursor:default}
+.cnt{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--gold);color:#0b0d12;font:600 12px var(--mono)}
+.cnt.z{background:var(--line-2);color:var(--paper)}
+
+/* Ripple */
+.rp{position:relative;overflow:hidden}
+.rp .rip{position:absolute;border-radius:50%;background:currentColor;opacity:.25;transform:scale(0);animation:rip .55s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+
+/* Status dot (Astryx) */
+.sd{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--sd);position:relative;vertical-align:1px}
+.sd.pos{--sd:#90ca90}.sd.warn{--sd:#eec448}.sd.neg{--sd:#ffaea7}.sd.info{--sd:#7dd3fc}.sd.neu{--sd:#9e9e9e}
+:root[data-theme=light] .sd.pos{--sd:#15803d}:root[data-theme=light] .sd.warn{--sd:#b45309}:root[data-theme=light] .sd.neg{--sd:#b91c1c}:root[data-theme=light] .sd.info{--sd:#0369a1}:root[data-theme=light] .sd.neu{--sd:#6b6455}
+.st{display:inline-flex;align-items:center;gap:7px;font:12px var(--mono);color:var(--muted);white-space:nowrap}
+.st b{color:var(--paper);font-weight:600}
+.status{display:flex;gap:8px 12px;flex-wrap:wrap;margin-top:14px}
+.status .st{border:1px solid var(--line-2);border-radius:99px;padding:4px 10px}
+
+/* Hero */
+.hero{padding:28px 0 4px}
+.hero p{max-width:66ch;margin:10px 0 0}
+
+/* Leaf tabs */
+.leaf{position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--ink-3);border:1px solid var(--ctl);border-radius:10px;padding:3px;max-width:100%}
+.leaf button{position:relative;z-index:1;border:0;background:none;min-height:38px;padding:0 12px;cursor:pointer;font:600 14px var(--display);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);transition:color .25s;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.leaf button[aria-selected=true]{color:#0b0d12}
+.leaf button[aria-selected=true] .cnt{background:#0b0d12;color:var(--gold)}
+.leaf .lf{position:absolute;top:3px;bottom:3px;left:0;border-radius:7px;background:var(--gold);transition:transform .4s var(--ease),width .4s var(--ease)}
+.tabs{position:sticky;top:60px;z-index:20;background:var(--ink);padding:14px 0 10px;margin-top:18px;border-bottom:1px solid var(--line)}
+.tabs .leaf{width:100%;max-width:520px}
+
+/* Tools row */
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0 4px}
+.search{position:relative;flex:1 1 240px}
+.search input{width:100%;height:44px;font:16px var(--serif);background:var(--ink-3);border:1px solid var(--ctl);border-radius:6px;padding:0 40px 0 38px}
+.search svg{position:absolute;left:12px;top:14px;color:var(--muted)}
+.search kbd{position:absolute;right:10px;top:11px;font:12px var(--mono);color:var(--muted);border:1px solid var(--line-2);border-radius:4px;padding:1px 6px}
+.hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+
+/* Shelves */
+.shelf{margin-top:22px}
+.sh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:0 0 8px;border-bottom:2px solid var(--acc)}
+.sh .sw{width:14px;height:14px;border-radius:3px;background:var(--acc);transform:rotate(45deg);flex:none}
+.sh h2{color:var(--acc)}
+.sh .st{margin-left:auto}
+.tl{list-style:none;margin:0;padding:0;min-height:8px}
+.row{display:grid;grid-template-columns:36px 48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 6px 8px 0;border-bottom:1px solid var(--line);cursor:pointer;transition:background .2s;background:var(--ink)}
+.row:hover{background:var(--ink-3)}
+.row.ph{opacity:.35;outline:1px dashed var(--gold)}
+.grip{width:36px;height:44px;border:0;background:none;cursor:grab;touch-action:none;display:grid;place-items:center;color:var(--muted);border-radius:6px}
+.grip:hover{color:var(--paper);background:var(--ink-3)}
+.grip:disabled{cursor:default;opacity:.25}
+.art{width:48px;height:48px;display:grid;place-items:center}
+.art svg{max-width:100%;max-height:100%;display:block}
+.nm{font:700 17px/1.15 var(--display);text-transform:uppercase;letter-spacing:.02em;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.meta{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:3px;font:12px var(--mono);color:var(--muted)}
+.pts{font:600 16px var(--mono);text-align:right;white-space:nowrap}
+.pts small{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.pts.neg{color:var(--loss)}
+.tag{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.04em;padding:1px 6px;border-radius:4px;border:1px solid currentColor;color:var(--info)}
+.tag.new{color:var(--win)}.tag.mv{color:var(--gold)}
+.row.off .art,.row.off .nm{opacity:.6}
+.empty{padding:14px;border:1px dashed var(--line-2);border-radius:6px;margin:8px 0;font-size:14px;color:var(--muted);text-align:center}
+.ghost{position:fixed;z-index:80;pointer-events:none;box-shadow:0 16px 40px rgb(0 0 0/.55);border:1px solid var(--gold);border-radius:8px;opacity:.95;background:var(--ink-3)}
+.none{padding:28px 0;color:var(--muted);text-align:center}
+
+/* Banners */
+.bk{margin-top:26px}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:14px 10px;margin-top:12px}
+.bgrid figure{margin:0;text-align:center}
+.bgrid svg{width:100%;height:auto;display:block}
+.bgrid figcaption{font:12px var(--mono);color:var(--muted);margin-top:4px}
+.steps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:520px;margin-top:12px}
+.steps3 figure{margin:0;text-align:center}.steps3 svg{width:100%;height:auto}
+.steps3 figcaption{font:12px var(--mono);color:var(--muted)}
+
+/* Changes */
+.chg{list-style:none;margin:12px 0 0;padding:0}
+.chg>li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+.chg .art{width:44px;height:44px}
+.dl{margin:6px 0 0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;font-size:14px}
+.dl dt{font:600 12px var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding-top:2px}
+.dl dd{margin:0}
+del{color:var(--loss);text-decoration-thickness:1px}
+ins{color:var(--win);text-decoration:none}
+.out{margin-top:20px;padding:14px}
+.out pre{margin:10px 0 0;max-height:360px;overflow:auto;font:13px/1.5 var(--mono);white-space:pre-wrap;background:var(--ink-3);padding:12px;border-radius:6px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+textarea,input[type=text],input[type=number],select{width:100%;font:16px var(--serif);background:var(--ink-3);border:1px solid var(--ctl);border-radius:6px;padding:9px 11px}
+input[type=number]{font-family:var(--mono)}
+textarea{min-height:90px;resize:vertical}
+label.f{display:block;margin:14px 0 0}
+label.f>span,.fl{display:block;font:600 12px var(--display);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:5px}
+.was{font:12px var(--mono);color:var(--gold);margin-top:4px}
+.warn{font-size:13px;color:#eec448;margin-top:4px;display:flex;gap:7px;align-items:center}
+
+/* Drawer: bottom sheet on phones, side panel on desktop */
+.scrim{position:fixed;inset:0;z-index:50;background:rgb(0 0 0/.55);opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;z-index:51;background:var(--ink-2);border:1px solid var(--line);box-shadow:0 -10px 40px rgb(0 0 0/.5);transition:transform .45s var(--ease);overflow:auto;overscroll-behavior:contain;
+  left:0;right:0;bottom:0;max-height:90vh;border-radius:16px 16px 0 0;transform:translateY(105%)}
+.drawer.open{transform:none}
+@media(min-width:860px){.drawer{left:auto;top:0;bottom:0;width:500px;max-height:none;border-radius:0;transform:translateX(105%)}}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line-2);margin:10px auto 0}
+@media(min-width:860px){.grab{display:none}}
+.dh{display:flex;gap:14px;align-items:center;padding:14px 18px 10px;position:sticky;top:0;background:var(--ink-2);z-index:2;border-bottom:1px solid var(--line)}
+.dh h3{font-size:24px}
+.dh .close{margin-left:auto}
+.db{padding:6px 18px 28px}
+.pv{display:flex;gap:16px;align-items:flex-end;justify-content:center;padding:14px 0 4px}
+.pv figure{margin:0;text-align:center}.pv figcaption{font:11px var(--mono);color:var(--muted);margin-top:4px}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:6px}
+.pick{position:relative;display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid var(--line-2);border-radius:var(--r);cursor:pointer;background:var(--ink-2);transition:border-color .2s,background .2s;font:600 14px var(--display);text-transform:uppercase;letter-spacing:.04em;min-height:44px}
+.pick input{position:absolute;opacity:0;pointer-events:none}
+.pick:has(input:checked){border-color:var(--gold);background:color-mix(in srgb,var(--gold) 9%,var(--ink-2))}
+.pick:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+.pick .sw{width:12px;height:12px;border-radius:3px;transform:rotate(45deg);flex:none}
+.pick small{display:block;font:400 12px/1.3 var(--serif);text-transform:none;letter-spacing:0;color:var(--muted)}
+.picks.st3{grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))}
+.steps{display:grid;grid-template-columns:70px minmax(0,1fr) 90px;gap:6px 8px;align-items:center}
+.steps b{font:600 12px var(--display);text-transform:uppercase;letter-spacing:.06em}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--gold)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 0}
+.facts div{background:var(--ink-3);border-radius:6px;padding:8px 10px}
+.facts span{display:block;font:600 11px var(--display);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.facts b{font:600 16px var(--mono)}
+.danger{margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}
+.confirm{display:none;margin-top:10px;padding:12px;border:1px solid var(--loss);border-radius:var(--r);font-size:14px}
+.confirm.open{display:block}
+
+/* Toast */
+.toasts{position:fixed;z-index:90;left:50%;bottom:20px;transform:translateX(-50%);display:grid;gap:8px;width:min(92vw,380px)}
+.toast{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--paper);color:var(--ink);border-radius:var(--r);font:600 14px var(--display);text-transform:uppercase;letter-spacing:.04em;box-shadow:0 10px 30px rgb(0 0 0/.45);animation:tin .35s var(--ease)}
+.toast i{width:8px;height:8px;border-radius:50%;background:var(--win);flex:none}
+.toast.out{animation:tout .3s forwards}
+@keyframes tin{from{opacity:0;transform:translateY(12px)}}
+@keyframes tout{to{opacity:0;transform:translateY(8px)}}
+
+.load{margin-top:18px;padding:14px}
+.drop{display:grid;place-items:center;gap:6px;padding:18px;border:1.5px dashed var(--line-2);border-radius:var(--r);text-align:center;cursor:pointer;transition:border-color .2s,background .2s;margin-top:10px}
+.drop.over,.drop:hover{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 6%,transparent)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.drop:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+.lres{margin-top:12px;padding:12px;border-radius:var(--r);border:1px solid var(--line-2);font-size:14px}
+.lres.bad{border-color:var(--loss)}.lres.ok{border-color:var(--gold)}
+.lres ul{margin:6px 0 0;padding-left:20px}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 0 60px;font-size:14px;color:var(--muted)}
+[hidden]{display:none!important}
+.save{margin-top:18px;padding:14px;border-color:var(--gold)}
+.save ul{margin:8px 0 0;padding-left:20px;font-size:14px}
+.save .ok{color:var(--win)}.save .no{color:var(--loss)}
+.looks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin-top:14px}
+.looks label{display:grid;gap:10px;padding:14px;border:1px solid var(--line-2);border-radius:var(--r);background:var(--ink-2);cursor:pointer}
+.looks label:has(input:checked){border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.looks .top{display:flex;align-items:center;gap:8px;font:700 16px var(--display);text-transform:uppercase;letter-spacing:.04em}
+.looks .ld-trophy-shelf{margin:0}
+.prow{display:flex;flex-wrap:wrap;gap:8px}
+.plist{list-style:none;margin:14px 0 0;padding:0}
+.plist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+@media(max-width:600px){.hide-xs{display:none}.row{grid-template-columns:32px 40px minmax(0,1fr) auto;gap:8px}.art{width:40px;height:40px}.grip{width:32px}.steps{grid-template-columns:56px minmax(0,1fr) 76px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hd">
+    <div class="brand"><i></i><span><b>League Desk</b><small>Hardware review</small></span></div>
+    <button class="hbtn rp" id="goChanges"><span class="hide-xs">Changes</span><span class="cnt z" id="hdrCnt">0</span></button>
+    <button class="hbtn pri rp" id="copyTop">Copy changes</button>
+    <button class="hbtn pri rp" id="saveTop" hidden>Save to site</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <div class="kick" id="kick">League of Champs!!</div>
+    <h1>Hardware review</h1>
+    <p id="heroP">Every award and banner the site has today, in catalog order, drawn with the site's own art. Drag a trophy to move it within or between tiers, tap one to edit it or change its status, and add or delete awards. Nothing here touches the site: when you're done, copy your changes and send them to me.</p>
+    <div class="status" id="pills"></div>
+  </div>
+
+  <div class="tabs">
+    <div class="leaf" role="tablist" id="tabs"><span class="lf"></span>
+      <button role="tab" data-k="hardware" aria-selected="true">Hardware</button>
+      <button role="tab" data-k="banners" aria-selected="false">Banners</button>
+      <button role="tab" data-k="pills" aria-selected="false" id="pillsTab" hidden>Player pills</button>
+      <button role="tab" data-k="changes" aria-selected="false">Changes <span class="cnt z" id="tabCnt">0</span></button>
+    </div>
+  </div>
+
+  <section id="v-hardware">
+    <div class="tools">
+      <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search name, rule or cadence" aria-label="Search awards" autocomplete="off"><kbd>/</kbd></div>
+      <div class="leaf" role="tablist" id="sf" aria-label="Status filter"><span class="lf"></span>
+        <button role="tab" data-k="all" aria-selected="true">All</button>
+        <button role="tab" data-k="enabled" aria-selected="false">Enabled</button>
+        <button role="tab" data-k="disabled" aria-selected="false">Paused</button>
+        <button role="tab" data-k="archived" aria-selected="false">Retired</button>
+      </div>
+      <button class="hbtn pri rp" id="add">+ Add award</button>
+      <button class="hbtn rp" id="goLoad">Load JSON</button>
+    </div>
+    <div class="tools" style="margin-top:6px">
+      <span class="fl" style="margin:0">Art</span>
+      <div class="leaf" role="tablist" id="af" aria-label="Art style"><span class="lf"></span>
+        <button role="tab" data-k="pins" aria-selected="true">Pins</button>
+        <button role="tab" data-k="cards" aria-selected="false">Cards</button>
+        <button role="tab" data-k="rings" aria-selected="false">Rings</button>
+      </div>
+      <span class="st"><span class="sd info"></span>The live site uses <b>Enamel pins</b></span>
+    </div>
+    <p class="hint" id="dragHint">Drag the ⠿ handle to reorder, or focus it and use the arrow keys. Points are the Hardware Score each grant adds.</p>
+    <div id="shelves"></div>
+  </section>
+
+  <section id="v-banners" hidden>
+    <p class="note" style="margin-top:18px">The four banner awards and every banner hung on the site today. Banners are drawn from results, so they can't be edited here, but each banner award's name, tier, rule and status can: tap <b>Edit award</b>. Notes on banner looks go in the notes on the Changes tab.</p>
+    <div class="bk panel" style="padding:14px">
+      <h2>How banners step up</h2>
+      <p class="note">League banners change with the owner's league title count. A division banner is one per owner and division: the newest title on top, earlier years along the bottom, and its look follows the titles on it. Titles 1–2 are standard; 3–4 add a laurel, a double border and fringe; 5 and on add a crown on deeper felt.</p>
+      <div class="steps3" id="stepsDemo"></div>
+    </div>
+    <div id="bannerKinds"></div>
+  </section>
+
+  <section id="v-pills" hidden>
+    <p class="note" style="margin-top:18px">The pills on player pages' trophy shelves. The whole site uses one look; pick one and press <b>Save to site</b>. The awards themselves (name, tier, rule, status) are edited on the Hardware tab like any other.</p>
+    <div class="looks" id="looks"></div>
+    <h2 style="margin-top:24px">Player awards</h2>
+    <ul class="plist" id="plist"></ul>
+  </section>
+
+  <section id="v-changes" hidden>
+    <div class="save panel" id="savePanel" hidden>
+      <div class="btns"><h2 style="margin-right:auto">Save to site</h2><button class="hbtn pri rp" id="saveGo">Save to site</button></div>
+      <p class="note" style="margin:6px 0 0">Applies every change below to the live awards: names, tiers, points, steps, cadence, rules, status, order and the player pill look. New awards, deletions, the Milestone tier and no-stack groups need code, so they're listed back to you and left for Claude. Earned trophies are never touched. Every change goes in the audit log.</p>
+      <div id="saveRes"></div>
+    </div>
+    <div class="load panel" id="loadPanel">
+      <div class="btns"><h2 style="margin-right:auto">Load a list</h2></div>
+      <p class="note" style="margin:6px 0 0">Upload a JSON list (this page's “Copy full list” output, or a file in the awards-spec.json shape) to pick up where you left off. It's checked first, and nothing changes until you confirm.</p>
+      <label class="drop" id="drop"><input type="file" id="file" accept=".json,application/json,text/plain"><b style="font:700 16px var(--display);text-transform:uppercase;letter-spacing:.04em">Choose a JSON file</b><span class="muted" style="font-size:14px">or drop it here</span></label>
+      <details style="margin-top:10px"><summary class="fl" style="cursor:pointer;min-height:32px">Or paste JSON</summary><textarea id="paste" rows="5" placeholder='{"awards": [ ... ]}' style="font:13px var(--mono)"></textarea><div class="btns" style="margin-top:8px"><button class="hbtn rp" id="pasteGo">Check pasted JSON</button></div></details>
+      <div id="lres" hidden></div>
+    </div>
+    <div class="status" id="chgPills" style="margin-top:18px"></div>
+    <ul class="chg" id="chgList"></ul>
+    <div class="panel" style="margin-top:18px;padding:14px"><h2>League rules</h2><p class="note" style="margin:4px 0 0">Rules that cover several awards: no-stack groups (in a week, only the largest penalty in the group counts) and how milestone step points add up. Set an award's group in its editor.</p><div id="rules"></div></div>
+    <label class="f"><span>Notes for Claude (anything else, including banners)</span><textarea id="notes" placeholder="e.g. Make the East banner a darker red"></textarea></label>
+    <div class="out panel">
+      <div class="btns"><h2 style="margin-right:auto">What you'll send</h2>
+        <button class="hbtn pri rp" id="copyText">Copy change list</button>
+        <button class="hbtn rp" id="copyJson">Copy full list (JSON)</button>
+      </div>
+      <p class="note" style="margin:6px 0 0">Paste the change list into the chat. The JSON is the whole edited list, every award in order, for when you've changed a lot.</p>
+      <pre id="preview"></pre>
+    </div>
+    <div class="danger">
+      <button class="hbtn neg rp" id="resetAll">Start over</button>
+      <div class="confirm" id="resetConfirm">Throw away every change and go back to the site's current list? <div class="btns" style="margin-top:10px"><button class="hbtn neg rp" id="resetYes">Yes, start over</button><button class="hbtn rp" id="resetNo">Keep my changes</button></div></div>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap" id="foot"></div></footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle"><div class="grab"></div><div id="dBody"></div></aside>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>/*__ART__*/</script>
+<script>
+{
+const D = /*__DATA__*/null;
+const { renderStyled, renderBanner, BANNER_AWARDS } = HW;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const TIERS = Object.keys(D.tiers).sort((a, b) => D.tiers[a].rank - D.tiers[b].rank);
+const TL = (t) => D.tiers[t]?.label ?? t;
+const ST = { enabled: ["pos", "Enabled", "Grants as normal"], disabled: ["warn", "Paused", "No new grants; holders keep it"], archived: ["neu", "Retired", "Leaves the catalog; holders keep it, marked retired"] };
+const FIELDS = ["name", "tier", "points", "steps", "stepMode", "cadence", "rule", "status", "stackGroup"];
+const FL = { name: "Name", tier: "Tier", points: "Points", steps: "Steps", stepMode: "Step points", cadence: "Cadence", rule: "Rule", status: "Status", stackGroup: "No-stack group" };
+const SM = { each: "each step adds its points (site today)", total: "running totals (Gold = the whole ladder)" };
+const artTier = (t) => D.tiers[t]?.art || (D.tiers[t] ? t : "bench");
+const plab = (n) => (!n ? "" : n < 0 ? "−" + -n : "+" + n);
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const ORIG = new Map(D.awards.map((a) => [a.id, a]));
+const KEY = "ld-hardware-review-" + D.snapshot;
+let uidN = 0;
+
+// State: the working list (always grouped by tier, in order), deleted ids, notes.
+const fresh = () => ({ awards: clone(D.awards), deleted: [], notes: "", why: {}, touched: [], groups: [], stepMode: null, extra: {}, pillLook: null });
+const LIVE = !!D.live;
+const pillChanged = () => LIVE && D.pills && S.pillLook && S.pillLook !== D.pills.look;
+let S = fresh();
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && Array.isArray(s.awards)) S = { ...fresh(), ...s }; } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const norm = () => { S.awards = TIERS.flatMap((t) => S.awards.filter((a) => a.tier === t)); };
+const get = (id) => S.awards.find((a) => a.id === id);
+
+/* Art */
+function art(a, style, w) {
+  const k = BANNER_AWARDS[a.id];
+  const uid = "u" + uidN++;
+  if (k) return renderBanner({ kind: k.kind, division: k.division, league: D.league }, { uid, motion: false });
+  const state = a.status === "archived" ? "retired" : a.status === "disabled" ? "paused" : "earned";
+  const pts = a.steps?.length ? plab(a.steps[a.steps.length - 1].points) : plab(a.points);
+  return renderStyled(style, { awardId: a.id, tier: artTier(a.tier), name: a.name || "New award", pts, step: null, state, animate: false, uid,
+    small: style === "rings" && w < 56, bandText: w >= 120, founder: a.tier === "founder" ? { since: D.firstSeason, seasons: D.seasons } : undefined });
+}
+
+/* Diff against the site's list */
+const nz = (f, v) => (f === "steps" ? (v?.length ? v : null) : v === undefined || v === "" ? null : v);
+const same = (f, x, y) => JSON.stringify(nz(f, x)) === JSON.stringify(nz(f, y));
+function diffOf(a) {
+  const o = ORIG.get(a.id); if (!o || a.added) return null;
+  const d = {}; for (const f of FIELDS) if (!same(f, o[f], a[f])) d[f] = [o[f], a[f]]; return d;
+}
+// Within each tier, awards off the longest run still in their old order are the ones that moved.
+function movedSet() {
+  const m = new Set();
+  for (const t of TIERS) {
+    const cur = S.awards.filter((a) => a.tier === t && ORIG.get(a.id)?.tier === t && !a.added);
+    // Heaviest run still in the old order; awards you moved weigh a little less, so they are the ones reported.
+    const idx = cur.map((a) => ORIG.get(a.id).order), w = cur.map((a) => (S.touched?.includes(a.id) ? 1 : 1.001)), n = idx.length;
+    const best = w.slice(), prev = Array(n).fill(-1);
+    for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) if (idx[j] < idx[i] && best[j] + w[i] > best[i]) { best[i] = best[j] + w[i]; prev[i] = j; }
+    let k = n ? best.indexOf(Math.max(...best)) : -1; const keep = new Set();
+    while (k >= 0) { keep.add(k); k = prev[k]; }
+    cur.forEach((a, i) => { if (!keep.has(i)) m.add(a.id); });
+  }
+  return m;
+}
+const touch = (id) => { S.touched = [...new Set([...(S.touched || []), id])]; };
+function changes() {
+  const mv = movedSet(), list = [];
+  for (const a of S.awards) {
+    if (a.added) { list.push({ a, kind: "added" }); continue; }
+    const d = diffOf(a); const moved = mv.has(a.id);
+    if (Object.keys(d).length || moved) list.push({ a, kind: "edited", d, moved });
+  }
+  for (const id of S.deleted) list.push({ a: ORIG.get(id), kind: "deleted" });
+  return list;
+}
+
+/* Ripple + toast */
+document.addEventListener("pointerdown", (e) => {
+  const b = e.target.closest(".rp"); if (!b || reduce) return;
+  const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height) * 2, sp = document.createElement("span");
+  sp.className = "rip"; sp.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s / 2}px;top:${e.clientY - r.top - s / 2}px`;
+  b.append(sp); setTimeout(() => sp.remove(), 600);
+});
+function toast(msg) {
+  const t = document.createElement("div"); t.className = "toast"; t.innerHTML = `<i></i><span>${esc(msg)}</span>`;
+  $("#toasts").append(t); setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 320); }, 2400);
+}
+
+/* Leaf tabs */
+function leaf(root, onPick) {
+  const lf = $(".lf", root), btns = [...root.querySelectorAll("button")];
+  const place = () => { const b = btns.find((x) => x.getAttribute("aria-selected") === "true"); if (!b || !b.offsetWidth) return; lf.style.width = b.offsetWidth + "px"; lf.style.transform = `translateX(${b.offsetLeft - 3}px)`; };
+  const pick = (b) => { btns.forEach((x) => x.setAttribute("aria-selected", x === b)); place(); onPick(b.dataset.k); };
+  btns.forEach((b, k) => {
+    b.addEventListener("click", () => pick(b));
+    b.addEventListener("keydown", (e) => { const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (d) { const n = btns[(k + d + btns.length) % btns.length]; n.focus(); pick(n); } });
+  });
+  new ResizeObserver(place).observe(root); document.fonts?.ready.then(place);
+  return { pick: (k) => pick(btns.find((b) => b.dataset.k === k)), place };
+}
+
+/* Shelves */
+let style = D.liveStyle, filter = "all", query = "";
+const hl = (txt) => { const e = esc(txt); if (!query) return e; const k = txt.toLowerCase().indexOf(query); return k < 0 ? e : esc(txt.slice(0, k)) + "<mark>" + esc(txt.slice(k, k + query.length)) + "</mark>" + esc(txt.slice(k + query.length)); };
+const ptsCell = (a) => a.steps?.length ? `${a.steps.map((s) => plab(s.points)).join(" / ")}<small>${a.stepMode === "total" ? "running total" : "per step"}</small>` : (a.points ? plab(a.points) : `<small>no points</small>`);
+function rowHtml(a, mv) {
+  const d = diffOf(a), [dot, word] = ST[a.status];
+  const tags = (a.added ? `<span class="tag new">New</span>` : "") + (d && Object.keys(d).length ? `<span class="tag">Edited</span>` : "") + (mv.has(a.id) || (d && d.tier) ? `<span class="tag mv">Moved</span>` : "") + (a.stackGroup ? `<span class="tag" style="color:var(--loss)" title="Doesn't stack with others in this group">No-stack · ${esc(a.stackGroup)}</span>` : "");
+  const won = a.added ? "not built yet" : a.won[0] ? `won ${a.won[0]}× · ${a.won[1]} owner${a.won[1] === 1 ? "" : "s"}` : "never won yet";
+  const locked = filter !== "all" || query;
+  return `<li class="row${a.status !== "enabled" ? " off" : ""}" data-id="${esc(a.id)}">
+    <button class="grip" aria-label="Move ${esc(a.name)} (arrow keys)" ${locked ? "disabled" : ""}><svg width="14" height="20" viewBox="0 0 14 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1.6"/><circle cx="10" cy="4" r="1.6"/><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="4" cy="16" r="1.6"/><circle cx="10" cy="16" r="1.6"/></svg></button>
+    <span class="art" aria-hidden="true">${art(a, style, 48)}</span>
+    <div><div class="nm">${hl(a.name || "New award")}${tags}</div>
+      <div class="meta"><span class="st"><span class="sd ${dot}"></span>${word}</span><span>${hl(a.cadence)}</span><span>${won}</span></div></div>
+    <div class="pts${a.points < 0 ? " neg" : ""}">${ptsCell(a)}</div></li>`;
+}
+function renderShelves() {
+  const mv = movedSet();
+  const show = (a) => (filter === "all" || a.status === filter) && (!query || [a.name, a.rule, a.cadence, a.id, TL(a.tier)].some((x) => String(x).toLowerCase().includes(query)));
+  let shown = 0;
+  $("#shelves").innerHTML = TIERS.map((t) => {
+    const all = S.awards.filter((a) => a.tier === t), vis = all.filter(show); shown += vis.length;
+    if (!vis.length && (filter !== "all" || query)) return "";
+    const pts = all.filter((a) => a.points).map((a) => a.points);
+    const range = pts.length ? (Math.min(...pts) === Math.max(...pts) ? plab(pts[0]) : `${plab(Math.max(...pts))} to ${plab(Math.min(...pts))}`) : "no points";
+    return `<div class="shelf" style="--acc:${D.tiers[t].accent}"><div class="sh"><span class="sw"></span><h2>${esc(TL(t))}</h2>${D.tiers[t].proposed ? `<span class="tag new">New tier</span>` : ""}<span class="st"><b>${all.length}</b> award${all.length === 1 ? "" : "s"} · ${range}</span></div>
+      <ul class="tl" data-tier="${t}">${vis.map((a) => rowHtml(a, mv)).join("") || `<li class="empty">No awards in ${esc(TL(t))}. Drag one here.</li>`}</ul></div>`;
+  }).join("") || `<p class="none">No award matches “${esc(query)}”.</p>`;
+  $("#dragHint").textContent = filter !== "all" || query ? "Clear the search and status filter to drag awards." : "Drag the ⠿ handle to reorder or move to another tier, or focus it and use the arrow keys. Tap an award to edit it.";
+}
+
+/* Pills, counts */
+function renderPills() {
+  const c = { enabled: 0, disabled: 0, archived: 0 }; S.awards.forEach((a) => c[a.status]++);
+  const nb = Object.values(D.banners).reduce((s, l) => s + l.length, 0);
+  $("#pills").innerHTML = `<span class="st"><b>${S.awards.length}</b> awards in ${TIERS.length} tiers</span>` +
+    Object.entries(ST).map(([k, [dot, w]]) => `<span class="st"><span class="sd ${dot}"></span>${w} <b>${c[k]}</b></span>`).join("") +
+    `<span class="st"><span class="sd info"></span>Banners hung <b>${nb}</b></span>`;
+  const n = changes().length + rulesCount() + (pillChanged() ? 1 : 0);
+  for (const el of [$("#hdrCnt"), $("#tabCnt")]) { el.textContent = n; el.classList.toggle("z", !n); }
+}
+
+/* Drag to reorder (pointer: mouse, pen and touch) */
+let drag = null;
+document.addEventListener("pointerdown", (e) => {
+  const g = e.target.closest("#shelves .grip"); if (!g || g.disabled) return;
+  e.preventDefault(); const li = g.closest("li"), r = li.getBoundingClientRect();
+  const ghost = li.cloneNode(true); ghost.classList.add("ghost"); ghost.style.cssText = `width:${r.width}px;left:${r.left}px;top:${r.top}px`;
+  document.body.append(ghost); li.classList.add("ph");
+  drag = { li, ghost, dy: e.clientY - r.top, x: r.left + 60, from: li.closest("ul").dataset.tier, id: li.dataset.id };
+});
+addEventListener("pointermove", (e) => {
+  if (!drag) return; e.preventDefault();
+  drag.ghost.style.top = e.clientY - drag.dy + "px";
+  if (e.clientY < 120) scrollBy(0, -14); else if (e.clientY > innerHeight - 60) scrollBy(0, 14);
+  const el = document.elementFromPoint(drag.x, e.clientY);
+  const row = el?.closest("#shelves li.row"), ul = el?.closest("#shelves ul.tl");
+  if (row && row !== drag.li) { const rr = row.getBoundingClientRect(); row.parentNode.insertBefore(drag.li, e.clientY > rr.top + rr.height / 2 ? row.nextSibling : row); }
+  else if (!row && ul && !ul.contains(drag.li)) { ul.querySelector(".empty")?.remove(); ul.append(drag.li); }
+}, { passive: false });
+addEventListener("pointerup", () => {
+  if (!drag) return; const { ghost, id, from } = drag; drag = null; ghost.remove();
+  const ids = [...document.querySelectorAll("#shelves ul.tl")].flatMap((ul) => [...ul.querySelectorAll("li.row")].map((li) => [li.dataset.id, ul.dataset.tier]));
+  S.awards = ids.map(([i, t]) => { const a = get(i); a.tier = t; return a; });
+  touch(id); const a = get(id); if (a.tier !== from) toast(`${a.name} moved to ${TL(a.tier)}`);
+  commit();
+});
+function moveBy(id, dir) {
+  norm(); touch(id); const i = S.awards.findIndex((a) => a.id === id), a = S.awards[i], n = S.awards[i + dir];
+  if (n && n.tier === a.tier) { S.awards[i] = n; S.awards[i + dir] = a; }
+  else { const ti = TIERS.indexOf(a.tier) + dir; if (ti < 0 || ti >= TIERS.length) return false;
+    S.awards.splice(i, 1); a.tier = TIERS[ti]; const block = S.awards.map((x, k) => x.tier === a.tier ? k : -1).filter((k) => k >= 0);
+    const at = dir < 0 ? (block.length ? block[block.length - 1] + 1 : S.awards.findIndex((x) => TIERS.indexOf(x.tier) > ti)) : (block.length ? block[0] : S.awards.findIndex((x) => TIERS.indexOf(x.tier) > ti));
+    S.awards.splice(at < 0 ? S.awards.length : at, 0, a); toast(`${a.name} moved to ${TL(a.tier)}`); }
+  return true;
+}
+$("#shelves").addEventListener("keydown", (e) => {
+  const g = e.target.closest(".grip"); if (!g || !/ArrowUp|ArrowDown/.test(e.key)) return;
+  e.preventDefault(); const id = g.closest("li").dataset.id;
+  if (moveBy(id, e.key === "ArrowUp" ? -1 : 1)) { commit(); document.querySelector(`#shelves li[data-id="${CSS.escape(id)}"] .grip`)?.focus(); }
+});
+$("#shelves").addEventListener("click", (e) => { if (e.target.closest(".grip")) return; const li = e.target.closest("li.row"); if (li) openSheet(li.dataset.id, li); });
+
+/* Bottom sheet editor */
+let cur = null, lastFocus = null;
+const pos = (a) => { const l = S.awards.filter((x) => x.tier === a.tier); return [l.indexOf(a) + 1, l.length]; };
+const was = (a, f) => { const o = ORIG.get(a.id); if (!o || a.added || same(f, o[f], a[f])) return ""; const v = o[f];
+  const t = fmtV(f, v);
+  return `<div class="was">Was: ${esc(String(t).length > 160 ? String(t).slice(0, 160) + "…" : t)}</div>`; };
+function sheetHtml(a) {
+  const [p, n] = pos(a), o = ORIG.get(a.id), isB = !!BANNER_AWARDS[a.id];
+  const neg = a.tier === "waiverwire" ? (a.points > 0 || a.steps?.some((s) => s.points > 0)) : (a.points < 0 && a.tier !== "waiverwire");
+  return `<div class="dh"><div><div class="kick" id="dKick">${esc(TL(a.tier))} · ${p} of ${n}</div><h3 id="dTitle">${esc(a.name || "New award")}</h3><div class="muted" style="font:12px var(--mono)">${esc(a.id)}</div></div><button class="hbtn close rp" aria-label="Close">Done</button></div>
+  <div class="db">
+    <div class="pv" id="pv"></div>
+    ${o && !a.added ? `<div class="facts"><div><span>Times won</span><b>${a.won[0]}</b></div><div><span>Owners</span><b>${a.won[1]}</b></div><div><span>Uses</span><b style="font-size:12px">${esc(a.data.join(", ").toLowerCase() || "—")}</b></div></div>` : `<p class="note" style="margin:10px 0 0"><span class="sd info"></span> New award: it needs a code rule before it can be granted. Describe the rule exactly.</p>`}
+    <label class="f"><span>Name</span><input type="text" data-f="name" value="${esc(a.name)}" maxlength="40">${was(a, "name")}</label>
+    ${a.added ? `<label class="f"><span>Id (used in links)</span><input type="text" data-f="id" value="${esc(a.id)}"><div class="warn" id="idWarn" hidden><span class="sd warn"></span><span></span></div></label>` : ""}
+    <div class="f" style="margin-top:14px"><span class="fl">Status</span><div class="picks st3" role="radiogroup">${Object.entries(ST).map(([k, [dot, w, h]]) => `<label class="pick"><input type="radio" name="status" value="${k}" ${a.status === k ? "checked" : ""}><span class="sd ${dot}"></span><span>${w}<small>${h}</small></span></label>`).join("")}</div>${was(a, "status")}</div>
+    <div class="f" style="margin-top:14px"><span class="fl">Tier</span><div class="picks" role="radiogroup">${TIERS.map((t) => `<label class="pick"><input type="radio" name="tier" value="${t}" ${a.tier === t ? "checked" : ""}><span class="sw" style="background:${D.tiers[t].accent}"></span>${esc(TL(t))}</label>`).join("")}</div>${was(a, "tier")}</div>
+    <div class="f" style="margin-top:14px"><span class="fl">Position in ${esc(TL(a.tier))}</span><div class="btns"><button class="hbtn rp" data-mv="-1" ${p === 1 && a.tier === TIERS[0] ? "disabled" : ""}>▲ Move up</button><button class="hbtn rp" data-mv="1" ${p === n && a.tier === TIERS[TIERS.length - 1] ? "disabled" : ""}>▼ Move down</button><span class="st">${p} of ${n}</span></div></div>
+    ${a.steps?.length ? `<div class="f" style="margin-top:14px"><span class="fl">Milestone steps (each step is its own grant)</span><div class="steps">${a.steps.map((s, i) => `<b>${["Bronze", "Silver", "Gold"][i]}</b><input type="text" data-step="${i}" data-k="label" value="${esc(s.label)}" aria-label="${["Bronze", "Silver", "Gold"][i]} label"><input type="number" step="1" data-step="${i}" data-k="points" value="${s.points}" aria-label="${["Bronze", "Silver", "Gold"][i]} points">`).join("")}</div>${was(a, "steps")}</div>`
+      : `<label class="f"><span>Points per grant${isB || a.tier === "founder" ? " (banners and Founder awards usually 0)" : ""}</span><input type="number" step="1" data-f="points" value="${a.points}">${was(a, "points")}</label>`}
+    ${neg ? `<div class="warn"><span class="sd warn"></span>${a.tier === "waiverwire" ? "Waiver Wire awards take points away: use a negative number." : "Negative points are usually only for Waiver Wire."}</div>` : ""}
+    ${isB ? "" : `<label class="chk"><input type="checkbox" id="ladder" ${a.steps?.length ? "checked" : ""}>Milestone ladder (bronze, silver, gold steps)</label>`}
+    ${a.steps?.length ? `<div class="f" style="margin-top:6px"><span class="fl">Step points</span><div class="picks st3" role="radiogroup">${Object.entries(SM).map(([k, h]) => `<label class="pick"><input type="radio" name="stepMode" value="${k}" ${(a.stepMode || "each") === k ? "checked" : ""}><span>${k === "each" ? "Each adds" : "Running total"}<small>${esc(h)}</small></span></label>`).join("")}</div>${was(a, "stepMode")}</div>` : ""}
+    ${a.points < 0 || a.stackGroup ? `<label class="f"><span>No-stack group (only the largest penalty in a group counts in a week)</span><select id="stackGroup"><option value="">None</option>${S.groups.map((g) => `<option value="${esc(g.group)}" ${a.stackGroup === g.group ? "selected" : ""}>${esc(g.group)}</option>`).join("")}</select>${was(a, "stackGroup")}${S.groups.length ? "" : `<div class="hint">Add groups on the Changes tab.</div>`}</label>` : ""}
+    <label class="f"><span>Cadence</span><input type="text" data-f="cadence" value="${esc(a.cadence)}" list="cads">${was(a, "cadence")}</label>
+    <label class="f"><span>Rule, exactly as the site shows it</span><textarea data-f="rule" rows="4">${esc(a.rule)}</textarea>${was(a, "rule")}</label>
+    ${a.note ? `<p class="note">Note in the spec: ${esc(a.note)}</p>` : ""}
+    <label class="f"><span>Why (optional, for Claude)</span><textarea id="why" rows="2" placeholder="Anything I should know about this change">${esc(S.why[a.id] || "")}</textarea></label>
+    <div class="danger btns">
+      ${o && !a.added && Object.keys(diffOf(a)).length ? `<button class="hbtn rp" id="revert">Undo changes to this award</button>` : ""}
+      <button class="hbtn neg rp" id="del">Delete award</button>
+    </div>
+    <div class="confirm" id="delConfirm">${a.added ? "Remove this new award?" : `Delete ${esc(a.name)}? ${a.won[0] ? `It has been won ${a.won[0]} times; deleting it would take those trophies off the site. Retiring keeps them.` : "It has never been won."}`}
+      <div class="btns" style="margin-top:10px"><button class="hbtn neg rp" id="delYes">Yes, delete</button>${a.added ? "" : `<button class="hbtn rp" id="retire">Retire instead</button>`}<button class="hbtn rp" id="delNo">Keep it</button></div></div>
+    <datalist id="cads">${[...new Set(D.awards.map((x) => x.cadence))].map((c) => `<option value="${esc(c)}">`).join("")}</datalist>
+  </div>`;
+}
+function preview(a) {
+  const pv = $("#pv"); if (!pv) return;
+  const isB = !!BANNER_AWARDS[a.id];
+  pv.innerHTML = isB ? `<figure style="width:110px">${art(a, "cards", 110)}<figcaption>Catalog banner</figcaption></figure>`
+    : [["pins", 120, "Pin (live)"], ["cards", 110, "Card"], ["rings", 96, "Ring"]].map(([s, w, l]) => `<figure style="width:${w}px">${art(a, s, w)}<figcaption>${l}</figcaption></figure>`).join("");
+  $("#dTitle").textContent = a.name || "New award"; const [p, n] = pos(a); $("#dKick").textContent = `${TL(a.tier)} · ${p} of ${n}`;
+}
+function openSheet(id, from) {
+  cur = id; lastFocus = from || lastFocus || document.activeElement; const a = get(id);
+  $("#dBody").innerHTML = sheetHtml(a); preview(a);
+  const d = $("#drawer");
+  if (!d.classList.contains("open")) { $("#scrim").classList.add("open"); d.classList.add("open"); document.body.style.overflow = "hidden"; setTimeout(() => $(".close", d).focus(), 60); }
+}
+function closeSheet() { cur = null; $("#scrim").classList.remove("open"); $("#drawer").classList.remove("open"); document.body.style.overflow = ""; lastFocus?.isConnected ? lastFocus.focus() : document.querySelector(`#shelves li[data-id] .grip`)?.focus(); }
+$("#scrim").onclick = closeSheet;
+const reopen = (focusSel) => { const y = $("#drawer").scrollTop; openSheet(cur); $("#drawer").scrollTop = y; if (focusSel) $(focusSel, $("#drawer"))?.focus(); };
+$("#drawer").addEventListener("input", (e) => {
+  const a = get(cur); if (!a) return; const t = e.target;
+  if (t.id === "why") { const v = t.value.trim(); if (v) S.why[a.id] = v; else delete S.why[a.id]; save(); return; }
+  if (t.dataset.f === "id") {
+    const v = t.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"); const clash = v !== a.id && (get(v) || ORIG.has(v));
+    const w = $("#idWarn"); w.hidden = !clash && !!v; $("span:last-child", w).textContent = !v ? "An id is needed." : "That id is already used.";
+    if (v && !clash) { if (S.why[a.id]) { S.why[v] = S.why[a.id]; delete S.why[a.id]; } a.id = v; cur = v; a.idSet = true; } commit(true); return;
+  }
+  if (t.dataset.f) {
+    const f = t.dataset.f; a[f] = f === "points" ? Math.trunc(Number(t.value) || 0) : t.value;
+    if (f === "name" && a.added && !a.idSet) { const base = a.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "new-award"; let v = base, k = 2; while (v !== a.id && (get(v) || ORIG.has(v))) v = base + "-" + k++; if (S.why[a.id]) { S.why[v] = S.why[a.id]; delete S.why[a.id]; } a.id = v; cur = v; const idIn = $('[data-f="id"]'); if (idIn) idIn.value = v; }
+    commit(true); preview(a); return;
+  }
+  if (t.dataset.step) { const s = a.steps[+t.dataset.step]; s[t.dataset.k] = t.dataset.k === "points" ? Math.trunc(Number(t.value) || 0) : t.value; a.points = a.steps[a.steps.length - 1].points; commit(true); preview(a); }
+});
+$("#drawer").addEventListener("change", (e) => {
+  const a = get(cur); if (!a) return; const t = e.target;
+  if (t.name === "stepMode") { a.stepMode = t.value === "each" ? null : t.value; commit(); reopen(`input[name=stepMode][value=${t.value}]`); return; }
+  if (t.id === "stackGroup") { a.stackGroup = t.value || null; commit(); reopen("#stackGroup"); return; }
+  if (t.name === "status") { a.status = t.value; commit(); reopen(`input[name=status][value=${t.value}]`); toast(`${a.name}: ${ST[t.value][1]}`); }
+  if (t.name === "tier") { const block = S.awards.filter((x) => x.tier === t.value); S.awards.splice(S.awards.indexOf(a), 1); a.tier = t.value; S.awards.splice(block.length ? S.awards.indexOf(block[block.length - 1]) + 1 : S.awards.length, 0, a); commit(); reopen(`input[name=tier][value=${t.value}]`); }
+  if (t.id === "ladder") { if (t.checked) { const g = a.points || 10; a.steps = [{ label: "Bronze", points: Math.round(g / 3) || 1 }, { label: "Silver", points: Math.round(g * 2 / 3) || 2 }, { label: "Gold", points: g }]; } else { a.steps = null; } commit(); reopen("#ladder"); }
+});
+$("#drawer").addEventListener("click", (e) => {
+  const a = get(cur); const b = e.target.closest("button"); if (!b || !a) return;
+  if (b.classList.contains("close")) closeSheet();
+  else if (b.dataset.mv) { if (moveBy(a.id, +b.dataset.mv)) { commit(); reopen(`[data-mv="${b.dataset.mv}"]`); } }
+  else if (b.id === "revert") { const o = clone(ORIG.get(a.id)); FIELDS.forEach((f) => (a[f] = o[f])); norm(); commit(); reopen(); toast(`${a.name} back to the site's version`); }
+  else if (b.id === "del") { $("#delConfirm").classList.add("open"); $("#delNo").focus(); }
+  else if (b.id === "delNo") $("#delConfirm").classList.remove("open");
+  else if (b.id === "retire") { a.status = "archived"; commit(); reopen(); toast(`${a.name}: Retired`); }
+  else if (b.id === "delYes") { S.awards = S.awards.filter((x) => x !== a); if (!a.added) S.deleted.push(a.id); delete S.why[a.id]; const nm = a.name; closeSheet(); commit(); toast(`${nm} deleted`); }
+});
+/* Swipe the sheet down to close (phones) */
+{ let y0 = null; const d = $("#drawer");
+  d.addEventListener("touchstart", (e) => { if (d.scrollTop <= 0 && !e.target.closest("input,textarea")) y0 = e.touches[0].clientY; }, { passive: true });
+  d.addEventListener("touchmove", (e) => { if (y0 != null) { const dy = e.touches[0].clientY - y0; if (dy > 0) d.style.transform = `translateY(${dy}px)`; } }, { passive: true });
+  d.addEventListener("touchend", (e) => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; d.style.transform = ""; y0 = null; if (dy > 110) closeSheet(); }); }
+
+$("#add").onclick = (e) => {
+  let k = 1; while (get("new-award-" + k)) k++;
+  const a = { id: "new-award-" + k, name: "", tier: "bench", points: 2, steps: null, cadence: "Season · Once a season", rule: "", status: "enabled", data: [], note: "", won: [0, 0], added: true };
+  S.awards.push(a); norm(); commit(); openSheet(a.id, e.currentTarget); setTimeout(() => $('[data-f="name"]')?.focus(), 80);
+};
+
+/* Banners */
+const BK = [["champion-banner", "League champions"], ["division-banner-east", "East division"], ["division-banner-west", "West division"], ["founder-banner", "Founding members"]];
+function renderBanners() {
+  const ch = D.banners["champion-banner"] || [];
+  const SAMPLE = { kind: "champion", year: 2020, team: "Team", owner: "Owner", record: "10-4", seed: 1, titleNo: 1 };
+  const pickT = (lo, hi) => ch.find((b) => b.titleNo >= lo && b.titleNo <= hi);
+  $("#stepsDemo").innerHTML = [[1, 2, "Titles 1–2"], [3, 4, "Titles 3–4"], [5, 99, "Title 5 and on"]].map(([lo, hi, l]) => {
+    const b = pickT(lo, hi) || { ...(ch[0] || SAMPLE), titleNo: lo };
+    return `<figure>${renderBanner({ ...b, league: D.league, titleNo: lo === 5 ? 5 : b.titleNo }, { uid: "s" + uidN++, motion: false })}<figcaption>${l}${pickT(lo, hi) ? "" : " (sample)"}</figcaption></figure>`;
+  }).join("");
+  $("#bannerKinds").innerHTML = BK.map(([id, label]) => {
+    const a = get(id), list = D.banners[id] || [];
+    const head = a ? `<span class="st"><span class="sd ${ST[a.status][0]}"></span>${ST[a.status][1]} · ${esc(TL(a.tier))}</span>` : `<span class="st"><span class="sd neg"></span>Deleted in your changes</span>`;
+    return `<div class="bk"><div class="sh" style="--acc:${a ? D.tiers[a.tier].accent : "var(--line-2)"}"><span class="sw"></span><h2>${esc(a?.name || ORIG.get(id).name)}</h2><span class="st"><b>${list.length}</b> hung · ${label}</span>${head}${a ? `<button class="hbtn rp" data-edit="${id}">Edit award</button>` : ""}</div>
+      <p class="note" style="margin:8px 0 0">${esc(a?.rule || ORIG.get(id).rule)}</p>
+      <div class="bgrid">${list.map((b) => `<figure>${renderBanner({ ...b, league: D.league }, { uid: "b" + uidN++, motion: false })}<figcaption>${b.year}${b.kind === "founder" ? " · " + esc(b.owner.split(" ")[0]) : ""}</figcaption></figure>`).join("")}</div></div>`;
+  }).join("");
+}
+$("#bannerKinds").addEventListener("click", (e) => { const b = e.target.closest("[data-edit]"); if (b) openSheet(b.dataset.edit, b); });
+
+/* Changes */
+const fmtV = (f, v) => f === "stepMode" ? SM[v || "each"] : f === "stackGroup" ? (v || "none") : f === "tier" ? TL(v) : f === "status" ? ST[v][1] : f === "points" ? (plab(v) || "0") : f === "steps" ? (v ? v.map((s) => `${s.label} ${plab(s.points)}`).join(", ") : "none") : String(v ?? "");
+/* League rules: anti-stacking groups (members are the awards whose stackGroup names them) and the default step mode */
+const members = (g) => S.awards.filter((a) => a.stackGroup === g).map((a) => a.id);
+const MODES = { maxPenaltyOnly: "Only the largest penalty counts" };
+function rulesCount() { return S.groups.length + (S.stepMode ? 1 : 0) + Object.keys(S.extra || {}).length; }
+function rulesText() {
+  const out = [];
+  if (S.stepMode) out.push(`- Milestone step points, league default: ${SM[S.stepMode] || S.stepMode}`);
+  S.groups.forEach((g) => out.push(`- No-stack group "${g.group}" (${g.mode}): ${members(g.group).map((id) => get(id)?.name || id).join(", ") || "no awards yet"}.${g.rule ? ` Rule: "${g.rule}"` : ""}`));
+  Object.entries(S.extra || {}).forEach(([k, v]) => out.push(`- ${k}: ${JSON.stringify(v)}`));
+  return out;
+}
+function renderRules() {
+  const box = $("#rules"); if (!box) return;
+  box.innerHTML = `${S.stepMode ? `<p style="margin:8px 0 0"><span class="sd info"></span> Step points default: <b>${esc(SM[S.stepMode] || S.stepMode)}</b> <button class="hbtn rp" id="smClear" style="height:32px">Remove</button></p>` : ""}
+    ${S.groups.map((g, i) => `<div class="panel" style="padding:10px 12px;margin-top:10px"><div class="btns"><b style="font:700 16px var(--display);text-transform:uppercase;margin-right:auto">${esc(g.group)}</b><span class="st">${esc(MODES[g.mode] || g.mode)}</span><button class="hbtn neg rp" data-gdel="${i}" style="height:32px">Delete group</button></div>
+      <p class="note" style="margin:4px 0 0">Awards: ${members(g.group).map((id) => esc(get(id)?.name || id)).join(", ") || "none yet (set a group in an award's editor)"}</p>
+      <label class="f" style="margin-top:8px"><span>Rule</span><textarea rows="2" data-grule="${i}">${esc(g.rule || "")}</textarea></label></div>`).join("") || `<p class="note" style="margin:8px 0 0">No groups yet.</p>`}
+    ${Object.keys(S.extra || {}).length ? `<p class="note">Also kept from your file: ${Object.keys(S.extra).map(esc).join(", ")}</p>` : ""}
+    <div class="btns" style="margin-top:10px"><input type="text" id="gName" placeholder="New group name, e.g. weekly-lineup-blunder" style="flex:1 1 220px"><button class="hbtn rp" id="gAdd">Add group</button></div>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("#rules button"); if (!b) return;
+  if (b.id === "smClear") S.stepMode = null;
+  if (b.dataset.gdel) { const g = S.groups.splice(+b.dataset.gdel, 1)[0]; S.awards.forEach((a) => { if (a.stackGroup === g.group) a.stackGroup = null; }); toast(`Group ${g.group} deleted`); }
+  if (b.id === "gAdd") { const n = $("#gName").value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); if (!n) return; if (S.groups.some((g) => g.group === n)) { toast("That group already exists"); return; } S.groups.push({ group: n, mode: "maxPenaltyOnly", rule: "" }); toast(`Group ${n} added`); }
+  commit(); renderChanges();
+});
+document.addEventListener("input", (e) => { const t = e.target.closest("[data-grule]"); if (!t) return; S.groups[+t.dataset.grule].rule = t.value; save(); $("#preview").textContent = textOut(); });
+
+function textOut() {
+  const L = changes(), mv = movedSet(), out = [`League Desk hardware changes, against the site's list of ${D.snapshot} (${L.length} award${L.length === 1 ? "" : "s"} changed)`];
+  const why = (id) => S.why[id] ? `\n    Why: ${S.why[id]}` : "";
+  const ed = L.filter((c) => c.kind === "edited"), ad = L.filter((c) => c.kind === "added"), de = L.filter((c) => c.kind === "deleted");
+  if (ed.length) { out.push("", "EDITED"); ed.forEach(({ a, d, moved }) => { const parts = Object.entries(d).map(([f, [x, y]]) => f === "rule" ? `rule now: "${y}"` : `${FL[f].toLowerCase()} ${fmtV(f, x)} → ${fmtV(f, y)}`); if (moved && !d.tier) parts.push(`moved to #${pos(a)[0]} of ${pos(a)[1]} in ${TL(a.tier)}`); out.push(`- ${a.name} (${a.id}): ${parts.join("; ")}${why(a.id)}`); }); }
+  if (ad.length) { out.push("", "ADDED"); ad.forEach(({ a }) => out.push(`- ${a.name || "(no name)"} (${a.id}): ${TL(a.tier)}, #${pos(a)[0]} of ${pos(a)[1]}, ${fmtV(a.steps ? "steps" : "points", a.steps || a.points)}, ${a.cadence}, ${ST[a.status][1]}. Rule: "${a.rule}"${why(a.id)}`)); }
+  if (de.length) { out.push("", "DELETED"); de.forEach(({ a }) => out.push(`- ${a.name} (${a.id}), ${TL(a.tier)}, won ${a.won[0]}×`)); }
+  const tiersMoved = TIERS.filter((t) => S.awards.some((a) => a.tier === t && (mv.has(a.id) || (ORIG.get(a.id) && ORIG.get(a.id).tier !== t) || a.added)));
+  if (tiersMoved.length) { out.push("", "NEW ORDER OF CHANGED TIERS"); tiersMoved.forEach((t) => out.push(`- ${TL(t)}: ${S.awards.filter((a) => a.tier === t).map((a) => a.name || a.id).join(", ")}`)); }
+  const newTiers = [...new Set(S.awards.map((a) => a.tier))].filter((t) => D.tiers[t]?.proposed);
+  if (newTiers.length) { out.push("", "NEW TIERS (not on the site yet)"); newTiers.forEach((t) => out.push(`- ${TL(t)} (${t}): after ${TL(TIERS[TIERS.indexOf(t) - 1])}, before ${TL(TIERS[TIERS.indexOf(t) + 1])}`)); }
+  if (pillChanged()) out.push("", "PLAYER PILLS", `- Look: ${D.pills.looks.find((l) => l.key === D.pills.look)?.label} → ${D.pills.looks.find((l) => l.key === S.pillLook)?.label}`);
+  const rl = rulesText(); if (rl.length) out.push("", "LEAGUE RULES", ...rl);
+  if (S.notes.trim()) out.push("", "NOTES", S.notes.trim());
+  if (!L.length && !rl.length && !S.notes.trim() && !pillChanged()) out.push("", "No changes: the current setup is fine as it is.");
+  return out.join("\n");
+}
+const jsonOut = () => JSON.stringify({ basedOn: D.snapshot, notes: S.notes.trim(), ...(S.extra || {}), ...(pillChanged() ? { pillLook: S.pillLook } : {}),
+  ...(S.stepMode ? { stepMode: S.stepMode } : {}),
+  ...(S.groups.length ? { antiStacking: S.groups.map((g) => ({ group: g.group, mode: g.mode, awardIds: members(g.group), rule: g.rule || "" })) } : {}),
+  changes: changes().map((c) => ({ id: c.a.id, action: c.kind, ...(c.d && Object.keys(c.d).length ? { fields: Object.fromEntries(Object.entries(c.d).map(([f, [x, y]]) => [f, { from: x, to: y }])) } : {}), ...(c.moved ? { reordered: true } : {}), ...(S.why[c.a.id] ? { why: S.why[c.a.id] } : {}) })),
+  awards: S.awards.map((a, i) => ({ order: i, id: a.id, name: a.name, tier: a.tier, points: a.points, ...(a.stepMode ? { stepMode: a.stepMode } : {}), ...(a.stackGroup ? { stackGroup: a.stackGroup } : {}), steps: a.steps, cadence: a.cadence, rule: a.rule, status: a.status, ...(a.extra || {}), ...(a.added ? { added: true } : {}) })),
+  deleted: S.deleted, touched: S.touched || [] }, null, 1);
+function renderChanges() {
+  renderRules();
+  const L = changes(), n = (k) => L.filter((c) => c.kind === k).length;
+  $("#chgPills").innerHTML = `<span class="st"><span class="sd info"></span>Edited <b>${n("edited")}</b></span><span class="st"><span class="sd pos"></span>Added <b>${n("added")}</b></span><span class="st"><span class="sd neg"></span>Deleted <b>${n("deleted")}</b></span><span class="st"><span class="sd warn"></span>League rules <b>${rulesCount()}</b></span>`;
+  $("#chgList").innerHTML = L.length ? L.map(({ a, kind, d, moved }) => {
+    const rows = kind === "added" ? `<dt>New</dt><dd>${esc(TL(a.tier))} · ${esc(fmtV(a.steps ? "steps" : "points", a.steps || a.points))} · ${esc(a.cadence)} · ${ST[a.status][1]}</dd><dt>Rule</dt><dd>${esc(a.rule) || '<span class="muted">No rule written yet</span>'}</dd>`
+      : kind === "deleted" ? `<dt>Deleted</dt><dd>${esc(TL(a.tier))} · won ${a.won[0]}×</dd>`
+      : Object.entries(d).map(([f, [x, y]]) => `<dt>${FL[f]}</dt><dd><del>${esc(fmtV(f, x))}</del> → <ins>${esc(fmtV(f, y))}</ins></dd>`).join("") + (moved && !d.tier ? `<dt>Order</dt><dd>Now #${pos(a)[0]} of ${pos(a)[1]} in ${esc(TL(a.tier))}</dd>` : "");
+    return `<li><span class="art" aria-hidden="true">${art(a, style, 44)}</span><div><div class="nm">${esc(a.name || a.id)}<span class="tag ${kind === "added" ? "new" : kind === "deleted" ? "" : "mv"}" ${kind === "deleted" ? 'style="color:var(--loss)"' : ""}>${kind}</span></div><dl class="dl">${rows}</dl>${S.why[a.id] ? `<p class="note" style="margin:6px 0 0">Why: ${esc(S.why[a.id])}</p>` : ""}</div>
+      <div class="btns">${kind === "deleted" ? `<button class="hbtn rp" data-restore="${esc(a.id)}">Restore</button>` : `<button class="hbtn rp" data-open="${esc(a.id)}">Edit</button>`}${kind === "edited" ? `<button class="hbtn rp" data-undo="${esc(a.id)}">Undo</button>` : ""}</div></li>`;
+  }).join("") : `<li style="display:block"><p class="none" style="text-align:left">No changes yet. Edit, move, add or delete awards on the Hardware tab and they'll be listed here.</p></li>`;
+  $("#preview").textContent = textOut();
+}
+$("#chgList").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.open) openSheet(b.dataset.open, b);
+  if (b.dataset.undo) { const a = get(b.dataset.undo), o = ORIG.get(a.id); FIELDS.forEach((f) => (a[f] = clone(o[f]))); // back to its old place too
+    const rest = S.awards.filter((x) => x !== a); const after = rest.filter((x) => x.tier === a.tier && ORIG.get(x.id) && ORIG.get(x.id).tier === a.tier && ORIG.get(x.id).order > o.order)[0];
+    rest.splice(after ? rest.indexOf(after) : rest.length, 0, a); S.awards = rest; norm(); commit(); toast(`${a.name} undone`); }
+  if (b.dataset.restore) { const o = clone(ORIG.get(b.dataset.restore)); S.deleted = S.deleted.filter((i) => i !== o.id); const after = S.awards.find((x) => ORIG.get(x.id) && ORIG.get(x.id).order > o.order && x.tier === o.tier); S.awards.splice(after ? S.awards.indexOf(after) : S.awards.length, 0, o); norm(); commit(); toast(`${o.name} restored`); }
+});
+$("#notes").value = S.notes;
+$("#notes").addEventListener("input", (e) => { S.notes = e.target.value; save(); $("#preview").textContent = textOut(); });
+async function copy(text, what) {
+  try { await navigator.clipboard.writeText(text); toast(`${what} copied`); }
+  catch { const pre = $("#preview"); pre.textContent = text; tabs.pick("changes"); const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Selected: press Ctrl+C to copy"); }
+}
+$("#copyText").onclick = () => copy(textOut(), "Change list");
+$("#copyTop").onclick = () => copy(textOut(), "Change list");
+$("#copyJson").onclick = () => copy(jsonOut(), "Full list");
+$("#resetAll").onclick = () => { $("#resetConfirm").classList.add("open"); $("#resetNo").focus(); };
+$("#resetNo").onclick = () => $("#resetConfirm").classList.remove("open");
+$("#resetYes").onclick = () => { S = fresh(); $("#notes").value = ""; $("#resetConfirm").classList.remove("open"); commit(); toast("Back to the site's list"); };
+
+/* Load JSON: the page's own full list, or awards-spec.json's shape. Checked, then applied only on confirm. */
+let pending = null;
+function parseList(text) {
+  let j; try { j = JSON.parse(text.replace(/^﻿/, "")); } catch (e) { return { errors: ["That isn't valid JSON: " + e.message] }; }
+  const raw = Array.isArray(j) ? j : Array.isArray(j?.awards) ? j.awards : null;
+  if (!raw) return { errors: ["No list of awards found. Expected {\"awards\": [...]} or a bare [...] list."] };
+  const errors = [], seen = new Set(), awards = [];
+  const why = {}; (Array.isArray(j?.changes) ? j.changes : []).forEach((c) => { if (c && typeof c.id === "string" && typeof c.why === "string" && c.why.trim()) why[c.id] = c.why.trim(); });
+  raw.forEach((r, i) => {
+    const at = `Award ${i + 1}${r && r.name ? ` (${String(r.name).slice(0, 40)})` : ""}`;
+    if (!r || typeof r !== "object") { errors.push(`${at}: not an object`); return; }
+    const id = String(r.id ?? "").trim();
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) { errors.push(`${at}: id "${id}" must be lower-case letters, digits and dashes`); return; }
+    if (seen.has(id)) { errors.push(`${at}: id "${id}" appears twice`); return; } seen.add(id);
+    const name = String(r.name ?? "").trim(); if (!name) errors.push(`${at}: no name`);
+    const tier = String(r.tier ?? ""); if (!D.tiers[tier]) errors.push(`${at}: tier "${tier}" isn't one of ${TIERS.join(", ")}`);
+    const status = String(r.status ?? ORIG.get(id)?.status ?? "enabled"); if (!ST[status]) errors.push(`${at}: status "${status}" must be enabled, disabled or archived`);
+    const pts = r.points ?? r.pts ?? 0; if (!Number.isInteger(pts)) errors.push(`${at}: points must be a whole number`);
+    let steps = null;
+    if (Array.isArray(r.steps) && r.steps.length) {
+      steps = r.steps.map((s) => ({ label: String(s?.label ?? ""), points: s?.points ?? s?.pts }));
+      if (steps.length !== 3 || steps.some((s) => !Number.isInteger(s.points))) errors.push(`${at}: steps need three entries (bronze, silver, gold), each with whole-number points`);
+    }
+    let stepMode = r.stepMode ?? null; if (stepMode === "cumulative") stepMode = "total";
+    if (stepMode !== null && !SM[stepMode]) errors.push(`${at}: stepMode "${stepMode}" must be "each" or "total"`);
+    if (stepMode === "each") stepMode = null;
+    const stackGroup = r.stackGroup == null || r.stackGroup === "" ? null : String(r.stackGroup);
+    // Anything else on the award is kept as it is and sent back in the JSON.
+    const KNOWN = ["order", "id", "name", "tier", "status", "points", "pts", "steps", "stepMode", "stackGroup", "cadence", "rule", "desc", "added", "ptsLabel", "data", "shelf", "note", "isNew"];
+    const extra = Object.fromEntries(Object.entries(r).filter(([k]) => !KNOWN.includes(k)));
+    const o = ORIG.get(id);
+    awards.push({ id, name, tier, status, points: steps ? steps[steps.length - 1].points : pts, steps, stepMode, stackGroup, extra, cadence: String(r.cadence ?? o?.cadence ?? ""), rule: String(r.rule ?? r.desc ?? o?.rule ?? ""),
+      data: o?.data ?? [], note: o?.note ?? "", won: o?.won ?? [0, 0], ...(o ? {} : { added: true }), ...(o ? { order: o.order } : {}) });
+  });
+  if (!awards.length && !errors.length) errors.push("The list is empty.");
+  // League rules: default step mode and anti-stacking groups.
+  let stepMode = j?.stepMode ?? null; if (stepMode === "cumulative") stepMode = "total";
+  if (stepMode !== null && !SM[stepMode]) errors.push(`stepMode "${stepMode}" must be "each" or "total"`);
+  const groups = [], byId = new Map(awards.map((a) => [a.id, a]));
+  if (j?.antiStacking !== undefined && !Array.isArray(j.antiStacking)) errors.push("antiStacking must be a list of groups");
+  (Array.isArray(j?.antiStacking) ? j.antiStacking : []).forEach((g, i) => {
+    const at = `Anti-stacking group ${i + 1}`;
+    const name = String(g?.group ?? "").trim(); if (!name) { errors.push(`${at}: no group name`); return; }
+    if (groups.some((x) => x.group === name)) { errors.push(`${at}: "${name}" appears twice`); return; }
+    const ids = Array.isArray(g.awardIds) ? g.awardIds.map(String) : [];
+    if (!Array.isArray(g.awardIds)) errors.push(`${at} (${name}): awardIds must be a list`);
+    ids.forEach((id) => { const a = byId.get(id); if (!a) errors.push(`${at} (${name}): no award "${id}" in the list`); else if (a.stackGroup && a.stackGroup !== name) errors.push(`${at} (${name}): ${id} is already in group "${a.stackGroup}"`); else a.stackGroup = name; });
+    groups.push({ group: name, mode: String(g.mode || "maxPenaltyOnly"), rule: String(g.rule ?? "") });
+  });
+  awards.forEach((a) => { if (a.stackGroup && !groups.some((g) => g.group === a.stackGroup)) groups.push({ group: a.stackGroup, mode: "maxPenaltyOnly", rule: "" }); });
+  if (errors.length) return { errors };
+  const TOP = ["basedOn", "notes", "changes", "awards", "deleted", "touched", "stepMode", "antiStacking"];
+  const extra = Array.isArray(j) ? {} : Object.fromEntries(Object.entries(j).filter(([k]) => !TOP.includes(k)));
+  const deleted = D.awards.map((a) => a.id).filter((id) => !seen.has(id));
+  return { next: { awards, deleted, notes: typeof j?.notes === "string" ? j.notes : S.notes, why: Object.fromEntries(Object.entries(why).filter(([id]) => seen.has(id))), touched: Array.isArray(j?.touched) ? j.touched.filter((id) => seen.has(id)) : [], groups, stepMode, extra } };
+}
+function checkLoad(text, from) {
+  const r = parseList(text), box = $("#lres"); box.hidden = false;
+  if (r.errors) { pending = null; box.className = "lres bad"; box.innerHTML = `<b><span class="sd neg"></span> Can't load ${esc(from)}</b><ul>${r.errors.slice(0, 12).map((e) => `<li>${esc(e)}</li>`).join("")}${r.errors.length > 12 ? `<li>…and ${r.errors.length - 12} more</li>` : ""}</ul><p class="note" style="margin:8px 0 0">Nothing was changed.</p>`; return; }
+  pending = r.next;
+  // Preview what it holds against the site's list, using the same diff as the Changes tab.
+  const keep = S; S = clone(pending); norm(); const L = changes(), rc = rulesCount(), nt = [...new Set(S.awards.map((a) => a.tier))].filter((t) => D.tiers[t]?.proposed).map(TL); S = keep;
+  const n = (k) => L.filter((c) => c.kind === k).length, cur = changes().length + rulesCount();
+  box.className = "lres ok"; box.innerHTML = `<b><span class="sd pos"></span> ${esc(from)} looks good: ${pending.awards.length} awards</b>
+    <p style="margin:6px 0 0">Against the site's list: <b>${n("edited")}</b> edited or moved, <b>${n("added")}</b> added, <b>${n("deleted")}</b> deleted${rc ? `, <b>${rc}</b> league rule${rc === 1 ? "" : "s"}` : ""}${nt.length ? `, new tier ${esc(nt.join(", "))}` : ""}.${cur ? ` This replaces the ${cur} change${cur === 1 ? "" : "s"} you have now.` : ""}</p>
+    <div class="btns" style="margin-top:10px"><button class="hbtn pri rp" id="loadYes">Load it</button><button class="hbtn rp" id="loadNo">Cancel</button></div>`;
+  $("#loadYes").focus();
+}
+$("#lres").addEventListener("click", (e) => {
+  if (e.target.closest("#loadNo")) { pending = null; $("#lres").hidden = true; }
+  if (e.target.closest("#loadYes") && pending) { S = pending; pending = null; $("#notes").value = S.notes; $("#lres").hidden = true; $("#file").value = ""; $("#paste").value = ""; commit(); renderChanges(); toast(`Loaded ${S.awards.length} awards`); }
+});
+const readFile = (f) => { if (!f) return; if (f.size > 2e6) { toast("That file is over 2 MB: not a hardware list"); return; } const fr = new FileReader(); fr.onload = () => checkLoad(String(fr.result), f.name); fr.onerror = () => toast("Couldn't read that file"); fr.readAsText(f); };
+$("#file").addEventListener("change", (e) => readFile(e.target.files[0]));
+{ const d = $("#drop");
+  ["dragenter", "dragover"].forEach((t) => d.addEventListener(t, (e) => { e.preventDefault(); d.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((t) => d.addEventListener(t, () => d.classList.remove("over")));
+  d.addEventListener("drop", (e) => { e.preventDefault(); readFile(e.dataTransfer.files[0]); }); }
+$("#pasteGo").onclick = () => checkLoad($("#paste").value, "The pasted JSON");
+$("#goLoad").onclick = () => { tabs.pick("changes"); $("#loadPanel").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); };
+
+/* Views */
+let view = "hardware";
+function commit(light) { norm(); save(); renderPills(); renderShelves(); if (view === "changes" && !light) renderChanges(); if (view === "changes") $("#preview").textContent = textOut(); if (view === "banners" && !light) renderBanners(); }
+function show(k) {
+  view = k; ["hardware", "banners", "pills", "changes"].forEach((v) => ($("#v-" + v).hidden = v !== k));
+  if (k === "banners") renderBanners(); if (k === "changes") renderChanges(); if (k === "pills") renderPillsTab();
+  try { if (location.hash.slice(1) !== k) history.replaceState(null, "", "#" + k); } catch {}
+}
+const tabs = leaf($("#tabs"), show);
+leaf($("#sf"), (k) => { filter = k; renderShelves(); });
+const artTabs = leaf($("#af"), (k) => { style = k; renderShelves(); });
+$("#q").addEventListener("input", (e) => { query = e.target.value.trim().toLowerCase(); renderShelves(); });
+$("#goChanges").onclick = () => { tabs.pick("changes"); scrollTo({ top: $(".tabs").offsetTop - 60, behavior: reduce ? "auto" : "smooth" }); };
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && $("#drawer").classList.contains("open")) closeSheet();
+  if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && view === "hardware") { e.preventDefault(); $("#q").focus(); }
+});
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (["hardware", "banners", "pills", "changes"].includes(h) && h !== view) tabs.pick(h); });
+
+/* Live in the admin: Player pills tab and Save to site (the parent page provides HWLIVE) */
+const PROW = { "tier1-marquee": ["foil", 2024, null], "tier2-yearly": ["cream", 2024, null], "tier3-counter": ["silver", null, 6] };
+function pillHtml(look, a) { const [metal, year, count] = PROW[a.row] || PROW["tier2-yearly"]; return parent.HWLIVE.pill(look, a.emblem, metal, a.short, year, count); }
+function renderPillsTab() {
+  const cur = S.pillLook || D.pills.look, sample = D.pills.awards.slice(0, 4);
+  $("#looks").innerHTML = D.pills.looks.map((l) => `<label><span class="top"><input type="radio" name="look" value="${esc(l.key)}" ${l.key === cur ? "checked" : ""} ${D.pills.canChange && D.canSave ? "" : "disabled"}> ${esc(l.label)}${l.key === D.pills.look ? ' <span class="st"><span class="sd pos"></span>live</span>' : ""}</span>
+    <span class="muted" style="font-size:14px">${esc(l.help)}</span><div class="ld-trophy-shelf" data-look="${esc(l.key)}"><div class="prow">${sample.map((a) => pillHtml(l.key, a)).join("")}</div></div></label>`).join("") +
+    (D.pills.canChange ? "" : `<p class="note">Only an owner can change the look.</p>`);
+  $("#plist").innerHTML = D.pills.awards.map((a) => { const x = get(a.id); return `<li><div><div class="ld-trophy-shelf" data-look="${esc(cur)}" style="display:inline-block">${pillHtml(cur, { ...a, short: a.short })}</div>
+    <div class="note" style="margin-top:4px">${esc(x?.name || a.name)} · ${esc(TL(x?.tier || ""))} · ${x ? ST[x.status][1] : ""}</div></div><button class="hbtn rp" data-open="${esc(a.id)}">Edit award</button></li>`; }).join("");
+}
+document.addEventListener("change", (e) => { const r = e.target.closest('#looks input[name="look"]'); if (!r) return; S.pillLook = r.value === D.pills.look ? null : r.value; save(); renderPillsTab(); renderPills(); toast(`Player pills: ${D.pills.looks.find((l) => l.key === r.value).label}${S.pillLook ? " (not saved yet)" : ""}`); });
+document.addEventListener("click", (e) => { const b = e.target.closest("#plist [data-open]"); if (b) openSheet(b.dataset.open, b); });
+async function saveToSite() {
+  const btns = [$("#saveGo"), $("#saveTop")]; btns.forEach((b) => (b.disabled = true));
+  if (view !== "changes") tabs.pick("changes");
+  $("#saveRes").innerHTML = `<p class="note">Saving…</p>`;
+  let r; try { r = await parent.HWLIVE.save(jsonOut()); } catch (err) { r = { applied: [], skipped: [], error: "The save didn't go through: " + (err?.message || err) }; }
+  const li = (l, c) => l.map((x) => `<li class="${c}">${esc(x)}</li>`).join("");
+  $("#saveRes").innerHTML = r.error ? `<p class="no" style="margin:10px 0 0">${esc(r.error)}</p>`
+    : `<p style="margin:10px 0 0"><b>${r.applied.length ? `Saved ${r.applied.length} change${r.applied.length === 1 ? "" : "s"}.` : "Nothing needed saving."}</b>${r.skipped.length ? " Some changes need code and weren't saved:" : ""}</p>${r.applied.length ? `<ul>${li(r.applied, "ok")}</ul>` : ""}${r.skipped.length ? `<ul>${li(r.skipped, "no")}</ul>` : ""}`;
+  btns.forEach((b) => (b.disabled = false));
+  if (!r.error && r.applied.length) {
+    // Keep only what wasn't saved (notes, rules, new awards) by dropping the saved list; the page reloads with the new live list.
+    try { localStorage.removeItem(KEY); } catch {}
+    toast("Saved. Reloading the live list"); setTimeout(() => parent.HWLIVE.reload(), r.skipped.length ? 6000 : 1500);
+  }
+}
+if (LIVE) {
+  $("#kick").textContent = D.kick;
+  $("#foot").textContent = D.source + " Your edits are kept in this browser until you press Save to site.";
+  $("#heroP").textContent = "Every award and banner on the site, live, in catalog order and drawn with the site's own art. Drag a trophy to move it within or between tiers, tap one to edit it or change its status, and pick the player pill look. Nothing changes on the site until you press Save to site.";
+  $("#pillsTab").hidden = !D.pills;
+  if (D.canSave) { $("#saveTop").hidden = false; $("#copyTop").hidden = true; $("#savePanel").hidden = false; $("#saveTop").onclick = saveToSite; $("#saveGo").onclick = saveToSite; }
+  const lst = $(".st b", $("#af").parentNode); if (lst) lst.textContent = { pins: "Enamel pins", cards: "Cards", rings: "Rings" }[D.liveStyle] || D.liveStyle;
+  if (parent.HWLIVE?.css) { const st = document.createElement("style"); st.textContent = parent.HWLIVE.css(); document.head.append(st); }
+} else {
+  $("#kick").textContent = `${D.league} · the site's list on ${new Date(D.snapshot + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`;
+  $("#foot").textContent = D.source + " Your edits are kept in this browser only, until you copy them out.";
+}
+renderPills(); renderShelves();
+const h0 = location.hash.slice(1); if (["banners", "changes", "pills"].includes(h0) && !(h0 === "pills" && !LIVE)) tabs.pick(h0);
+}
+</script>
+</body>
+</html>

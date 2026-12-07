@@ -1,0 +1,1 @@
+ALTER TYPE "public"."hardware_tier" ADD VALUE 'founder' BEFORE 'dynasty';

@@ -1,0 +1,27 @@
+{
+  "slug": "template",
+  "siteName": "League Desk",
+  "leagueName": "Your league",
+  "tagline": "The newspaper of our fantasy football league.",
+  "espnLeagueId": "",
+  "firstSeason": 2025,
+  "timezone": "America/Chicago",
+  "colors": { "ink": "#0b0d12", "paper": "#f2efe7", "accent": "#fbbf24" },
+  "divisionNames": { "east": "East", "west": "West" },
+  "trophyName": "The League Cup",
+  "ownerNames": {},
+  "ownerMerges": [],
+  "playoffRounds": [
+    { "name": "Quarterfinals", "short": "QF" },
+    { "name": "Semifinals", "short": "SF" },
+    { "name": "Championship", "short": "CHMP" }
+  ],
+  "schedules": [
+    { "type": "recap", "label": "Weekly Recap", "draftDay": 2, "draftTime": "06:00", "publishDay": 2, "publishTime": "09:00", "firstWeek": 1, "lastWeek": null },
+    { "type": "power-rankings", "label": "Power Rankings", "draftDay": 2, "draftTime": "06:00", "publishDay": 3, "publishTime": "09:00", "firstWeek": 1, "lastWeek": 14 },
+    { "type": "playoff-picture", "label": "Playoff Picture", "draftDay": 3, "draftTime": "06:00", "publishDay": 4, "publishTime": "09:00", "firstWeek": 8, "lastWeek": null },
+    { "type": "preview", "label": "Week Preview", "draftDay": 4, "draftTime": "06:00", "publishDay": 4, "publishTime": "09:00", "firstWeek": 1, "lastWeek": null },
+    { "type": "playoff-preview", "label": "Playoff Preview", "draftDay": 3, "draftTime": "06:00", "publishDay": 4, "publishTime": "12:00", "firstWeek": 1, "lastWeek": null },
+    { "type": "championship", "label": "Championship", "draftDay": 2, "draftTime": "06:00", "publishDay": 2, "publishTime": "12:00", "firstWeek": 1, "lastWeek": null }
+  ]
+}

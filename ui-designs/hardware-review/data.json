@@ -1,0 +1,811 @@
+{
+ "snapshot": "2026-12-05",
+ "source": "Copied from the test site on Dec 5, 2026: /admin/hardware (order and status of every award), /hardware catalog (times won, owners), and the four banner pages (every banner hung). Names, tiers, points, steps, cadence and rules come from hardware-design/awards-spec.json.",
+ "liveStyle": "pins",
+ "league": "League of Champs!!",
+ "firstSeason": 2013,
+ "seasons": 14,
+ "order": [
+  "Original",
+  "Founding Member Banner",
+  "Dynasty",
+  "Perfect Season",
+  "The Champs Cup",
+  "Runner-up",
+  "Back-to-Back",
+  "Regular Season Crown",
+  "League Champions Banner",
+  "Points Title",
+  "Wire to Wire",
+  "Cinderella",
+  "All-Play King",
+  "Sharpest Manager",
+  "Manager of the Year",
+  "Third Place",
+  "Division Title",
+  "Lazarus",
+  "Draft Day King",
+  "Waiver Hawk",
+  "Iron Man",
+  "Career Points",
+  "Career Wins",
+  "Playoff Regular",
+  "Gameball Collector",
+  "East Division Champions",
+  "Landlord",
+  "West Division Champions",
+  "Season MVP",
+  "Most Improved",
+  "Season High",
+  "Biggest Beatdown",
+  "Consolation Cup",
+  "Hot Streak",
+  "Mr. Consistent",
+  "Giant Killer",
+  "Perfect Lineup",
+  "Big Number",
+  "Hard Luck Medal",
+  "Iron Wall",
+  "The Horseshoe",
+  "Gameball",
+  "Monster Game",
+  "All-League First Team",
+  "Trade Baron",
+  "Underdog",
+  "Waiver Wire Steal",
+  "Benchwarmer",
+  "Photo Finish",
+  "Shootout",
+  "All-League Second Team",
+  "Ugly Win",
+  "Bad Beat",
+  "Heartbreaker",
+  "Goose Egg",
+  "Wooden Spoon",
+  "Bench Blunder",
+  "Body Bag",
+  "Tinker Stinker",
+  "Cold Streak",
+  "Empty Seat",
+  "Champ Hangover",
+  "Paper Tiger",
+  "Top Seed Flop",
+  "The Collapse",
+  "The Sacko"
+ ],
+ "status": {
+  "*": "enabled"
+ },
+ "won": {
+  "dynasty": [
+   1,
+   1
+  ],
+  "original": [
+   5,
+   5
+  ],
+  "founder-banner": [
+   5,
+   5
+  ],
+  "perfect-season": [
+   0,
+   0
+  ],
+  "the-champs-cup": [
+   13,
+   9
+  ],
+  "runner-up": [
+   13,
+   7
+  ],
+  "back-to-back": [
+   1,
+   1
+  ],
+  "regular-season-crown": [
+   13,
+   4
+  ],
+  "champion-banner": [
+   13,
+   9
+  ],
+  "points-title": [
+   13,
+   4
+  ],
+  "wire-to-wire": [
+   0,
+   0
+  ],
+  "cinderella": [
+   0,
+   0
+  ],
+  "all-play-king": [
+   13,
+   5
+  ],
+  "sharpest-manager": [
+   7,
+   5
+  ],
+  "manager-of-the-year": [
+   13,
+   4
+  ],
+  "third-place": [
+   12,
+   6
+  ],
+  "division-title": [
+   26,
+   9
+  ],
+  "lazarus": [
+   2,
+   2
+  ],
+  "draft-day-king": [
+   9,
+   6
+  ],
+  "waiver-hawk": [
+   8,
+   6
+  ],
+  "iron-man": [
+   7,
+   7
+  ],
+  "career-points": [
+   21,
+   11
+  ],
+  "career-wins": [
+   11,
+   8
+  ],
+  "playoff-regular": [
+   11,
+   7
+  ],
+  "gameball-collector": [
+   11,
+   8
+  ],
+  "division-banner-east": [
+   13,
+   3
+  ],
+  "landlord": [
+   34,
+   9
+  ],
+  "division-banner-west": [
+   13,
+   8
+  ],
+  "season-mvp": [
+   13,
+   7
+  ],
+  "most-improved": [
+   13,
+   8
+  ],
+  "season-high": [
+   13,
+   5
+  ],
+  "biggest-beatdown": [
+   13,
+   9
+  ],
+  "consolation-cup": [
+   11,
+   7
+  ],
+  "hot-streak": [
+   34,
+   11
+  ],
+  "mr-consistent": [
+   13,
+   10
+  ],
+  "giant-killer": [
+   13,
+   8
+  ],
+  "perfect-lineup": [
+   61,
+   13
+  ],
+  "big-number": [
+   109,
+   13
+  ],
+  "hard-luck-medal": [
+   14,
+   11
+  ],
+  "iron-wall": [
+   13,
+   8
+  ],
+  "the-horseshoe": [
+   14,
+   8
+  ],
+  "gameball": [
+   225,
+   14
+  ],
+  "monster-game": [
+   362,
+   15
+  ],
+  "all-league-first": [
+   125,
+   16
+  ],
+  "trade-baron": [
+   15,
+   9
+  ],
+  "underdog": [
+   220,
+   13
+  ],
+  "waiver-steal": [
+   71,
+   11
+  ],
+  "benchwarmer": [
+   380,
+   13
+  ],
+  "photo-finish": [
+   22,
+   9
+  ],
+  "shootout": [
+   221,
+   14
+  ],
+  "all-league-second": [
+   125,
+   14
+  ],
+  "ugly-win": [
+   92,
+   14
+  ],
+  "bad-beat": [
+   22,
+   8
+  ],
+  "heartbreaker": [
+   26,
+   14
+  ],
+  "goose-egg": [
+   792,
+   17
+  ],
+  "wooden-spoon": [
+   234,
+   17
+  ],
+  "bench-blunder": [
+   316,
+   13
+  ],
+  "body-bag": [
+   13,
+   8
+  ],
+  "tinker-stinker": [
+   87,
+   12
+  ],
+  "cold-streak": [
+   35,
+   14
+  ],
+  "empty-seat": [
+   17,
+   7
+  ],
+  "champ-hangover": [
+   3,
+   2
+  ],
+  "paper-tiger": [
+   0,
+   0
+  ],
+  "top-seed-flop": [
+   7,
+   4
+  ],
+  "the-collapse": [
+   1,
+   1
+  ],
+  "the-sacko": [
+   13,
+   9
+  ]
+ },
+ "banners": {
+  "champion-banner": [
+   {
+    "kind": "champion",
+    "year": 2025,
+    "team": "2GURLYS 1KUPP",
+    "owner": "BRANDON MARTINSON",
+    "titleNo": 1,
+    "record": "7-7",
+    "seed": 5,
+    "final": "152.25–115.50"
+   },
+   {
+    "kind": "champion",
+    "year": 2024,
+    "team": "XTRA LRG.SCOOTER",
+    "owner": "SCOTT WHITCOMB",
+    "titleNo": 2,
+    "record": "10-4",
+    "seed": 2,
+    "final": "160.00–145.25"
+   },
+   {
+    "kind": "champion",
+    "year": 2023,
+    "team": "I AM PABLO",
+    "owner": "TARA BECHTOL",
+    "titleNo": 1,
+    "record": "8-6",
+    "seed": 4,
+    "final": "132.75–131.00"
+   },
+   {
+    "kind": "champion",
+    "year": 2022,
+    "team": "SAVANNAH LRG.SCOOTER",
+    "owner": "SCOTT WHITCOMB",
+    "titleNo": 1,
+    "record": "13-1",
+    "seed": 1,
+    "final": "137.00–83.25"
+   },
+   {
+    "kind": "champion",
+    "year": 2021,
+    "team": "WHO'S NEXT?",
+    "owner": "MARK JOLLY",
+    "titleNo": 1,
+    "record": "9-5",
+    "seed": 2,
+    "final": "178.50–132.75"
+   },
+   {
+    "kind": "champion",
+    "year": 2020,
+    "team": "FLINT TROPICS",
+    "owner": "ANDREW MALOSH",
+    "titleNo": 4,
+    "record": "10-3",
+    "seed": 1,
+    "final": "194.50–158.75"
+   },
+   {
+    "kind": "champion",
+    "year": 2019,
+    "team": "SPRINGFIELD ISOTOPES",
+    "owner": "RYAN SIX",
+    "titleNo": 1,
+    "record": "7-6",
+    "seed": 5,
+    "final": "156.25–154.00"
+   },
+   {
+    "kind": "champion",
+    "year": 2018,
+    "team": "FLINT TROPICS",
+    "owner": "ANDREW MALOSH",
+    "titleNo": 3,
+    "record": "12-1",
+    "seed": 1,
+    "final": "162.75–94.25"
+   },
+   {
+    "kind": "champion",
+    "year": 2017,
+    "team": "FLINT TROPICS",
+    "owner": "ANDREW MALOSH",
+    "titleNo": 2,
+    "record": "10-3",
+    "seed": 3,
+    "final": "209.00–150.50"
+   },
+   {
+    "kind": "champion",
+    "year": 2016,
+    "team": "LACE UP",
+    "owner": "ERIC CARLYON",
+    "titleNo": 1,
+    "record": "11-2",
+    "seed": 1,
+    "final": "144.00–141.25"
+   },
+   {
+    "kind": "champion",
+    "year": 2015,
+    "team": "DTOWN BALLERS",
+    "owner": "JORDAN KOEPKE",
+    "titleNo": 1,
+    "record": "5-6",
+    "seed": 6,
+    "final": "128.00–80.00"
+   },
+   {
+    "kind": "champion",
+    "year": 2014,
+    "team": "TEAM PROSPECT",
+    "owner": "CHRIS STAPLES",
+    "titleNo": 1,
+    "record": "9-4",
+    "seed": 2,
+    "final": "113.00–69.00"
+   },
+   {
+    "kind": "champion",
+    "year": 2013,
+    "team": "FLINT TROPICS",
+    "owner": "ANDREW MALOSH",
+    "titleNo": 1,
+    "record": "10-3",
+    "seed": 1,
+    "final": "116.00–97.00"
+   }
+  ],
+  "division-banner-east": [
+   {
+    "kind": "division",
+    "year": 2025,
+    "team": "FLINT TROPICS",
+    "owner": "ANDREW MALOSH",
+    "titleNo": 6,
+    "record": "10-4",
+    "seed": 2,
+    "division": "East",
+    "champion": false
+   },
+   {
+    "kind": "division",
+    "year": 2024,
+    "team": "FLINT TROPICS",
+    "owner": "ANDREW MALOSH",
+    "titleNo": 5,
+    "record": "10-4",
+    "seed": 1,
+    "division": "East",
+    "champion": false
+   },
+   {
+    "kind": "division",
+    "year": 2023,
+    "team": "FLINT TROPICS",
+    "owner": "ANDREW MALOSH",
+    "titleNo": 4,
+    "record": "10-4",
+    "seed": 1,
+    "division": "East",
+    "champion": false
+   },
+   {
+    "kind": "division",
+    "year": 2022,
+    "team": "WHO'S NEXT?",
+    "owner": "MARK JOLLY",
+    "titleNo": 5,
+    "record": "10-4",
+    "seed": 2,
+    "division": "East",
+    "champion": false
+   },
+   {
+    "kind": "division",
+    "year": 2021,
+    "team": "WHO'S NEXT?",
+    "owner": "MARK JOLLY",
+    "titleNo": 4,
+    "record": "9-5",
+    "seed": 2,
+    "division": "East",
+    "champion": true
+   },
+   {
+    "kind": "division",
+    "year": 2020,
+    "team": "FLINT TROPICS",
+    "owner": "ANDREW MALOSH",
+    "titleNo": 3,
+    "record": "10-3",
+    "seed": 1,
+    "division": "East",
+    "champion": true
+   },
+   {
+    "kind": "division",
+    "year": 2019,
+    "team": "DAMN A BYE WEEK",
+    "owner": "MARK JOLLY",
+    "titleNo": 3,
+    "record": "10-3",
+    "seed": 1,
+    "division": "East",
+    "champion": false
+   },
+   {
+    "kind": "division",
+    "year": 2018,
+    "team": "FLINT TROPICS",
+    "owner": "ANDREW MALOSH",
+    "titleNo": 2,
+    "record": "12-1",
+    "seed": 1,
+    "division": "East",
+    "champion": true
+   },
+   {
+    "kind": "division",
+    "year": 2017,
+    "team": "LACE UP",
+    "owner": "ERIC CARLYON",
+    "titleNo": 3,
+    "record": "11-2",
+    "seed": 1,
+    "division": "East",
+    "champion": false
+   },
+   {
+    "kind": "division",
+    "year": 2016,
+    "team": "LACE UP",
+    "owner": "ERIC CARLYON",
+    "titleNo": 2,
+    "record": "11-2",
+    "seed": 1,
+    "division": "East",
+    "champion": true
+   },
+   {
+    "kind": "division",
+    "year": 2015,
+    "team": ". AARON IT OUTTT",
+    "owner": "MARK JOLLY",
+    "titleNo": 2,
+    "record": "9-3",
+    "seed": 1,
+    "division": "East",
+    "champion": false
+   },
+   {
+    "kind": "division",
+    "year": 2014,
+    "team": "MONEY MANZIELL COOL J",
+    "owner": "MARK JOLLY",
+    "titleNo": 1,
+    "record": "9-4",
+    "seed": 1,
+    "division": "East",
+    "champion": false
+   },
+   {
+    "kind": "division",
+    "year": 2013,
+    "team": "LACE UP",
+    "owner": "ERIC CARLYON",
+    "titleNo": 1,
+    "record": "9-4",
+    "seed": 2,
+    "division": "East",
+    "champion": false
+   }
+  ],
+  "division-banner-west": [
+   {
+    "kind": "division",
+    "year": 2025,
+    "team": "XTRA LRG.SCOOTER",
+    "owner": "SCOTT WHITCOMB",
+    "titleNo": 3,
+    "record": "12-2",
+    "seed": 1,
+    "division": "West",
+    "champion": false
+   },
+   {
+    "kind": "division",
+    "year": 2024,
+    "team": "XTRA LRG.SCOOTER",
+    "owner": "SCOTT WHITCOMB",
+    "titleNo": 2,
+    "record": "10-4",
+    "seed": 2,
+    "division": "West",
+    "champion": true
+   },
+   {
+    "kind": "division",
+    "year": 2023,
+    "team": "2GURLYS 1KUPP",
+    "owner": "BRANDON MARTINSON",
+    "titleNo": 1,
+    "record": "10-4",
+    "seed": 2,
+    "division": "West",
+    "champion": false
+   },
+   {
+    "kind": "division",
+    "year": 2022,
+    "team": "SAVANNAH LRG.SCOOTER",
+    "owner": "SCOTT WHITCOMB",
+    "titleNo": 1,
+    "record": "13-1",
+    "seed": 1,
+    "division": "West",
+    "champion": true
+   },
+   {
+    "kind": "division",
+    "year": 2021,
+    "team": "GHOSTFACE KILLA",
+    "owner": "ERIC CARLYON",
+    "titleNo": 7,
+    "record": "10-4",
+    "seed": 1,
+    "division": "West",
+    "champion": false
+   },
+   {
+    "kind": "division",
+    "year": 2020,
+    "team": "GHOSTFACE KILLA",
+    "owner": "ERIC CARLYON",
+    "titleNo": 6,
+    "record": "6-7",
+    "seed": 2,
+    "division": "West",
+    "champion": false
+   },
+   {
+    "kind": "division",
+    "year": 2019,
+    "team": "GHOSTFACE KILLA",
+    "owner": "ERIC CARLYON",
+    "titleNo": 5,
+    "record": "8-5",
+    "seed": 2,
+    "division": "West",
+    "champion": false
+   },
+   {
+    "kind": "division",
+    "year": 2018,
+    "team": "LACE UP",
+    "owner": "ERIC CARLYON",
+    "titleNo": 4,
+    "record": "9-4",
+    "seed": 2,
+    "division": "West",
+    "champion": false
+   },
+   {
+    "kind": "division",
+    "year": 2017,
+    "team": "TEAM BONTER",
+    "owner": "PETER BONTER",
+    "titleNo": 1,
+    "record": "6-7",
+    "seed": 2,
+    "division": "West",
+    "champion": false
+   },
+   {
+    "kind": "division",
+    "year": 2016,
+    "team": "DALLAS DOGS",
+    "owner": "JORDAN KOEPKE",
+    "titleNo": 1,
+    "record": "7-6",
+    "seed": 2,
+    "division": "West",
+    "champion": false
+   },
+   {
+    "kind": "division",
+    "year": 2015,
+    "team": "FORSETT INTO THAT BIH",
+    "owner": "RYAN SIX",
+    "titleNo": 1,
+    "record": "7-4",
+    "seed": 2,
+    "division": "West",
+    "champion": false
+   },
+   {
+    "kind": "division",
+    "year": 2014,
+    "team": "TEAM PROSPECT",
+    "owner": "CHRIS STAPLES",
+    "titleNo": 1,
+    "record": "9-4",
+    "seed": 2,
+    "division": "West",
+    "champion": true
+   },
+   {
+    "kind": "division",
+    "year": 2013,
+    "team": "FLINT TROPICS",
+    "owner": "ANDREW MALOSH",
+    "titleNo": 1,
+    "record": "10-3",
+    "seed": 1,
+    "division": "West",
+    "champion": true
+   }
+  ],
+  "founder-banner": [
+   {
+    "kind": "founder",
+    "year": 2013,
+    "since": 2013,
+    "owner": "JACK SWEET",
+    "team": "LUCKY #12",
+    "seasons": 11
+   },
+   {
+    "kind": "founder",
+    "year": 2013,
+    "since": 2013,
+    "owner": "ANDREW MALOSH",
+    "team": "FLINT TROPICS",
+    "seasons": 14
+   },
+   {
+    "kind": "founder",
+    "year": 2013,
+    "since": 2013,
+    "owner": "ERIC CARLYON",
+    "team": "LACE UP",
+    "seasons": 14
+   },
+   {
+    "kind": "founder",
+    "year": 2013,
+    "since": 2013,
+    "owner": "RYAN SIX",
+    "team": "SIXWIDIT LOSERS",
+    "seasons": 14
+   },
+   {
+    "kind": "founder",
+    "year": 2013,
+    "since": 2013,
+    "owner": "MARK JOLLY",
+    "team": "TEAM JOLLY",
+    "seasons": 14
+   }
+  ]
+ }
+}
