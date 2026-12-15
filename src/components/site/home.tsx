@@ -56,13 +56,13 @@ function SeedRow({ L, year, seed, clubId, right, tag, cut }: { L: League; year: 
  * - in the race (chances available): clinch counts and the teams around the cut line;
  * - too early for chances: a short note.
  */
-export function PlayoffPicture({ L, s, table, clinch, odds }: { L: League; s: SeasonInfo; table: StandingRow[]; clinch: Map<number, Clinch>; odds: SeasonOdds | null }) {
+export function PlayoffPicture({ L, s, table, clinch, odds, more: moreLink }: { L: League; s: SeasonInfo; table: StandingRow[]; clinch: Map<number, Clinch>; odds: SeasonOdds | null; /** Where "Full bracket" points (the Playoffs page by default). */ more?: { href: string; label: string } }) {
   const year = s.year;
   const rounds = playoffRounds(L, year);
   const byes = byeCount(s.playoffTeams);
   const seeds = table.filter((r) => r.rank <= s.playoffTeams).sort((a, b) => a.rank - b.rank);
   const recordOf = (r: StandingRow) => record(r.stats.wins, r.stats.losses, r.stats.ties);
-  const more = { href: `/seasons/${year}?tab=playoffs`, label: "Full bracket" };
+  const more = moreLink ?? { href: "/playoffs", label: "Playoffs page" };
 
   if (s.complete) {
     return (
@@ -165,7 +165,7 @@ export function PlayoffPicture({ L, s, table, clinch, odds }: { L: League; s: Se
     const out = table.filter((r) => clinch.get(r.team.clubId)?.playoffs === "eliminated").length;
     const around = table.filter((r) => r.rank >= n - 1 && r.rank <= n + 2);
     return (
-      <Sec id="champs" title="Playoff picture" more={{ href: "/playoff-chances", label: "Every team's chances" }} note={`From 20,000 simulated finishes, through week ${s.standingsThrough}.`}>
+      <Sec id="champs" title="Playoff picture" more={moreLink ?? { href: "/playoffs", label: "Playoffs page" }} note={`From 20,000 simulated finishes, through week ${s.standingsThrough}.`}>
         <dl className="pp-sum">
           <div><dt>Clinched</dt><dd className="num">{clinched}</dd></div>
           <div><dt>Alive</dt><dd className="num">{table.length - clinched - out}</dd></div>

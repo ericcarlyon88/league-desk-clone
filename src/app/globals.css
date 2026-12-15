@@ -1667,3 +1667,22 @@ html[data-theme="paper"] .home .tbl {
 .nav-col > p { font: 600 var(--fs-label)/1 var(--display); text-transform: uppercase; letter-spacing: 0.14em; color: var(--gold); padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line); margin-bottom: var(--sp-1); }
 .nav-col ul { display: grid; gap: 2px; }
 .nav { margin-left: var(--sp-6); margin-right: auto; }
+
+/* Playoffs page. */
+.po-jump { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-5); }
+.po-jump a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--sp-4); border: 1px solid var(--ctl); border-radius: 999px; font: 600 var(--fs-body-s)/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; text-decoration: none; color: var(--muted); }
+.po-jump a:hover { color: var(--gold); border-color: var(--gold); }
+.po-top { display: grid; gap: 0 var(--sp-6); grid-template-columns: minmax(0, 1fr); }
+.po-top > * { min-width: 0; }
+@media (min-width: 900px) { .po-top { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+.po-links { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.po-links a { display: grid; gap: 4px; padding: var(--sp-3) var(--sp-4); background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r); text-decoration: none; font: 700 var(--fs-name)/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; box-shadow: var(--shadow-1); }
+.po-links a:hover { border-color: var(--gold); }
+.po-links small { font: 400 var(--fs-body-s)/1.35 var(--serif); text-transform: none; letter-spacing: 0; color: var(--muted); }
+.po-finals { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--ink-2); overflow: hidden; }
+.po-finals li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--sp-4); align-items: center; padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); }
+.po-finals li:last-child { border-bottom: 0; }
+.po-yr { font: 800 var(--fs-h2)/1 var(--display); color: var(--gold); text-decoration: none; }
+.po-score { font: 600 var(--fs-mono)/1 var(--mono); color: var(--paper); white-space: nowrap; }
+.po-finals li > .who:last-child { opacity: 0.8; }
+@media (max-width: 700px) { .po-finals li { grid-template-columns: 52px minmax(0, 1fr) auto; } .po-finals li > .who:last-child { grid-column: 2 / -1; } }

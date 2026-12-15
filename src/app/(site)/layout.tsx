@@ -9,8 +9,8 @@ import { appVersion } from "@/lib/version";
 import { MomentsRuntime } from "@/components/site/moments-client";
 
 /**
- * The main nav follows ESPN Fantasy's menu (League, Players, Scoreboard, Standings) so members find things where they
- * expect them, plus one Analytics menu that lists every stats view by name instead of hiding them behind tabs.
+ * The main nav follows ESPN Fantasy's menu (League, Players, Scoreboard, Standings), plus a Playoffs menu and one
+ * Analytics menu that lists every stats view by name, so members find things where they expect them.
  * Links that open a tab use the page's own ?tab= (or #tab for This Week); `year` is the season in progress or the latest.
  */
 function nav(year: number | null): NavEntry[] {
@@ -42,6 +42,17 @@ function nav(year: number | null): NavEntry[] {
     { href: "/this-week", label: "Scoreboard" },
     { href: tab("standings"), label: "Standings" },
     {
+      label: "Playoffs",
+      items: [
+        { href: "/playoffs", label: "Bracket & seeds" },
+        { href: "/playoff-chances", label: "Playoff chances" },
+        { href: "/playoff-chances#bubble-watch", label: "Bubble watch" },
+        { href: "/playoff-chances#key-games", label: "Key games" },
+        { href: "/playoffs#history", label: "Past finals" },
+        { href: "/playoffs#records", label: "Playoff records" },
+      ],
+    },
+    {
       label: "Analytics",
       sections: [
         {
@@ -51,7 +62,6 @@ function nav(year: number | null): NavEntry[] {
             { href: "/stats?tab=lineups", label: "Lineup efficiency" },
             { href: "/stats?tab=draft", label: "Draft value" },
             { href: "/stats?tab=trends", label: "League trends" },
-            { href: "/playoff-chances", label: "Playoff chances" },
           ],
         },
         {
