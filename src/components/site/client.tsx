@@ -6,24 +6,88 @@ import { Leaf, TeachTip } from "./moments-client";
 import { Children, isValidElement, useEffect, useMemo, useRef, useState, useTransition, type KeyboardEvent, type ReactNode } from "react";
 
 export type NavItem = { href: string; label: string; /** Other paths that count as this section (Records covers /seasons and /owners). */ also?: string[] };
+/** A top-level nav entry: one link, or a labelled group of links shown as a dropdown (desktop) or a section (menu). */
+export type NavEntry = NavItem | { label: string; items: NavItem[] };
+const isGroup = (e: NavEntry): e is { label: string; items: NavItem[] } => "items" in e;
 
 function isCurrent(path: string, href: string, also: string[] = []) {
   const under = (h: string) => path === h || path.startsWith(`${h}/`);
   return href === "/" ? path === "/" : under(href) || also.some(under);
 }
 
-export function SiteNav({ items }: { items: NavItem[] }) {
+/** One dropdown in the main nav. Opens on click (and hover with a mouse); Escape or a click outside closes it. */
+function NavGroup({ label, items, path }: { label: string; items: NavItem[]; path: string }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLLIElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const current = items.some((i) => isCurrent(path, i.href, i.also));
+  useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        btn.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  const id = `nav-${label.toLowerCase().replace(/[^a-z]+/g, "-")}`;
+  return (
+    <li
+      ref={box}
+      className={open ? "nav-group open" : "nav-group"}
+      onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
+    >
+      <button ref={btn} type="button" aria-expanded={open} aria-controls={id} data-current={current || undefined} onClick={() => setOpen((o) => !o)}>
+        {label}
+        <svg viewBox="0 0 12 12" aria-hidden>
+          <path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        </svg>
+      </button>
+      <ul id={id} className="nav-pop" hidden={!open}>
+        {items.map((i) => (
+          <li key={i.href}>
+            <Link href={i.href} aria-current={isCurrent(path, i.href, i.also) ? "page" : undefined} onClick={() => setOpen(false)}>
+              {i.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </li>
+  );
+}
+
+export function SiteNav({ items, utility = [] }: { items: NavEntry[]; /** Secondary links shown at the end of the desktop nav and at the foot of the phone menu. */ utility?: NavItem[] }) {
   const path = usePathname() ?? "/";
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     if (menu.current) menu.current.open = false;
   }, [path]);
+  const link = (i: NavItem) => (
+    <li key={i.href}>
+      <Link href={i.href} aria-current={isCurrent(path, i.href, i.also) ? "page" : undefined}>
+        {i.label}
+      </Link>
+    </li>
+  );
   return (
     <>
       <nav className="nav" aria-label="Main">
         <ul>
-          {items.map((i) => (
-            <li key={i.href}>
+          {items.map((e) => (isGroup(e) ? <NavGroup key={e.label} label={e.label} items={e.items} path={path} /> : link(e)))}
+          {utility.length > 0 && <li className="nav-sep" aria-hidden />}
+          {utility.map((i) => (
+            <li key={i.href} className="nav-util">
               <Link href={i.href} aria-current={isCurrent(path, i.href, i.also) ? "page" : undefined}>
                 {i.label}
               </Link>
@@ -33,15 +97,16 @@ export function SiteNav({ items }: { items: NavItem[] }) {
       </nav>
       <details className="menu" ref={menu}>
         <summary>Menu</summary>
-        <ul>
-          {items.map((i) => (
-            <li key={i.href}>
-              <Link href={i.href} aria-current={isCurrent(path, i.href, i.also) ? "page" : undefined}>
-                {i.label}
-              </Link>
-            </li>
+        <div className="menu-sheet">
+          <ul>{items.filter((e) => !isGroup(e)).map((e) => link(e as NavItem))}</ul>
+          {items.filter(isGroup).map((g) => (
+            <div key={g.label} className="menu-group">
+              <p>{g.label}</p>
+              <ul>{g.items.map(link)}</ul>
+            </div>
           ))}
-        </ul>
+          {utility.length > 0 && <ul className="menu-util">{utility.map(link)}</ul>}
+        </div>
       </details>
     </>
   );

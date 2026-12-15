@@ -1,5 +1,8 @@
 /**
- * npm run demo:seed -- <empty-folder>
+ * npm run demo:seed -- <empty-folder> [week]
+ *
+ * `week` (default 12) is how far the season in progress has been played; 14 ends the regular season with the
+ * bracket not yet started.
  *
  * Fills a NEW PGlite folder with a made-up SAMPLE league (10 "Sample" clubs, one finished season and one in
  * progress through week 12 of 14) so the front end can be designed and screenshot in a cloud session that can't
@@ -43,7 +46,7 @@ function pairings(week: number): [number, number][] {
   return out;
 }
 
-function makeGames(year: number, decidedThrough: number): G[] {
+function makeGames(year: number, decidedThrough: number, final: boolean): G[] {
   const rand = rng(year);
   const strength = Array.from({ length: TEAMS }, () => 100 + rand() * 40);
   const starters = (team: number) => Array.from({ length: 9 }, () => Math.round((strength[team - 1]! / 9) * (0.4 + rand() * 1.2) * 4) / 4);
@@ -55,7 +58,7 @@ function makeGames(year: number, decidedThrough: number): G[] {
       games.push({ id: id++, period: w, home: h, away: a, tier: "NONE", hs: decided ? starters(h) : [], as: decided ? starters(a) : [], decided });
     }
   }
-  if (decidedThrough >= REG) games.push({ id: id++, period: REG + 1, home: 1, away: 2, tier: "WINNERS_BRACKET", hs: starters(1), as: starters(2), decided: true });
+  if (final) games.push({ id: id++, period: REG + 1, home: 1, away: 2, tier: "WINNERS_BRACKET", hs: starters(1), as: starters(2), decided: true });
   return games;
 }
 
@@ -66,8 +69,8 @@ const playerId = (team: number, i: number) => team * 1000 + i + 1;
 
 const sum = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b, 0) * 100) / 100;
 
-function season(year: number, decidedThrough: number) {
-  const games = makeGames(year, decidedThrough);
+function season(year: number, decidedThrough: number, final: boolean) {
+  const games = makeGames(year, decidedThrough, final);
   const rec = (team: number) => {
     let wins = 0, losses = 0, ties = 0, pf = 0, pa = 0;
     for (const g of games.filter((x) => x.decided && x.tier === "NONE")) {
@@ -151,8 +154,9 @@ function season(year: number, decidedThrough: number) {
   return { json, period };
 }
 
-const years: [number, number][] = [[2025, REG], [2026, 12]];
-const built = new Map(years.map(([y, d]) => [y, season(y, d)]));
+const through = Math.min(REG, Math.max(1, Number(process.argv[3] ?? 12) || 12));
+const years: [number, number, boolean][] = [[2025, REG, true], [2026, through, false]];
+const built = new Map(years.map(([y, d, f]) => [y, season(y, d, f)]));
 const source: SeasonSource = {
   season: async (y) => ({ json: built.get(y)!.json }),
   period: async (y, p) => ({ json: built.get(y)!.period(p) }),
