@@ -14,6 +14,30 @@
   --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, Menlo, monospace;
 }
 
+/*
+ * Semantic tokens (v3, Dec 2026). `inline` makes Tailwind utilities read the runtime variables, so bg-surface-2,
+ * text-win, border-line, ring-clinch... follow the Paper theme too. Components keep using the CSS variables.
+ */
+@theme inline {
+  --color-surface-0: var(--ink);
+  --color-surface-1: var(--ink-2);
+  --color-surface-2: var(--ink-3);
+  --color-surface-3: var(--ink-4);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-2);
+  --color-fg: var(--paper);
+  --color-fg-muted: var(--muted);
+  --color-win: var(--win);
+  --color-loss: var(--loss);
+  --color-clinch: var(--clinch);
+  --color-bubble: var(--bubble);
+  --color-elim: var(--elim);
+  --color-verified: var(--verified);
+  --radius-card: var(--r);
+  --shadow-raise: var(--shadow-1);
+  --shadow-pop: var(--shadow);
+}
+
 :root {
   color-scheme: dark;
   --ink: var(--color-ink);
@@ -33,6 +57,14 @@
   --info: #7dd3fc;
   --sk-hi: #262b36;
   --shadow: 0 8px 30px rgb(0 0 0 / 0.65);
+  /* v3: one more surface step, a subtle raise for cards, and the playoff-state colours (words always go with them). */
+  --ink-4: #232834;
+  --shadow-1: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 1px 2px rgb(0 0 0 / 0.4);
+  --clinch: #4ade80;
+  --bubble: #eec448;
+  --elim: #ffaea7;
+  --verified: #7dd3fc;
+  --wide: 1240px;
   --t-founder: #a5b4fc;
   --t-dynasty: #fbbf24;
   --t-allpro: #4ade80;
@@ -119,7 +151,11 @@ html[data-theme="paper"] .brand-logo .ld-sub { fill: var(--gold); }
 .menu summary::-webkit-details-marker { display: none; }
 .menu summary::before { content: ""; width: 14px; height: 10px; border-top: 2px solid currentColor; border-bottom: 2px solid currentColor; background: linear-gradient(currentColor, currentColor) center/100% 2px no-repeat; }
 .menu[open] summary { border-color: var(--gold); color: var(--gold); }
-.menu ul { position: absolute; left: 0; right: 0; top: 100%; margin: 0; padding: var(--sp-2) var(--gutter) var(--sp-4); list-style: none; background: var(--ink-2); border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-1); }
+.menu-sheet { position: absolute; left: 0; right: 0; top: 100%; padding: var(--sp-2) var(--gutter) var(--sp-4); background: var(--ink-2); border-bottom: 1px solid var(--line); box-shadow: var(--shadow); max-height: calc(100dvh - 60px); overflow-y: auto; }
+.menu ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-1); }
+.menu-group { margin-top: var(--sp-3); }
+.menu-group > p { font: 600 var(--fs-label)/1 var(--display); text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); padding: var(--sp-2) var(--sp-1); }
+.menu-util { margin-top: var(--sp-3) !important; padding-top: var(--sp-3) !important; border-top: 1px solid var(--line); }
 .menu a { display: flex; align-items: center; min-height: 48px; padding: 0 var(--sp-3); border-radius: 6px; font: 700 var(--fs-name)/1 var(--display); text-transform: uppercase; letter-spacing: 0.04em; text-decoration: none; background: var(--ink-3); }
 .menu a[aria-current="page"] { background: var(--paper); color: var(--ink); }
 @media (max-width: 960px) { .nav { display: none; } .menu { display: block; } }
@@ -794,7 +830,7 @@ details.more-table > summary:focus-visible { outline: 2px solid var(--gold); out
 @media (max-width: 760px) { .home-standings { order: -1; } }
 
 /* Header search. */
-@media (max-width: 1240px) { .nav { display: none; } .menu { display: block; } }
+@media (max-width: 900px) { .nav { display: none; } .menu { display: block; } }
 .ssearch { position: static; }
 .ssearch-btn { display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-3); border: 1px solid var(--ctl); border-radius: 6px; background: transparent; color: var(--paper); font: 600 var(--fs-body)/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; cursor: pointer; }
 .ssearch-btn svg { width: 18px; height: 18px; }
@@ -938,6 +974,12 @@ html[data-theme="paper"] {
   --danger: #b91c1c;
   --info: #0369a1;
   --sk-hi: #e4ddcc;
+  --ink-4: #e2dccb;
+  --shadow-1: 0 1px 2px rgb(60 50 30 / 0.12);
+  --clinch: #15803d;
+  --bubble: #b45309;
+  --elim: #b91c1c;
+  --verified: #0369a1;
   --shadow: 0 8px 24px rgb(60 45 20 / 0.18);
   --t-founder: #4f46e5;
   --t-dynasty: #a16207;
@@ -1464,3 +1506,183 @@ html[data-theme="paper"] .ld-honor { background: #fffdf7; color: #17140f; border
 .split.bad { background: color-mix(in srgb, var(--loss) 16%, var(--ink-3)); }
 .split.bad b { color: var(--loss); }
 @media (max-width: 520px) { .lead-card { padding: var(--sp-2) var(--sp-3); } .lc-val { font-size: var(--fs-h3); } .lc-sub { font-size: var(--fs-mono-s); } }
+
+
+/* ==========================================================================
+   v3 (Dec 2026): grouped main nav and the redesigned home page.
+   ========================================================================== */
+
+/* Main nav: links and dropdown groups share one look; a group's button is marked when a page inside it is open. */
+.nav ul { align-items: center; }
+.nav-group { position: relative; }
+.nav-group > button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 9px; font: 600 var(--fs-body-s)/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.nav-group > button svg { width: 11px; height: 11px; transition: transform .15s var(--ease, ease); }
+.nav-group > button:hover, .nav-group.open > button { color: var(--paper); }
+.nav-group.open > button svg { transform: rotate(180deg); }
+.nav-group > button[data-current] { color: var(--paper); border-bottom-color: var(--gold); }
+.nav-group > button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.nav .nav-pop { position: absolute; top: 100%; left: -4px; z-index: 40; display: grid; gap: 2px; min-width: 200px; padding: var(--sp-2); background: var(--ink-2); border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: var(--shadow); }
+.nav .nav-pop[hidden] { display: none; }
+.nav .nav-pop a { min-height: 40px; padding: 0 var(--sp-3); border-radius: 6px; border-bottom: 0; margin: 0; color: var(--paper); }
+.nav .nav-pop a:hover { background: var(--ink-3); color: var(--gold); }
+.nav .nav-pop a[aria-current="page"] { background: var(--ink-3); color: var(--gold); }
+.nav-sep { width: 1px; height: 20px; background: var(--line-2); margin: 0 var(--sp-2); }
+.nav-util a { color: var(--muted); }
+
+/* Home: a wider 12-column canvas than the 1120px reading pages. */
+.home { width: min(var(--wide), calc(100vw - 2 * var(--gutter))); margin-inline: calc(50% - min(var(--wide), calc(100vw - 2 * var(--gutter))) / 2); }
+/* The header and footer line up with the wider home canvas while the home page is open. */
+body:has(.home) .site-hd .wrap, body:has(.home) .site-ft .wrap { max-width: calc(var(--wide) + 2 * var(--gutter)); }
+.home .num, .home .sc, .home td.num, .home .ms-rec, .home .pts, .home .tile .sub .num { font-variant-numeric: tabular-nums; }
+
+/* Hero: title on the left, two or three callouts on the right; one column on phones. */
+.home-hero { display: grid; gap: var(--sp-4) var(--sp-6); align-items: end; padding-top: var(--sp-5); }
+@media (min-width: 900px) { .home-hero { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+.hero-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+.home-hero h1 { font-size: clamp(36px, 6vw, 56px); line-height: 0.95; font-weight: 800; margin-top: var(--sp-2); }
+.home-hero .lede { margin-top: var(--sp-2); }
+.home-hero .tiles { margin-top: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
+.home-hero .tile { box-shadow: var(--shadow-1); }
+.home-hero .tile .val.s { font-size: var(--fs-h3); }
+
+/* "ESPN verified" badge: words plus a shield, never colour alone. */
+.vbadge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 6px; border: 1px solid color-mix(in srgb, var(--verified) 45%, var(--line)); border-radius: 999px; background: color-mix(in srgb, var(--verified) 8%, transparent); color: var(--verified); font: 500 var(--fs-mono-s)/1.2 var(--mono); white-space: nowrap; }
+.vbadge svg { width: 14px; height: 14px; flex: none; }
+
+/* Week rail: sticks under the header on phones so the week is always one tap away. */
+.home-rail .srail { margin-top: var(--sp-4); }
+@media (max-width: 760px) {
+  .home-rail { position: sticky; top: 60px; z-index: 12; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter) var(--sp-2); background: color-mix(in srgb, var(--ink) 94%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  .home-rail .srail { margin-top: var(--sp-2); }
+}
+
+/* The 12-column grid: results 7, playoff picture 5, the table across the full width. */
+.home-grid { display: grid; gap: 0 var(--sp-6); grid-template-columns: minmax(0, 1fr); }
+.home-grid > * { min-width: 0; }
+@media (min-width: 1000px) {
+  .home-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .hg-results { grid-column: 1 / span 7; }
+  .hg-playoffs { grid-column: 8 / span 5; }
+  .hg-table { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) { .hg-table { order: -1; } }
+.home .sec { margin-top: 36px; }
+.home .sec-head { border-bottom-width: 1px; border-bottom-color: var(--line-2); }
+.home .sec-head { min-height: 48px; }
+.home .sec-head h2 { font-size: 22px; }
+
+/* Matchup cards: two across beside the playoff picture, tighter name/owner stack, aligned scores. */
+.mu-grid { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.home .mu { box-shadow: var(--shadow-1); }
+.home .mu .who { gap: 10px; }
+.home .mu .who b { line-height: 1.1; }
+.home .mu .who small { margin-top: 2px; line-height: 1.2; }
+.home .mu .sc { min-width: 6ch; text-align: right; }
+.home .who > span { display: grid; gap: 2px; }
+.home .who small { line-height: 1.25; }
+
+/* Playoff picture. */
+.hg-playoffs .sec { position: relative; }
+@media (min-width: 1000px) { .hg-playoffs > .sec { position: sticky; top: 76px; } }
+.pp-list, .pp-games { list-style: none; margin: 0; padding: 0; }
+.pp-list { border: 1px solid var(--line); border-radius: var(--r); background: var(--ink-2); box-shadow: var(--shadow-1); overflow: hidden; }
+.pp-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); padding: 9px var(--sp-3); border-bottom: 1px solid var(--line); }
+.pp-row:last-child { border-bottom: 0; }
+.pp-row.cut { border-bottom: 2px dashed var(--gold); }
+.pp-row .who b { font-size: var(--fs-body); }
+.pp-seed { font: 600 var(--fs-mono-s)/1 var(--mono); color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+.pp-r { font: 500 var(--fs-mono)/1 var(--mono); font-variant-numeric: tabular-nums; }
+.pp-fin { font: 600 var(--fs-label)/1 var(--display); text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold); }
+.pp-bye { color: var(--clinch); }
+.pp-div { color: var(--verified); }
+.pp-rounds { display: grid; gap: var(--sp-4); }
+.pp-round h3, .pp-h { font: 600 var(--fs-label)/1 var(--display); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin: 0 0 var(--sp-2); }
+.pp-round.next { margin-top: var(--sp-4); }
+.pp-round.next h3 { color: var(--gold); }
+.pp-games { display: grid; gap: var(--sp-2); }
+.pp-game { border: 1px solid var(--line); border-radius: var(--r); background: var(--ink-2); overflow: hidden; }
+.pp-round.next .pp-game { border-style: dashed; background: transparent; }
+.pp-line { display: grid; grid-template-columns: 22px 20px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2); padding: 7px var(--sp-3); }
+.pp-line + .pp-line { border-top: 1px solid var(--line); }
+.pp-line b { font: 700 var(--fs-body-s)/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-line .num { font-size: var(--fs-mono); }
+.pp-line.lost b, .pp-line.lost .num { color: var(--muted); }
+.pp-line.won .num { font-weight: 700; }
+.pp-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); margin: 0 0 var(--sp-4); }
+.pp-sum > div { border: 1px solid var(--line); border-radius: var(--r); padding: var(--sp-2) var(--sp-3); background: var(--ink-2); }
+.pp-sum dt { font: 600 var(--fs-label)/1 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.pp-sum dd { margin: 6px 0 0; font: 600 var(--fs-h2)/1 var(--mono); }
+.pp-sum > div:nth-child(1) dd { color: var(--clinch); }
+.pp-sum > div:nth-child(3) dd { color: var(--elim); }
+
+/* Standings / points tabs: the segmented control sits right under the section head. */
+.hg-table .seg { margin-bottom: 0; }
+.hg-table .tabpanel { padding-top: var(--sp-3); }
+.hg-table .stand-x table { width: 100%; }
+
+/* Wide tables: shadows at whichever edge has more to scroll to (the gradients ride along with the content). */
+.home .tbl {
+  background:
+    linear-gradient(to right, var(--ink) 30%, transparent) left center / 40px 100% no-repeat local,
+    linear-gradient(to left, var(--ink) 30%, transparent) right center / 40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.45), transparent) left center / 14px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.45), transparent) right center / 14px 100% no-repeat scroll,
+    var(--ink);
+}
+html[data-theme="paper"] .home .tbl {
+  background:
+    linear-gradient(to right, var(--ink) 30%, transparent) left center / 40px 100% no-repeat local,
+    linear-gradient(to left, var(--ink) 30%, transparent) right center / 40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(60 50 30 / 0.22), transparent) left center / 14px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(60 50 30 / 0.22), transparent) right center / 14px 100% no-repeat scroll,
+    var(--ink);
+}
+
+/* Lower band: articles (8) beside the trophy rail (4). */
+.home-lower { display: grid; gap: 0 var(--sp-6); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1000px) { .home-lower { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); } }
+.hl-main .grid { --min: 240px !important; }
+.home .story { box-shadow: var(--shadow-1); }
+.home .story h3 { font-size: var(--fs-h3); }
+.home .story .byline { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-top: auto; padding-top: var(--sp-2); font: 500 var(--fs-mono-s)/1.3 var(--mono); color: var(--muted); }
+.hl-side .plates { grid-template-columns: 1fr !important; }
+.hl-side .races { grid-template-columns: 1fr !important; }
+
+/* New hardware, grouped: one card per award batch. */
+.hwg-grid { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.hwg { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: var(--sp-4); align-items: start; padding: var(--sp-3) var(--sp-4); background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow-1); min-width: 0; }
+.hwg-mark { display: grid; justify-items: center; }
+.hwg h3 { display: flex; align-items: baseline; gap: var(--sp-2); font: 700 var(--fs-name)/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+.hwg-n { font: 600 var(--fs-mono-s)/1 var(--mono); color: var(--ink); background: var(--gold); border-radius: 999px; padding: 3px 7px; }
+.hwg-when { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: 4px; font: 500 var(--fs-mono-s)/1.3 var(--mono); color: var(--muted); }
+.hwg-teams { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.hwg-teams li { font: 600 var(--fs-label)/1 var(--display); text-transform: uppercase; letter-spacing: 0.04em; padding: 5px 8px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--ink); }
+.hwg-teams li .num { color: var(--gold); }
+.pp-row .who small { white-space: normal; }
+.hg-table td > span.w, .hg-table td > span.l { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* Analytics: a wide dropdown with every stats view in labelled columns, so nothing hides behind a tab. */
+.nav .nav-mega { left: auto; right: -120px; grid-template-columns: repeat(3, minmax(170px, 1fr)); gap: var(--sp-2) var(--sp-4); padding: var(--sp-3) var(--sp-4) var(--sp-4); min-width: 620px; }
+.nav .nav-mega[hidden] { display: none; }
+.nav-col > p { font: 600 var(--fs-label)/1 var(--display); text-transform: uppercase; letter-spacing: 0.14em; color: var(--gold); padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line); margin-bottom: var(--sp-1); }
+.nav-col ul { display: grid; gap: 2px; }
+.nav { margin-left: var(--sp-6); margin-right: auto; }
+
+/* Playoffs page. */
+.po-jump { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-5); }
+.po-jump a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--sp-4); border: 1px solid var(--ctl); border-radius: 999px; font: 600 var(--fs-body-s)/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; text-decoration: none; color: var(--muted); }
+.po-jump a:hover { color: var(--gold); border-color: var(--gold); }
+.po-top { display: grid; gap: 0 var(--sp-6); grid-template-columns: minmax(0, 1fr); }
+.po-top > * { min-width: 0; }
+@media (min-width: 900px) { .po-top { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+.po-links { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.po-links a { display: grid; gap: 4px; padding: var(--sp-3) var(--sp-4); background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r); text-decoration: none; font: 700 var(--fs-name)/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; box-shadow: var(--shadow-1); }
+.po-links a:hover { border-color: var(--gold); }
+.po-links small { font: 400 var(--fs-body-s)/1.35 var(--serif); text-transform: none; letter-spacing: 0; color: var(--muted); }
+.po-finals { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--ink-2); overflow: hidden; }
+.po-finals li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--sp-4); align-items: center; padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); }
+.po-finals li:last-child { border-bottom: 0; }
+.po-yr { font: 800 var(--fs-h2)/1 var(--display); color: var(--gold); text-decoration: none; }
+.po-score { font: 600 var(--fs-mono)/1 var(--mono); color: var(--paper); white-space: nowrap; }
+.po-finals li > .who:last-child { opacity: 0.8; }
+@media (max-width: 700px) { .po-finals li { grid-template-columns: 52px minmax(0, 1fr) auto; } .po-finals li > .who:last-child { grid-column: 2 / -1; } }
