@@ -4,38 +4,87 @@ import { FitTables, SiteNav, type NavEntry } from "@/components/site/client";
 import { SiteSearch } from "@/components/site/SiteSearch";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { cookies } from "next/headers";
+import { getLeague } from "@/lib/site/model";
 import { appVersion } from "@/lib/version";
 import { MomentsRuntime } from "@/components/site/moments-client";
 
-// Four everyday links, then two groups (History, Hardware); League Info sits apart as a utility link.
-const NAV: NavEntry[] = [
-  { href: "/", label: "Home" },
-  { href: "/this-week", label: "This Week" },
-  { href: "/playoff-chances", label: "Playoffs" },
-  { href: "/articles", label: "Articles" },
-  {
-    label: "History",
-    items: [
-      { href: "/records", label: "Records", also: ["/seasons", "/owners"] },
-      { href: "/stats", label: "Stats" },
-      { href: "/players", label: "Players" },
-    ],
-  },
-  {
-    label: "Hardware",
-    items: [
-      { href: "/hardware", label: "Hardware catalog" },
-      { href: "/trophy-case", label: "Trophy Case" },
-    ],
-  },
-];
-const UTILITY = [{ href: "/league", label: "League Info" }];
+/**
+ * The main nav follows ESPN Fantasy's menu (League, Players, Scoreboard, Standings) so members find things where they
+ * expect them, plus one Analytics menu that lists every stats view by name instead of hiding them behind tabs.
+ * Links that open a tab use the page's own ?tab= (or #tab for This Week); `year` is the season in progress or the latest.
+ */
+function nav(year: number | null): NavEntry[] {
+  const season = year ? `/seasons/${year}` : "/seasons";
+  const tab = (t: string) => (year ? `${season}?tab=${t}` : season);
+  return [
+    {
+      label: "League",
+      items: [
+        { href: "/league", label: "Settings" },
+        { href: "/owners", label: "Members" },
+        { href: tab("results"), label: "Schedule" },
+        { href: tab("moves"), label: "Transactions" },
+        { href: "/records", label: "History" },
+        { href: tab("draft"), label: "Draft Recap" },
+        { href: "/trophy-case", label: "Trophy Case" },
+        { href: "/articles", label: "Articles" },
+      ],
+    },
+    {
+      label: "Players",
+      items: [
+        { href: "/players", label: "Scoring Leaders" },
+        { href: "/stats?tab=pickups", label: "Added / Dropped" },
+        { href: "/this-week#waivers", label: "Waiver Report" },
+        { href: "/this-week#injuries", label: "Injury Report" },
+      ],
+    },
+    { href: "/this-week", label: "Scoreboard" },
+    { href: tab("standings"), label: "Standings" },
+    {
+      label: "Analytics",
+      sections: [
+        {
+          label: "Season stats",
+          items: [
+            { href: "/stats?tab=scoring", label: "Scoring" },
+            { href: "/stats?tab=lineups", label: "Lineup efficiency" },
+            { href: "/stats?tab=draft", label: "Draft value" },
+            { href: "/stats?tab=trends", label: "League trends" },
+            { href: "/playoff-chances", label: "Playoff chances" },
+          ],
+        },
+        {
+          label: "Advanced",
+          items: [
+            { href: "/stats?tab=power", label: "Power & luck" },
+            { href: "/stats?tab=swap", label: "Schedule swap" },
+            { href: "/stats?tab=perfect", label: "Perfect lineups" },
+            { href: "/stats?tab=managers", label: "Manager activity" },
+            { href: "/owners/compare", label: "Head to head" },
+          ],
+        },
+        {
+          label: "Records & hardware",
+          items: [
+            { href: "/records?tab=games", label: "Game records" },
+            { href: "/records?tab=season-records", label: "Season records" },
+            { href: "/records?tab=champions", label: "Champions" },
+            { href: "/hardware", label: "Hardware catalog" },
+          ],
+        },
+      ],
+    },
+  ];
+}
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const theme = (await cookies()).get("ld-theme")?.value === "paper" ? "paper" : "dark";
   const cfg = league();
   const version = appVersion();
   const logo = headerLogo();
+  // The season the Schedule / Standings links open. The nav never blocks the page if the league can't load.
+  const year = await getLeague().then((L) => L.current?.year ?? (L.seasons.length ? Math.max(...L.seasons.map((x) => x.year)) : null), () => null);
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
@@ -52,7 +101,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
               </span>
             </Link>
           )}
-          <SiteNav items={NAV} utility={UTILITY} />
+          <SiteNav items={nav(year)} />
           <SiteSearch />
           <ThemeToggle initial={theme} />
         </div>

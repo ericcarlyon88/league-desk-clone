@@ -830,7 +830,7 @@ details.more-table > summary:focus-visible { outline: 2px solid var(--gold); out
 @media (max-width: 760px) { .home-standings { order: -1; } }
 
 /* Header search. */
-@media (max-width: 1040px) { .nav { display: none; } .menu { display: block; } }
+@media (max-width: 900px) { .nav { display: none; } .menu { display: block; } }
 .ssearch { position: static; }
 .ssearch-btn { display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-3); border: 1px solid var(--ctl); border-radius: 6px; background: transparent; color: var(--paper); font: 600 var(--fs-body)/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; cursor: pointer; }
 .ssearch-btn svg { width: 18px; height: 18px; }
@@ -1660,3 +1660,10 @@ html[data-theme="paper"] .home .tbl {
 .hwg-teams li .num { color: var(--gold); }
 .pp-row .who small { white-space: normal; }
 .hg-table td > span.w, .hg-table td > span.l { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* Analytics: a wide dropdown with every stats view in labelled columns, so nothing hides behind a tab. */
+.nav .nav-mega { left: auto; right: -120px; grid-template-columns: repeat(3, minmax(170px, 1fr)); gap: var(--sp-2) var(--sp-4); padding: var(--sp-3) var(--sp-4) var(--sp-4); min-width: 620px; }
+.nav .nav-mega[hidden] { display: none; }
+.nav-col > p { font: 600 var(--fs-label)/1 var(--display); text-transform: uppercase; letter-spacing: 0.14em; color: var(--gold); padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line); margin-bottom: var(--sp-1); }
+.nav-col ul { display: grid; gap: 2px; }
+.nav { margin-left: var(--sp-6); margin-right: auto; }

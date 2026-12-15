@@ -1,26 +1,43 @@
 "use client";
 /** Small interactive pieces: site nav (current page), tabs, sortable tables. */
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Leaf, TeachTip } from "./moments-client";
 import { Children, isValidElement, useEffect, useMemo, useRef, useState, useTransition, type KeyboardEvent, type ReactNode } from "react";
 
 export type NavItem = { href: string; label: string; /** Other paths that count as this section (Records covers /seasons and /owners). */ also?: string[] };
-/** A top-level nav entry: one link, or a labelled group of links shown as a dropdown (desktop) or a section (menu). */
-export type NavEntry = NavItem | { label: string; items: NavItem[] };
-const isGroup = (e: NavEntry): e is { label: string; items: NavItem[] } => "items" in e;
+/** A labelled column of links inside a wide dropdown (Analytics). */
+export type NavSection = { label: string; items: NavItem[] };
+/** A top-level nav entry: one link, or a dropdown of links (desktop) / a labelled section (phone menu). */
+export type NavGroupEntry = { label: string; items?: NavItem[]; sections?: NavSection[] };
+export type NavEntry = NavItem | NavGroupEntry;
+const isGroup = (e: NavEntry): e is NavGroupEntry => !("href" in e);
+const groupLinks = (g: NavGroupEntry) => [...(g.items ?? []), ...(g.sections ?? []).flatMap((x) => x.items)];
 
-function isCurrent(path: string, href: string, also: string[] = []) {
+/** A link is current when its path matches and, if it names a tab (?tab=x or #x), that tab is the one open. */
+function isCurrent(path: string, href: string, also: string[] = [], tab?: string | null) {
+  const [hp, rest = ""] = href.split(/(?=[?#])/);
+  const want = rest.startsWith("?") ? new URLSearchParams(rest.slice(1).split("#")[0]).get("tab") : rest.startsWith("#") ? rest.slice(1) : null;
   const under = (h: string) => path === h || path.startsWith(`${h}/`);
-  return href === "/" ? path === "/" : under(href) || also.some(under);
+  if (hp === "/") return path === "/";
+  if (want) return path === hp && tab === want;
+  return under(hp!) || also.some(under);
 }
 
 /** One dropdown in the main nav. Opens on click (and hover with a mouse); Escape or a click outside closes it. */
-function NavGroup({ label, items, path }: { label: string; items: NavItem[]; path: string }) {
+function NavGroup({ g, path, tab }: { g: NavGroupEntry; path: string; tab: string | null }) {
+  const { label } = g;
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLLIElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
-  const current = items.some((i) => isCurrent(path, i.href, i.also));
+  const current = groupLinks(g).some((i) => isCurrent(path, i.href, i.also, tab));
+  const link = (i: NavItem) => (
+    <li key={i.href}>
+      <Link href={i.href} aria-current={isCurrent(path, i.href, i.also, tab) ? "page" : undefined} onClick={() => setOpen(false)}>
+        {i.label}
+      </Link>
+    </li>
+  );
   useEffect(() => setOpen(false), [path]);
   useEffect(() => {
     if (!open) return;
@@ -54,28 +71,43 @@ function NavGroup({ label, items, path }: { label: string; items: NavItem[]; pat
           <path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" />
         </svg>
       </button>
-      <ul id={id} className="nav-pop" hidden={!open}>
-        {items.map((i) => (
-          <li key={i.href}>
-            <Link href={i.href} aria-current={isCurrent(path, i.href, i.also) ? "page" : undefined} onClick={() => setOpen(false)}>
-              {i.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {g.sections ? (
+        <div id={id} className="nav-pop nav-mega" hidden={!open}>
+          {g.sections.map((sec) => (
+            <div key={sec.label} className="nav-col">
+              <p>{sec.label}</p>
+              <ul>{sec.items.map(link)}</ul>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <ul id={id} className="nav-pop" hidden={!open}>
+          {(g.items ?? []).map(link)}
+        </ul>
+      )}
     </li>
   );
 }
 
 export function SiteNav({ items, utility = [] }: { items: NavEntry[]; /** Secondary links shown at the end of the desktop nav and at the foot of the phone menu. */ utility?: NavItem[] }) {
   const path = usePathname() ?? "/";
+  const search = useSearchParams();
+  // Tabs opened in place (#waivers) don't change the search params; read the hash once mounted.
+  const [hash, setHash] = useState("");
+  useEffect(() => {
+    const read = () => setHash(window.location.hash.slice(1));
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, [path]);
+  const tab = search?.get("tab") ?? (hash || null);
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     if (menu.current) menu.current.open = false;
-  }, [path]);
+  }, [path, tab]);
   const link = (i: NavItem) => (
     <li key={i.href}>
-      <Link href={i.href} aria-current={isCurrent(path, i.href, i.also) ? "page" : undefined}>
+      <Link href={i.href} aria-current={isCurrent(path, i.href, i.also, tab) ? "page" : undefined}>
         {i.label}
       </Link>
     </li>
@@ -84,11 +116,11 @@ export function SiteNav({ items, utility = [] }: { items: NavEntry[]; /** Second
     <>
       <nav className="nav" aria-label="Main">
         <ul>
-          {items.map((e) => (isGroup(e) ? <NavGroup key={e.label} label={e.label} items={e.items} path={path} /> : link(e)))}
+          {items.map((e) => (isGroup(e) ? <NavGroup key={e.label} g={e} path={path} tab={tab} /> : link(e)))}
           {utility.length > 0 && <li className="nav-sep" aria-hidden />}
           {utility.map((i) => (
             <li key={i.href} className="nav-util">
-              <Link href={i.href} aria-current={isCurrent(path, i.href, i.also) ? "page" : undefined}>
+              <Link href={i.href} aria-current={isCurrent(path, i.href, i.also, tab) ? "page" : undefined}>
                 {i.label}
               </Link>
             </li>
@@ -99,12 +131,21 @@ export function SiteNav({ items, utility = [] }: { items: NavEntry[]; /** Second
         <summary>Menu</summary>
         <div className="menu-sheet">
           <ul>{items.filter((e) => !isGroup(e)).map((e) => link(e as NavItem))}</ul>
-          {items.filter(isGroup).map((g) => (
-            <div key={g.label} className="menu-group">
-              <p>{g.label}</p>
-              <ul>{g.items.map(link)}</ul>
-            </div>
-          ))}
+          {items.filter(isGroup).map((g) =>
+            g.sections ? (
+              g.sections.map((sec) => (
+                <div key={`${g.label}-${sec.label}`} className="menu-group">
+                  <p>{g.label} · {sec.label}</p>
+                  <ul>{sec.items.map(link)}</ul>
+                </div>
+              ))
+            ) : (
+              <div key={g.label} className="menu-group">
+                <p>{g.label}</p>
+                <ul>{(g.items ?? []).map(link)}</ul>
+              </div>
+            ),
+          )}
           {utility.length > 0 && <ul className="menu-util">{utility.map(link)}</ul>}
         </div>
       </details>
